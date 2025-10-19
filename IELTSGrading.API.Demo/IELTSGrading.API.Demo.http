@@ -1,0 +1,6 @@
+@IELTSGrading.API.Demo_HostAddress = http://localhost:5001
+
+GET {{IELTSGrading.API.Demo_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

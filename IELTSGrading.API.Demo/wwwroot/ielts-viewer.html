@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Grading Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            height: calc(100vh - 140px);
+        }
+
+        .essay-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .analysis-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .scores-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .score-card {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .score-card.task-response { background: #2196F3; }
+        .score-card.coherence { background: #4CAF50; }
+        .score-card.lexical { background: #FF9800; }
+        .score-card.grammar { background: #F44336; }
+        .score-card.overall { background: #9C27B0; }
+
+        .score-value {
+            font-size: 24px;
+            display: block;
+        }
+
+        .score-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .essay-text {
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .paragraph {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-left: 4px solid #e0e0e0;
+            background: #fafafa;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .paragraph.introduction { border-left-color: #2196F3; }
+        .paragraph.body { border-left-color: #4CAF50; }
+        .paragraph.conclusion { border-left-color: #FF9800; }
+
+        .paragraph-header {
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .sentence {
+            position: relative;
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            border: 1px solid #e0e0e0;
+        }
+
+        .sentence:hover {
+            border-color: #2196F3;
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.1);
+        }
+
+        .sentence.selected {
+            border-color: #2196F3;
+            background: #f3f8ff;
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.2);
+        }
+
+        .sentence-number {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .sentence-text {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .criteria-tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: #2196F3;
+            border-bottom-color: #2196F3;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .feedback-section {
+            margin-bottom: 20px;
+        }
+
+        .feedback-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .feedback-score {
+            background: #2196F3;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .feedback-text {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .issues-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .issue-item {
+            background: #f8f9fa;
+            margin-bottom: 10px;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #ddd;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .issue-item:hover {
+            background: #e9ecef;
+        }
+
+        .issue-item.grammar { border-left-color: #f44336; }
+        .issue-item.vocabulary { border-left-color: #ff9800; }
+        .issue-item.punctuation { border-left-color: #2196f3; }
+        .issue-item.coherence { border-left-color: #4caf50; }
+
+        .issue-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .issue-type {
+            background: #6c757d;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .issue-severity {
+            margin-left: 8px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .issue-severity.high { background: #ffcdd2; color: #c62828; }
+        .issue-severity.medium { background: #fff3cd; color: #f57c00; }
+        .issue-severity.low { background: #e8f5e8; color: #2e7d32; }
+
+        .issue-text {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .issue-correction {
+            color: #28a745;
+            font-style: italic;
+        }
+
+        .issue-explanation {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .sentence-analysis {
+            padding: 20px;
+        }
+
+        .original-text, .improved-text {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-style: italic;
+            border-left: 4px solid #2196F3;
+        }
+
+        .improved-text {
+            border-left-color: #4CAF50;
+            background: #f1f8e9;
+        }
+
+        .sentence-issues-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .issue-rule {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .issue-examples {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .back-button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .back-button:hover {
+            background: #1976D2;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            z-index: 1000;
+            max-width: 250px;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            
+            .scores-overview {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>IELTS Writing Task 2 - Grading Analysis</h1>
+            <p>Comprehensive analysis with position-based error detection</p>
+        </div>
+
+        <div class="main-content">
+            <div class="essay-panel">
+                <div id="loading" class="loading">Loading essay analysis...</div>
+                <div id="error" class="error" style="display: none;"></div>
+                
+                <div id="essay-content" style="display: none;">
+                    <div class="scores-overview">
+                        <div class="score-card task-response">
+                            <span class="score-value" id="score-task">-</span>
+                            <span class="score-label">Task Response</span>
+                        </div>
+                        <div class="score-card coherence">
+                            <span class="score-value" id="score-coherence">-</span>
+                            <span class="score-label">Coherence & Cohesion</span>
+                        </div>
+                        <div class="score-card lexical">
+                            <span class="score-value" id="score-lexical">-</span>
+                            <span class="score-label">Lexical Resource</span>
+                        </div>
+                        <div class="score-card grammar">
+                            <span class="score-value" id="score-grammar">-</span>
+                            <span class="score-label">Grammar & Accuracy</span>
+                        </div>
+                        <div class="score-card overall">
+                            <span class="score-value" id="score-overall">-</span>
+                            <span class="score-label">Overall</span>
+                        </div>
+                    </div>
+
+                    <div class="essay-text" id="essay-text"></div>
+
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="stat-words">-</div>
+                            <div class="stat-label">Words</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="stat-sentences">-</div>
+                            <div class="stat-label">Sentences</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="stat-paragraphs">-</div>
+                            <div class="stat-label">Paragraphs</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="stat-issues">-</div>
+                            <div class="stat-label">Issues</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analysis-panel">
+                <div class="criteria-tabs">
+                    <div class="tab active" data-tab="overview">Overview</div>
+                    <div class="tab" data-tab="task">Task</div>
+                    <div class="tab" data-tab="coherence">C&C</div>
+                    <div class="tab" data-tab="lexical">Lexical</div>
+                    <div class="tab" data-tab="grammar">Grammar</div>
+                </div>
+
+                <div id="tab-overview" class="tab-content active">
+                    <div class="feedback-section">
+                        <h3>Overall Feedback</h3>
+                        <div class="feedback-text" id="overall-feedback"></div>
+                    </div>
+                </div>
+
+                <div id="tab-task" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Task Response</h3>
+                            <span class="feedback-score" id="task-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="task-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="task-issues"></div>
+                </div>
+
+                <div id="tab-coherence" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Coherence & Cohesion</h3>
+                            <span class="feedback-score" id="coherence-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="coherence-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="coherence-issues"></div>
+                </div>
+
+                <div id="tab-lexical" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Lexical Resource</h3>
+                            <span class="feedback-score" id="lexical-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="lexical-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="lexical-issues"></div>
+                </div>
+
+                <div id="tab-grammar" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Grammatical Range & Accuracy</h3>
+                            <span class="feedback-score" id="grammar-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="grammar-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="grammar-issues"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        let gradingData = null;
+        let selectedIssue = null;
+
+        // Load JSON data
+        async function loadGradingData() {
+            try {
+                const response = await fetch('./json-test.json');
+                if (!response.ok) throw new Error('Failed to load data');
+                
+                gradingData = await response.json();
+                renderGradingData();
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('essay-content').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = 'Error loading grading data: ' + error.message;
+            }
+        }
+
+        function renderGradingData() {
+            if (!gradingData) return;
+
+            // Render scores
+            const scores = gradingData.overall.scores;
+            document.getElementById('score-task').textContent = scores.taskResponse.toFixed(1);
+            document.getElementById('score-coherence').textContent = scores.coherenceCohesion.toFixed(1);
+            document.getElementById('score-lexical').textContent = scores.lexicalResource.toFixed(1);
+            document.getElementById('score-grammar').textContent = scores.grammarAccuracy.toFixed(1);
+            document.getElementById('score-overall').textContent = scores.overall.toFixed(1);
+
+            // Render stats
+            const stats = gradingData.overall.stats;
+            document.getElementById('stat-words').textContent = stats.totalWords;
+            document.getElementById('stat-sentences').textContent = stats.totalSentences;
+            document.getElementById('stat-paragraphs').textContent = stats.totalParagraphs;
+            document.getElementById('stat-issues').textContent = stats.totalIssues;
+
+            // Render essay text with highlighting
+            renderEssayText();
+
+            // Render feedback
+            renderFeedback();
+        }
+
+        function renderEssayText() {
+            const essayContainer = document.getElementById('essay-text');
+            essayContainer.innerHTML = '';
+
+            gradingData.essayStructure.paragraphs.forEach((paragraph, pIndex) => {
+                const paragraphDiv = document.createElement('div');
+                paragraphDiv.className = `paragraph ${paragraph.type}`;
+                
+                // Paragraph header
+                const headerDiv = document.createElement('div');
+                headerDiv.className = 'paragraph-header';
+                headerDiv.textContent = `Paragraph ${pIndex + 1} (${paragraph.type})`;
+                paragraphDiv.appendChild(headerDiv);
+
+                paragraph.sentences.forEach((sentence, sIndex) => {
+                    const sentenceDiv = document.createElement('div');
+                    sentenceDiv.className = 'sentence';
+                    sentenceDiv.setAttribute('data-paragraph-index', pIndex);
+                    sentenceDiv.setAttribute('data-sentence-index', sIndex);
+                    
+                    // Sentence number
+                    const numberDiv = document.createElement('div');
+                    numberDiv.className = 'sentence-number';
+                    numberDiv.textContent = `Sentence ${sIndex + 1} (${sentence.issues.length} issues)`;
+                    
+                    // Clean sentence text (no highlighting)
+                    const textDiv = document.createElement('div');
+                    textDiv.className = 'sentence-text';
+                    textDiv.textContent = sentence.originalText;
+                    
+                    sentenceDiv.appendChild(numberDiv);
+                    sentenceDiv.appendChild(textDiv);
+                    
+                    // Click handler to show issues in right panel
+                    sentenceDiv.addEventListener('click', () => {
+                        selectSentence(pIndex, sIndex, sentence);
+                    });
+                    
+                    paragraphDiv.appendChild(sentenceDiv);
+                });
+
+                essayContainer.appendChild(paragraphDiv);
+            });
+        }
+
+        function renderFeedback() {
+            // Overall feedback
+            document.getElementById('overall-feedback').textContent = gradingData.overall.overallFeedback;
+
+            // Individual criteria feedback from criteriaDetails
+            if (gradingData.criteriaDetails) {
+                const criteriaMapping = {
+                    'task': gradingData.criteriaDetails.taskResponse,
+                    'coherence': gradingData.criteriaDetails.coherenceCohesion,
+                    'lexical': gradingData.criteriaDetails.lexicalResource,
+                    'grammar': gradingData.criteriaDetails.grammarAccuracy
+                };
+
+                Object.keys(criteriaMapping).forEach(criteriaKey => {
+                    const criteriaData = criteriaMapping[criteriaKey];
+                    if (!criteriaData) return;
+
+                    const scoreElement = document.getElementById(`${criteriaKey}-score`);
+                    const feedbackElement = document.getElementById(`${criteriaKey}-feedback`);
+                    
+                    if (scoreElement) scoreElement.textContent = `Band ${criteriaData.bandScore}`;
+                    if (feedbackElement) feedbackElement.textContent = criteriaData.overallFeedback;
+                });
+            } else {
+                // Fallback to original feedback structure
+                gradingData.overall.feedbacks.forEach(feedback => {
+                    let criteriaKey;
+                    switch(feedback.criteria) {
+                        case 'task-response':
+                            criteriaKey = 'task';
+                            break;
+                        case 'coherence-cohesion':
+                            criteriaKey = 'coherence';
+                            break;
+                        case 'lexical-resource':
+                            criteriaKey = 'lexical';
+                            break;
+                        case 'grammar-accuracy':
+                            criteriaKey = 'grammar';
+                            break;
+                        default:
+                            criteriaKey = feedback.criteria.replace('-', '');
+                    }
+                    
+                    const scoreElement = document.getElementById(`${criteriaKey}-score`);
+                    const feedbackElement = document.getElementById(`${criteriaKey}-feedback`);
+                    
+                    if (scoreElement) scoreElement.textContent = feedback.score;
+                    if (feedbackElement) feedbackElement.textContent = feedback.feedback;
+                });
+            }
+
+            // Render issues for each criteria
+            renderCriteriaIssues();
+        }
+
+        function renderCriteriaIssues() {
+            // Get issues from criteriaDetails instead of sentence-level issues
+            const criteriaData = {
+                'task': gradingData.criteriaDetails?.taskResponse?.issues || [],
+                'coherence': gradingData.criteriaDetails?.coherenceCohesion?.issues || [],
+                'lexical': gradingData.criteriaDetails?.lexicalResource?.issues || [],
+                'grammar': gradingData.criteriaDetails?.grammarAccuracy?.issues || []
+            };
+
+            Object.keys(criteriaData).forEach(criteria => {
+                const container = document.getElementById(`${criteria}-issues`);
+                if (!container) return;
+                
+                container.innerHTML = '';
+                const issues = criteriaData[criteria];
+
+                issues.forEach(issue => {
+                    const issueDiv = document.createElement('div');
+                    issueDiv.className = `issue-item ${issue.type}`;
+                    issueDiv.innerHTML = `
+                        <div class="issue-header">
+                            <span class="issue-type">${issue.type}</span>
+                            <span class="issue-severity ${issue.severity}">${issue.severity}</span>
+                        </div>
+                        <div class="issue-text">"${issue.position.text}"</div>
+                        <div class="issue-correction">→ "${issue.correction.suggestedText}"</div>
+                        <div class="issue-explanation">${issue.correction.explanation}</div>
+                        ${issue.correction.rule ? `<div class="issue-rule"><strong>Rule:</strong> ${issue.correction.rule}</div>` : ''}
+                        ${issue.correction.examples && issue.correction.examples.length > 0 ? `
+                            <div class="issue-examples">
+                                <strong>Examples:</strong> ${issue.correction.examples.join(', ')}
+                            </div>
+                        ` : ''}
+                    `;
+                    
+                    issueDiv.addEventListener('click', () => {
+                        scrollToTextPosition(issue.position);
+                    });
+                    
+                    container.appendChild(issueDiv);
+                });
+
+                if (issues.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No issues found for this criteria</div>';
+                }
+            });
+        }
+
+        function scrollToTextPosition(position) {
+            // Find the sentence that contains this position
+            let targetSentence = null;
+            let paragraphIndex = -1;
+            let sentenceIndex = -1;
+
+            gradingData.essayStructure.paragraphs.forEach((paragraph, pIndex) => {
+                paragraph.sentences.forEach((sentence, sIndex) => {
+                    if (position.start >= sentence.startPosition && position.end <= sentence.endPosition) {
+                        targetSentence = sentence;
+                        paragraphIndex = pIndex;
+                        sentenceIndex = sIndex;
+                    }
+                });
+            });
+
+            if (targetSentence) {
+                // Scroll to and select the sentence
+                const sentenceElement = document.querySelector(`[data-paragraph-index="${paragraphIndex}"][data-sentence-index="${sentenceIndex}"]`);
+                if (sentenceElement) {
+                    sentenceElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    selectSentence(paragraphIndex, sentenceIndex, targetSentence);
+                }
+            }
+        }
+
+        function selectSentence(paragraphIndex, sentenceIndex, sentence) {
+            // Remove previous selection
+            document.querySelectorAll('.sentence').forEach(s => s.classList.remove('selected'));
+            
+            // Highlight current sentence
+            const currentSentence = document.querySelector(`[data-paragraph-index="${paragraphIndex}"][data-sentence-index="${sentenceIndex}"]`);
+            if (currentSentence) {
+                currentSentence.classList.add('selected');
+            }
+            
+            // Show sentence issues in right panel
+            showSentenceIssues(sentence, paragraphIndex, sentenceIndex);
+        }
+
+        function showSentenceIssues(sentence, paragraphIndex, sentenceIndex) {
+            // Switch to a dedicated sentence analysis tab or update current tab
+            const analysisPanel = document.querySelector('.analysis-panel');
+            
+            // Clear current content and show sentence-specific issues
+            analysisPanel.innerHTML = `
+                <div class="sentence-analysis">
+                    <h3>Sentence ${sentenceIndex + 1} Analysis</h3>
+                    <p><strong>Paragraph:</strong> ${paragraphIndex + 1}</p>
+                    <p><strong>Original Text:</strong></p>
+                    <div class="original-text">${sentence.originalText}</div>
+                    
+                    ${sentence.improvedText ? `
+                        <p><strong>Improved Text:</strong></p>
+                        <div class="improved-text">${sentence.improvedText}</div>
+                    ` : ''}
+                    
+                    <h4>Issues Found (${sentence.issues.length})</h4>
+                    <div class="sentence-issues-list">
+                        ${sentence.issues.map(issue => `
+                            <div class="issue-item ${issue.type}">
+                                <div class="issue-header">
+                                    <span class="issue-type">${issue.type}</span>
+                                    <span class="issue-severity ${issue.severity}">${issue.severity}</span>
+                                </div>
+                                <div class="issue-text">"${issue.position.text}"</div>
+                                <div class="issue-correction">→ "${issue.correction.suggestedText}"</div>
+                                <div class="issue-explanation">${issue.correction.explanation}</div>
+                                ${issue.correction.rule ? `<div class="issue-rule"><strong>Rule:</strong> ${issue.correction.rule}</div>` : ''}
+                                ${issue.correction.examples && issue.correction.examples.length > 0 ? `
+                                    <div class="issue-examples">
+                                        <strong>Examples:</strong> ${issue.correction.examples.join(', ')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <button onclick="showOverallAnalysis()" class="back-button">← Back to Overall Analysis</button>
+                </div>
+            `;
+        }
+
+        function showOverallAnalysis() {
+            // Restore original analysis panel
+            const analysisPanel = document.querySelector('.analysis-panel');
+            analysisPanel.innerHTML = `
+                <div class="criteria-tabs">
+                    <div class="tab active" data-tab="overview">Overview</div>
+                    <div class="tab" data-tab="task">Task</div>
+                    <div class="tab" data-tab="coherence">C&C</div>
+                    <div class="tab" data-tab="lexical">Lexical</div>
+                    <div class="tab" data-tab="grammar">Grammar</div>
+                </div>
+
+                <div id="tab-overview" class="tab-content active">
+                    <div class="feedback-section">
+                        <h3>Overall Feedback</h3>
+                        <div class="feedback-text" id="overall-feedback"></div>
+                    </div>
+                </div>
+
+                <div id="tab-task" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Task Response</h3>
+                            <span class="feedback-score" id="task-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="task-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="task-issues"></div>
+                </div>
+
+                <div id="tab-coherence" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Coherence & Cohesion</h3>
+                            <span class="feedback-score" id="coherence-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="coherence-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="coherence-issues"></div>
+                </div>
+
+                <div id="tab-lexical" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Lexical Resource</h3>
+                            <span class="feedback-score" id="lexical-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="lexical-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="lexical-issues"></div>
+                </div>
+
+                <div id="tab-grammar" class="tab-content">
+                    <div class="feedback-section">
+                        <div class="feedback-header">
+                            <h3>Grammatical Range & Accuracy</h3>
+                            <span class="feedback-score" id="grammar-score">-</span>
+                        </div>
+                        <div class="feedback-text" id="grammar-feedback"></div>
+                    </div>
+                    <div class="issues-list" id="grammar-issues"></div>
+                </div>
+            `;
+            
+            // Re-render feedback and re-attach tab handlers
+            renderFeedback();
+            attachTabHandlers();
+        }
+
+
+        function showTooltip(event, text) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.textContent = text;
+            tooltip.style.display = 'block';
+            tooltip.style.left = event.pageX + 10 + 'px';
+            tooltip.style.top = event.pageY - 30 + 'px';
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').style.display = 'none';
+        }
+
+        function attachTabHandlers() {
+            // Tab switching
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabName = tab.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Show corresponding content
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    document.getElementById(`tab-${tabName}`).classList.add('active');
+                });
+            });
+        }
+
+        // Initialize
+        loadGradingData().then(() => {
+            attachTabHandlers();
+        });
+    </script>
+</body>
+</html>
