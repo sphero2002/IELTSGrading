@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # Frontend Service (Next.js)
+  frontend:
+    build:
+      context: ./FE
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:5050
+    depends_on:
+      - api
+    networks:
+      - ielts-network
+    restart: unless-stopped
+    user: root
+
+  # API Service (.NET)
+  api:
+    build:
+      context: .
+      dockerfile: IELTSGrading.API.Demo/Dockerfile
+    ports:
+      - "5050:5050"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5050
+      - Gemini__ApiKeys__0=AIzaSyCIbRxH8NCupQUA3U-Tm3X2BKE_OHEUyQg
+      - Gemini__ApiKeys__1=AIzaSyBirlt-ZaMIkQwHdLdSkb9Z4CV5CnfLizw
+      - Gemini__Model=gemini-2.5-flash
+      - Gemini__Temperature=0.7
+      - Gemini__MaxTokens=8192
+      - Gemini__TopP=0.95
+      - Gemini__TopK=40
+    networks:
+      - ielts-network
+    restart: unless-stopped
+    user: root
+    volumes:
+      - ./IELTSGrading.API.Demo/wwwroot:/app/wwwroot:ro
+
+networks:
+  ielts-network:
+    driver: bridge
+
+volumes:
+  api-wwwroot:

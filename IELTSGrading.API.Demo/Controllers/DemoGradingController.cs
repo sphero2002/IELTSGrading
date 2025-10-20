@@ -71,7 +71,7 @@ public class DemoGradingController : ControllerBase
             
             // Read essay content from file with additional logging
             _logger.LogInformation("Reading file content...");
-            var essay = await FileHelper.ReadTextFileAsync(request.EssayFile, ct);
+            var essay = await FileHelper.ReadTextFileAsync(request.EssayFile!, ct);
             _logger.LogInformation("File content read successfully. Length: {ContentLength} characters", essay.Length);
             
             _logger.LogInformation("Grading essay: {WordCount} words, File: {FileName}", 
@@ -80,18 +80,23 @@ public class DemoGradingController : ControllerBase
             var languageName = GetLanguageName(request.Language);
             
             // Build prompts for each criteria from config
-            _logger.LogInformation("Building AI prompts for 4 criteria...");
+            _logger.LogInformation("Building AI prompts for all criteria...");
             var trPrompt = BuildPromptFromTemplate(_prompts.TaskResponse, request.Prompt, essay, languageName);
             var ccPrompt = BuildPromptFromTemplate(_prompts.CoherenceCohesion, request.Prompt, essay, languageName);
             var lrPrompt = BuildPromptFromTemplate(_prompts.LexicalResource, request.Prompt, essay, languageName);
             var graPrompt = BuildPromptFromTemplate(_prompts.GrammaticalRangeAccuracy, request.Prompt, essay, languageName);
             
-            // Start all AI tasks in parallel
-            _logger.LogInformation("Starting AI analysis tasks in parallel...");
+            // Start ALL AI tasks in parallel - including optional ones
+            _logger.LogInformation("Starting ALL AI analysis tasks in parallel...");
+            var allTasks = new List<Task>();
+            
+            // Core 4 criteria (always required)
             var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, ct);
             var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, ct);
             var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, ct);
             var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, ct);
+            
+            allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
             
             // Optional: Segment analysis
             Task<SegmentAnalysisResult>? segmentTask = null;
@@ -99,6 +104,7 @@ public class DemoGradingController : ControllerBase
             {
                 var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
                 segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
+                allTasks.Add(segmentTask);
             }
             
             // Optional: Vocabulary suggestions
@@ -108,13 +114,43 @@ public class DemoGradingController : ControllerBase
                 var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
                     .Replace("{limit}", "5"); // Default 5 suggestions
                 vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, ct);
+                allTasks.Add(vocabTask);
             }
             
-            // Wait for all tasks
-            _logger.LogInformation("Waiting for AI analysis to complete...");
-            await Task.WhenAll(taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy);
+            // Optional: Detailed analyses (these can also run in parallel with core criteria)
+            Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
+            if (request.IncludeDetailedLexicalAnalysis)
+            {
+                lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(lexicalDetailTask);
+            }
             
-            _logger.LogInformation("AI analysis completed. Getting results...");
+            Task<GrammarDetailDto>? grammarDetailTask = null;
+            if (request.IncludeDetailedGrammarAnalysis)
+            {
+                grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(grammarDetailTask);
+            }
+            
+            Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
+            if (request.IncludeDetailedTaskResponseAnalysis)
+            {
+                taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(taskResponseDetailTask);
+            }
+            
+            Task<CoherenceDetailDto>? coherenceDetailTask = null;
+            if (request.IncludeDetailedCoherenceAnalysis)
+            {
+                coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(coherenceDetailTask);
+            }
+            
+            // Wait for ALL tasks to complete in parallel
+            _logger.LogInformation("Waiting for {TaskCount} AI analysis tasks to complete in parallel...", allTasks.Count);
+            await Task.WhenAll(allTasks);
+            
+            _logger.LogInformation("All AI analysis completed. Getting results...");
             var trResult = await taskResponse;
             var ccResult = await coherenceCohesion;
             var lrResult = await lexicalResource;
@@ -176,18 +212,13 @@ public class DemoGradingController : ControllerBase
                 }
             }
             
-            // Get detailed lexical resource analysis if requested
+            // Get detailed analyses from completed tasks
             LexicalResourceDetailDto? lexicalDetail = null;
-            if (request.IncludeDetailedLexicalAnalysis)
+            if (lexicalDetailTask != null)
             {
                 try
                 {
-                    lexicalDetail = await AnalyzeDetailedLexicalResourceAsync(
-                        essay, 
-                        request.Prompt, 
-                        languageName, 
-                        request.SentencesPerChunk, 
-                        ct);
+                    lexicalDetail = await lexicalDetailTask;
                 }
                 catch (Exception ex)
                 {
@@ -195,18 +226,12 @@ public class DemoGradingController : ControllerBase
                 }
             }
             
-            // Get detailed grammar analysis if requested
             GrammarDetailDto? grammarDetail = null;
-            if (request.IncludeDetailedGrammarAnalysis)
+            if (grammarDetailTask != null)
             {
                 try
                 {
-                    grammarDetail = await AnalyzeDetailedGrammarAsync(
-                        essay, 
-                        request.Prompt, 
-                        languageName, 
-                        request.SentencesPerChunk, 
-                        ct);
+                    grammarDetail = await grammarDetailTask;
                 }
                 catch (Exception ex)
                 {
@@ -214,18 +239,12 @@ public class DemoGradingController : ControllerBase
                 }
             }
             
-            // Get detailed Task Response analysis if requested
             TaskResponseDetailDto? taskResponseDetail = null;
-            if (request.IncludeDetailedTaskResponseAnalysis)
+            if (taskResponseDetailTask != null)
             {
                 try
                 {
-                    taskResponseDetail = await AnalyzeDetailedTaskResponseAsync(
-                        request.Prompt, 
-                        essay, 
-                        languageName, 
-                        request.SentencesPerChunk, 
-                        ct);
+                    taskResponseDetail = await taskResponseDetailTask;
                 }
                 catch (Exception ex)
                 {
@@ -233,18 +252,12 @@ public class DemoGradingController : ControllerBase
                 }
             }
             
-            // Get detailed Coherence & Cohesion analysis if requested
             CoherenceDetailDto? coherenceDetail = null;
-            if (request.IncludeDetailedCoherenceAnalysis)
+            if (coherenceDetailTask != null)
             {
                 try
                 {
-                    coherenceDetail = await AnalyzeDetailedCoherenceAsync(
-                        request.Prompt, 
-                        essay, 
-                        languageName, 
-                        request.SentencesPerChunk, 
-                        ct);
+                    coherenceDetail = await coherenceDetailTask;
                 }
                 catch (Exception ex)
                 {
@@ -823,6 +836,96 @@ Provide vocabulary suggestions with:
             .Replace("{language}", language);
     }
     
+    /// <summary>
+    /// Tạo tất cả AI tasks cần thiết và chạy song song
+    /// </summary>
+    private async Task<(CriteriaResult tr, CriteriaResult cc, CriteriaResult lr, CriteriaResult gra, 
+                       SegmentAnalysisResult? segment, VocabularyAnalysisResult? vocab,
+                       LexicalResourceDetailDto? lexicalDetail, GrammarDetailDto? grammarDetail,
+                       TaskResponseDetailDto? taskResponseDetail, CoherenceDetailDto? coherenceDetail)> 
+        ExecuteAllAITasksInParallel(GradeEssayRequest request, string essay, string languageName, CancellationToken ct)
+    {
+        // Build prompts for core criteria
+        var trPrompt = BuildPromptFromTemplate(_prompts.TaskResponse, request.Prompt, essay, languageName);
+        var ccPrompt = BuildPromptFromTemplate(_prompts.CoherenceCohesion, request.Prompt, essay, languageName);
+        var lrPrompt = BuildPromptFromTemplate(_prompts.LexicalResource, request.Prompt, essay, languageName);
+        var graPrompt = BuildPromptFromTemplate(_prompts.GrammaticalRangeAccuracy, request.Prompt, essay, languageName);
+        
+        // Start ALL tasks in parallel
+        var allTasks = new List<Task>();
+        
+        // Core 4 criteria (always required)
+        var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, ct);
+        var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, ct);
+        var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, ct);
+        var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, ct);
+        
+        allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
+        
+        // Optional tasks
+        Task<SegmentAnalysisResult>? segmentTask = null;
+        if (request.IncludeSegmentAnalysis)
+        {
+            var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
+            segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
+            allTasks.Add(segmentTask);
+        }
+        
+        Task<VocabularyAnalysisResult>? vocabTask = null;
+        if (request.IncludeVocabularySuggestions)
+        {
+            var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
+                .Replace("{limit}", "5");
+            vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, ct);
+            allTasks.Add(vocabTask);
+        }
+        
+        Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
+        if (request.IncludeDetailedLexicalAnalysis)
+        {
+            lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(lexicalDetailTask);
+        }
+        
+        Task<GrammarDetailDto>? grammarDetailTask = null;
+        if (request.IncludeDetailedGrammarAnalysis)
+        {
+            grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(grammarDetailTask);
+        }
+        
+        Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
+        if (request.IncludeDetailedTaskResponseAnalysis)
+        {
+            taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(taskResponseDetailTask);
+        }
+        
+        Task<CoherenceDetailDto>? coherenceDetailTask = null;
+        if (request.IncludeDetailedCoherenceAnalysis)
+        {
+            coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(coherenceDetailTask);
+        }
+        
+        // Wait for ALL tasks to complete
+        await Task.WhenAll(allTasks);
+        
+        // Return results with null-safe handling
+        return (
+            await taskResponse,
+            await coherenceCohesion,
+            await lexicalResource,
+            await grammarAccuracy,
+            segmentTask != null ? await segmentTask : null,
+            vocabTask != null ? await vocabTask : null,
+            lexicalDetailTask != null ? await lexicalDetailTask : null,
+            grammarDetailTask != null ? await grammarDetailTask : null,
+            taskResponseDetailTask != null ? await taskResponseDetailTask : null,
+            coherenceDetailTask != null ? await coherenceDetailTask : null
+        );
+    }
+    
     private FeedbackDto MapToFeedbackDto(CriteriaResult result, string criteria, string title)
     {
         return new FeedbackDto
@@ -833,6 +936,22 @@ Provide vocabulary suggestions with:
             Score = $"Band {result.BandScore}",
             Feedback = result.Feedback
         };
+    }
+    
+    /// <summary>
+    /// Tối ưu hóa performance bằng cách sử dụng ConfigureAwait(false) cho tất cả async calls
+    /// </summary>
+    private async Task<T> ExecuteWithOptimizedAsync<T>(Func<Task<T>> asyncOperation, string operationName)
+    {
+        try
+        {
+            return await asyncOperation().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error in {OperationName}", operationName);
+            throw;
+        }
     }
     
     /// <summary>
@@ -1576,7 +1695,7 @@ Provide vocabulary suggestions with:
     }
     
     /// <summary>
-    /// Call legacy grading logic để reuse existing AI calls
+    /// Call legacy grading logic với parallel processing tối ưu
     /// </summary>
     private async Task<GradingResponse?> CallLegacyGradingLogic(GradeEssayRequest request, string essayContent, CancellationToken ct)
     {
@@ -1590,14 +1709,48 @@ Provide vocabulary suggestions with:
             var lrPrompt = BuildPromptFromTemplate(_prompts.LexicalResource, request.Prompt, essayContent, languageName);
             var graPrompt = BuildPromptFromTemplate(_prompts.GrammaticalRangeAccuracy, request.Prompt, essayContent, languageName);
             
-            // Start all AI tasks in parallel
+            // Start ALL tasks in parallel - including detailed analyses
+            var allTasks = new List<Task>();
+            
+            // Core 4 criteria
             var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, ct);
             var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, ct);
             var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, ct);
             var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, ct);
             
-            // Wait for all tasks
-            await Task.WhenAll(taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy);
+            allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
+            
+            // Optional detailed analyses - run in parallel with core criteria
+            Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
+            if (request.IncludeDetailedLexicalAnalysis)
+            {
+                lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(lexicalDetailTask);
+            }
+            
+            Task<GrammarDetailDto>? grammarDetailTask = null;
+            if (request.IncludeDetailedGrammarAnalysis)
+            {
+                grammarDetailTask = AnalyzeDetailedGrammarAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(grammarDetailTask);
+            }
+            
+            Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
+            if (request.IncludeDetailedTaskResponseAnalysis)
+            {
+                taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(taskResponseDetailTask);
+            }
+            
+            Task<CoherenceDetailDto>? coherenceDetailTask = null;
+            if (request.IncludeDetailedCoherenceAnalysis)
+            {
+                coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+                allTasks.Add(coherenceDetailTask);
+            }
+            
+            // Wait for ALL tasks to complete
+            await Task.WhenAll(allTasks);
             
             var trResult = await taskResponse;
             var ccResult = await coherenceCohesion;
@@ -1608,33 +1761,57 @@ Provide vocabulary suggestions with:
             var overall = ((trResult.BandScore + ccResult.BandScore + 
                            lrResult.BandScore + graResult.BandScore) / 4).RoundToBandScore();
             
-            // Get detailed analyses if requested
+            // Get detailed analyses from completed tasks
             LexicalResourceDetailDto? lexicalDetail = null;
-            if (request.IncludeDetailedLexicalAnalysis)
+            if (lexicalDetailTask != null)
             {
-                lexicalDetail = await AnalyzeDetailedLexicalResourceAsync(
-                    essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+                try
+                {
+                    lexicalDetail = await lexicalDetailTask;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to get detailed lexical analysis in legacy logic");
+                }
             }
             
             GrammarDetailDto? grammarDetail = null;
-            if (request.IncludeDetailedGrammarAnalysis)
+            if (grammarDetailTask != null)
             {
-                grammarDetail = await AnalyzeDetailedGrammarAsync(
-                    essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+                try
+                {
+                    grammarDetail = await grammarDetailTask;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to get detailed grammar analysis in legacy logic");
+                }
             }
             
             TaskResponseDetailDto? taskResponseDetail = null;
-            if (request.IncludeDetailedTaskResponseAnalysis)
+            if (taskResponseDetailTask != null)
             {
-                taskResponseDetail = await AnalyzeDetailedTaskResponseAsync(
-                    request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+                try
+                {
+                    taskResponseDetail = await taskResponseDetailTask;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to get detailed Task Response analysis in legacy logic");
+                }
             }
             
             CoherenceDetailDto? coherenceDetail = null;
-            if (request.IncludeDetailedCoherenceAnalysis)
+            if (coherenceDetailTask != null)
             {
-                coherenceDetail = await AnalyzeDetailedCoherenceAsync(
-                    request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+                try
+                {
+                    coherenceDetail = await coherenceDetailTask;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to get detailed Coherence analysis in legacy logic");
+                }
             }
             
             // Build response
