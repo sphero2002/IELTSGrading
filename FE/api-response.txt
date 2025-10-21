@@ -1,0 +1,2761 @@
+{
+    "overall": {
+        "scores": {
+            "taskResponse": 6.5,
+            "coherenceCohesion": 7.5,
+            "lexicalResource": 6.5,
+            "grammarAccuracy": 8,
+            "overall": 7
+        },
+        "feedbacks": [
+            {
+                "criteria": "task-response",
+                "title": "Task Response",
+                "chainOfThought": "Bài luận đã trả lời trực tiếp câu hỏi và đưa ra lập trường rõ ràng, nhất quán về việc hoàn toàn đồng ý. Các ý chính được trình bày và phát triển trong các đoạn thân bài, mỗi đoạn đều có luận điểm và giải thích. Tuy nhiên, mức độ phát triển và ví dụ hỗ trợ còn khá chung chung, thiếu đi sự cụ thể và sắc bén để đạt điểm cao hơn. Ví dụ, việc nói \"ra quyết định tài chính khôn ngoan hơn\" hay \"sử dụng tiền hiệu quả\" là đúng nhưng chưa được minh họa bằng các tình huống cụ thể hoặc chi tiết hơn. Điều này khiến cho phần hỗ trợ ý chính chưa thực sự sâu sắc, có xu hướng khái quát hóa. Không có phần nào của nhiệm vụ bị bỏ qua hay lạc đề. Mặc dù đáp ứng được các yêu cầu của Band 7 về việc trình bày và phát triển ý, nhưng sự thiếu cụ thể và có phần \"overgeneralise\" trong lập luận và ví dụ đã kìm hãm bài viết không thể đạt được một 7 tròn trịa, nên 6.5 là điểm phù hợp cho tiêu chí Task Response.",
+                "score": "Band 6.5",
+                "feedback": "Bài luận thể hiện khả năng hiểu và trả lời trực tiếp câu hỏi. Lập trường cá nhân được trình bày rõ ràng ngay từ đầu và nhất quán xuyên suốt bài viết. Các ý chính được đưa ra có liên quan và được phát triển hợp lý. Tuy nhiên, để đạt điểm cao hơn, cần cải thiện độ sâu của sự phát triển ý tưởng và sự cụ thể của các ví dụ minh họa. Các luận điểm đưa ra còn khá chung chung, chưa thực sự thuyết phục người đọc bằng những minh chứng sắc nét. Phần hỗ trợ ý chính còn mang tính khái quát, thiếu đi những chi tiết cụ thể để thực sự làm nổi bật và củng cố luận điểm."
+            },
+            {
+                "criteria": "coherence-cohesion",
+                "title": "Coherence & Cohesion",
+                "chainOfThought": "Bài luận được đánh giá cao về Coherence & Cohesion. Bố cục tổng thể rất rõ ràng, từ mở bài, thân bài đến kết luận. Các đoạn văn được tổ chức logic, mỗi đoạn đều có câu chủ đề (topic sentence) rõ ràng và phát triển ý một cách mạch lạc. Các ý tưởng được trình bày theo một trình tự hợp lý, dễ theo dõi, từ việc đưa ra lợi ích chung (quyết định tài chính khôn ngoan) đến lợi ích cụ thể hơn (chuẩn bị cho thách thức thực tế). Các thiết bị liên kết (cohesive devices) như 'Firstly', 'Secondly', 'In conclusion', 'Therefore', 'For example', 'As adults' được sử dụng chính xác và phù hợp, giúp chuyển ý mượt mà giữa các câu và đoạn. Đại từ tham chiếu ('their', 'they', 'It', 'which') được dùng rõ ràng, không gây nhầm lẫn. Sự lặp lại các từ khóa liên quan đến 'quản lý tiền' và 'giáo dục tài chính' cũng góp phần tạo nên sự gắn kết về mặt từ vựng. Tuy nhiên, các thiết bị liên kết được sử dụng tuy hiệu quả nhưng vẫn ở mức độ khá cơ bản, chưa thể hiện được sự đa dạng hay tinh tế cao cấp để đạt đến band 8 trở lên cho tiêu chí này.",
+                "score": "Band 7.5",
+                "feedback": "Bài luận này thể hiện sự mạch lạc và gắn kết rất tốt. Cấu trúc rõ ràng, ý tưởng được sắp xếp logic và dễ theo dõi. Các thiết bị liên kết được sử dụng chính xác, giúp bài viết trôi chảy. Đây là một nền tảng vững chắc cho một bài luận IELTS."
+            },
+            {
+                "criteria": "lexical-resource",
+                "title": "Lexical Resource",
+                "chainOfThought": "Bài luận được đánh giá về Lexical Resource. Tôi đã phân tích từng đoạn văn để xem xét phạm vi, độ chính xác, sự phù hợp của từ vựng, cách dùng collocation, và việc sử dụng các từ vựng ít phổ biến (less common lexical items).\n\n1.  Độ chính xác và phù hợp: Từ vựng được sử dụng rất chính xác và phù hợp với ngữ cảnh xuyên suốt bài luận. Không có lỗi chính tả nào được tìm thấy, đây là một điểm mạnh đáng kể.\n2.  Phạm vi và sự đa dạng: Đây là điểm yếu chính. Bài luận sử dụng một phạm vi từ vựng khá hạn chế, chủ yếu là các từ thông dụng liên quan đến chủ đề tiền bạc và giáo dục (ví dụ: 'managing money', 'financial education', 'curriculum', 'financial decisions', 'debt', 'financial problems', 'responsibilities'). Có sự lặp lại của các cụm từ khóa như 'financial responsibilities' hay 'financial education', cho thấy sự thiếu linh hoạt trong việc sử dụng từ đồng nghĩa hoặc các cách diễn đạt khác.\n3.  Collocations và từ vựng ít phổ biến: Bài viết sử dụng một số collocations thông dụng một cách chính xác ('essential life skill', 'wiser financial decisions', 'real-world challenges', 'handle financial responsibilities'). Tuy nhiên, hoàn toàn thiếu vắng các từ vựng ít phổ biến hoặc các collocation nâng cao, phức tạp hơn. Các cụm từ được sử dụng đều khá cơ bản.\n4.  Khả năng truyền tải ý nghĩa: Ý nghĩa được truyền tải rõ ràng, mạch lạc và không gây nhầm lẫn.\n\nKết luận: Bài viết thể hiện sự thành thạo trong việc sử dụng từ vựng cơ bản một cách chính xác và hiệu quả. Tuy nhiên, để đạt điểm cao hơn, cần mở rộng phạm vi từ vựng, sử dụng các từ vựng ít phổ biến và đa dạng hơn về collocation, đồng thời thể hiện sự linh hoạt trong cách diễn đạt để tránh lặp từ. Điểm 6.5 phản ánh sự chính xác cao nhưng còn hạn chế về độ phong phú và phức tạp của từ vựng.",
+                "score": "Band 6.5",
+                "feedback": "Bài luận này cho thấy bạn có khả năng sử dụng từ vựng một cách chính xác và phù hợp để truyền tải ý nghĩa rõ ràng. Tuy nhiên, để đạt được điểm cao hơn trong tiêu chí Lexical Resource, bạn cần cải thiện đáng kể về phạm vi và sự đa dạng của vốn từ."
+            },
+            {
+                "criteria": "grammar-accuracy",
+                "title": "Grammatical Range & Accuracy",
+                "chainOfThought": "The essay demonstrates an excellent command of grammatical range and accuracy. \n\nGrammatical Range: The student effectively uses a variety of complex sentence structures. These include: \n   Noun clauses (e.g., \"that schools should include financial education,\" \"how to manage money,\" \"how interest works\").\n   Adverbial clauses of reason (e.g., \"because it can help students\").\n   Adverbial clauses of time (e.g., \"when they grow up\").\n   Relative clauses (e.g., \"which often leads to debt\").\n   Conditional sentences (Type 1: \"If students learn... they will be more likely\").\n   Gerunds used as subjects (e.g., \"managing money is considered,\" \"teaching students,\" \"Learning about these topics\").\n   Effective use of parallel structures (e.g., \"budgeting, saving, or spending wisely,\" \"paying bills, taking loans, and managing credit cards\").\n   Passive voice is used correctly (\"is considered\").\n\nThe range is broad enough to show flexibility and control, though it doesn't attempt overly advanced or inverted structures that might push it into the highest tier of 'full flexibility'.\n\nGrammatical Accuracy: This is where the essay truly shines. I meticulously checked for common errors:\n   Subject-verb agreement: Flawless.\n   Tenses: Consistently correct use of present simple and future simple.\n   Articles: No discernible errors in article usage (definite, indefinite, or zero article).\n   Prepositions: All prepositions are used accurately (e.g., \"prepared for,\" \"knowledge of,\" \"leads to,\" \"save for,\" \"a part of\").\n   Word form: Adverbs and adjectives are used correctly (e.g., \"wisely,\" \"irresponsibly,\" \"beneficial,\" \"essential,\" \"financial\").\n   Pronouns: All pronouns agree with their antecedents and are used correctly.\n   Punctuation: Commas are used correctly after introductory phrases and in lists. Periods are used appropriately. Control over punctuation is strong.\n\nError Frequency and Severity: The essay is virtually error-free. I could not identify any significant grammatical errors that impede comprehension or sound unnatural. This level of accuracy is characteristic of a very high band score.\n\nConclusion: The combination of a good range of complex structures used with near-perfect accuracy places this essay firmly in Band 8. It \"uses a wide range of structures with full flexibility and accuracy\" in the context of common academic writing, and \"produces very few grammatical errors or uncharacteristic mistakes.\"",
+                "score": "Band 8.0",
+                "feedback": "Bài viết này thể hiện khả năng kiểm soát ngữ pháp xuất sắc, xứng đáng với điểm số cao. Bạn đã sử dụng một cách linh hoạt và chính xác nhiều cấu trúc câu phức tạp, từ mệnh đề quan hệ, mệnh đề trạng ngữ đến câu điều kiện và mệnh đề danh ngữ. Điều đáng khen ngợi nhất là độ chính xác gần như tuyệt đối; bài viết hầu như không mắc các lỗi ngữ pháp cơ bản hay nâng cao, từ thì, hòa hợp chủ ngữ-động từ, mạo từ, giới từ cho đến dấu câu. Điều này cho thấy sự hiểu biết sâu sắc và khả năng vận dụng ngữ pháp một cách tự tin, hiệu quả để truyền tải ý tưởng rõ ràng và mạch lạc."
+            }
+        ],
+        "stats": {
+            "totalParagraphs": 5,
+            "totalSentences": 14,
+            "totalWords": 208,
+            "totalIssues": 27,
+            "grammarIssues": 0,
+            "vocabularyIssues": 10,
+            "punctuationIssues": 0,
+            "paraphraseIssues": 17,
+            "highSeverityIssues": 0,
+            "mediumSeverityIssues": 10,
+            "lowSeverityIssues": 17
+        },
+        "overallFeedback": "Bài luận thể hiện khả năng hiểu và trả lời trực tiếp câu hỏi. Lập trường cá nhân được trình bày rõ ràng ngay từ đầu và nhất quán xuyên suốt bài viết. Các ý chính được đưa ra có liên quan và được phát triển hợp lý. Tuy nhiên, để đạt điểm cao hơn, cần cải thiện độ sâu của sự phát triển ý tưởng và sự cụ thể của các ví dụ minh họa. Các luận điểm đưa ra còn khá chung chung, chưa thực sự thuyết phục người đọc bằng những minh chứng sắc nét. Phần hỗ trợ ý chính còn mang tính khái quát, thiếu đi những chi tiết cụ thể để thực sự làm nổi bật và củng cố luận điểm. Bài luận này thể hiện sự mạch lạc và gắn kết rất tốt. Cấu trúc rõ ràng, ý tưởng được sắp xếp logic và dễ theo dõi. Các thiết bị liên kết được sử dụng chính xác, giúp bài viết trôi chảy. Đây là một nền tảng vững chắc cho một bài luận IELTS. Bài luận này cho thấy bạn có khả năng sử dụng từ vựng một cách chính xác và phù hợp để truyền tải ý nghĩa rõ ràng. Tuy nhiên, để đạt được điểm cao hơn trong tiêu chí Lexical Resource, bạn cần cải thiện đáng kể về phạm vi và sự đa dạng của vốn từ. Bài viết này thể hiện khả năng kiểm soát ngữ pháp xuất sắc, xứng đáng với điểm số cao. Bạn đã sử dụng một cách linh hoạt và chính xác nhiều cấu trúc câu phức tạp, từ mệnh đề quan hệ, mệnh đề trạng ngữ đến câu điều kiện và mệnh đề danh ngữ. Điều đáng khen ngợi nhất là độ chính xác gần như tuyệt đối; bài viết hầu như không mắc các lỗi ngữ pháp cơ bản hay nâng cao, từ thì, hòa hợp chủ ngữ-động từ, mạo từ, giới từ cho đến dấu câu. Điều này cho thấy sự hiểu biết sâu sắc và khả năng vận dụng ngữ pháp một cách tự tin, hiệu quả để truyền tải ý tưởng rõ ràng và mạch lạc."
+    },
+    "essayStructure": {
+        "originalText": "Essay:\n\nNowadays, managing money is considered an essential life skill. Some people argue that schools should include financial education in their curriculum. I completely agree with this idea because it can help students become more responsible and better prepared for adult life.\n\nFirstly, teaching students how to manage money can help them make wiser financial decisions in the future. Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems. If students learn how to plan their expenses and save for their goals at an early age, they will be more likely to use money effectively when they grow up.\n\nSecondly, financial education can prepare students for real-world challenges. As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards. Learning about these topics in school can reduce their stress and help them avoid common mistakes. For example, students who understand how interest works are less likely to borrow money irresponsibly.\n\nIn conclusion, teaching money management at school is extremely beneficial. It equips students with essential life skills and prepares them for the financial responsibilities of adulthood. Therefore, I strongly believe that schools should make financial education a part of their curriculum.",
+        "paragraphs": [
+            {
+                "index": 0,
+                "type": "introduction",
+                "originalText": "Essay:",
+                "improvedText": null,
+                "startPosition": 0,
+                "endPosition": 6,
+                "sentences": [
+                    {
+                        "index": 0,
+                        "originalText": "Essay:",
+                        "improvedText": null,
+                        "startPosition": 0,
+                        "endPosition": 6,
+                        "issues": []
+                    }
+                ]
+            },
+            {
+                "index": 1,
+                "type": "body",
+                "originalText": "Nowadays, managing money is considered an essential life skill. Some people argue that schools should include financial education in their curriculum. I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                "improvedText": null,
+                "startPosition": 8,
+                "endPosition": 281,
+                "sentences": [
+                    {
+                        "index": 0,
+                        "originalText": "Nowadays, managing money is considered an essential life skill.",
+                        "improvedText": "Trong bối cảnh hiện nay, managing money is considered an essential life skill.",
+                        "startPosition": 8,
+                        "endPosition": 71,
+                        "issues": [
+                            {
+                                "id": "vocab_9f5e3ebe",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 8,
+                                    "end": 16,
+                                    "text": "Nowadays"
+                                },
+                                "correction": {
+                                    "suggestedText": "Trong bối cảnh hiện nay",
+                                    "alternatives": [
+                                        "Trong thời đại đương đại",
+                                        "Hiện tại"
+                                    ],
+                                    "explanation": "'Nowadays' là từ thông tục, không phù hợp cho văn phong học thuật. 'Trong bối cảnh hiện nay' hoặc 'Trong thời đại ngày nay' trang trọng hơn.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Inappropriate Register (Quá thông tục)",
+                                    "originalSentence": "Nowadays, managing money is considered an essential life skill.",
+                                    "correctedSentence": "Trong bối cảnh hiện nay, việc quản lý tài chính được nhìn nhận là một kỹ năng sống thiết yếu.",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_2f07ef1f",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 18,
+                                    "end": 32,
+                                    "text": "managing money"
+                                },
+                                "correction": {
+                                    "suggestedText": "quản lý tài chính cá nhân",
+                                    "alternatives": [
+                                        "kiến thức tài chính",
+                                        "hiểu biết về tài chính",
+                                        "năng lực tài chính"
+                                    ],
+                                    "explanation": "Thêm 'cá nhân' làm rõ ngữ cảnh và tăng tính chuyên môn. Có thể dùng 'literacy' (kiến thức/hiểu biết) để nâng cấp hơn nữa.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            },
+                            {
+                                "id": "para_f72665b1",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 47,
+                                    "end": 70,
+                                    "text": "an essential life skill"
+                                },
+                                "correction": {
+                                    "suggestedText": "một năng lực sống cốt lõi",
+                                    "alternatives": [
+                                        "một kỹ năng sống không thể thiếu",
+                                        "một năng lực thiết yếu cho cuộc sống"
+                                    ],
+                                    "explanation": "Thay 'skill' bằng 'competency' (năng lực) và 'essential' bằng 'core' (cốt lõi) để tăng tính học thuật và chính xác hơn về tầm quan trọng.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.5"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 1,
+                        "originalText": "Some people argue that schools should include financial education in their curriculum.",
+                        "improvedText": "Một số cá nhân/nhà phê bình argue that schools should include financial education in their curriculum.",
+                        "startPosition": 72,
+                        "endPosition": 158,
+                        "issues": [
+                            {
+                                "id": "vocab_86644570",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 72,
+                                    "end": 83,
+                                    "text": "Some people"
+                                },
+                                "correction": {
+                                    "suggestedText": "Một số cá nhân/nhà phê bình",
+                                    "alternatives": [
+                                        "Nhiều người",
+                                        "Các chuyên gia"
+                                    ],
+                                    "explanation": "'Some people' quá chung chung, không đủ tính học thuật. 'Một số cá nhân' hoặc 'Một số nhà phê bình' cụ thể và trang trọng hơn.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Too General/Basic (Quá chung chung/cơ bản)",
+                                    "originalSentence": "Some people argue that schools should include financial education in their curriculum.",
+                                    "correctedSentence": "Một số cá nhân cho rằng các cơ sở giáo dục nên tích hợp kiến thức tài chính vào chương trình giảng dạy của mình.",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_cceab2eb",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 110,
+                                    "end": 157,
+                                    "text": "include financial education in their curriculum"
+                                },
+                                "correction": {
+                                    "suggestedText": "tích hợp giáo dục tài chính vào chương trình giảng dạy",
+                                    "alternatives": [
+                                        "đưa kiến thức tài chính vào chương trình học",
+                                        "ban hành khóa học về quản lý tiền tệ"
+                                    ],
+                                    "explanation": "Thay 'include' bằng 'tích hợp' (integrate) mang sắc thái chuyên môn và học thuật hơn. 'Curriculum' có thể thay bằng 'chương trình giảng dạy' để tránh lặp từ và tăng tính tự nhiên.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 2,
+                        "originalText": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "improvedText": "I hoàn toàn tán thành/ủng hộ with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "startPosition": 159,
+                        "endPosition": 281,
+                        "issues": [
+                            {
+                                "id": "vocab_2f138417",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 161,
+                                    "end": 177,
+                                    "text": "completely agree"
+                                },
+                                "correction": {
+                                    "suggestedText": "hoàn toàn tán thành/ủng hộ",
+                                    "alternatives": [
+                                        "hoàn toàn đồng tình",
+                                        "ủng hộ mạnh mẽ"
+                                    ],
+                                    "explanation": "'Completely agree' là cách diễn đạt trực tiếp, mang tính cá nhân. 'Hoàn toàn tán thành' hoặc 'ủng hộ' mang tính học thuật và khách quan hơn.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Too Direct/Informal (Quá trực tiếp/thông tục)",
+                                    "originalSentence": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                                    "correctedSentence": "Tôi hoàn toàn tán thành quan điểm này, bởi lẽ nó có thể trang bị cho học sinh khả năng tự chịu trách nhiệm cao hơn và sự chuẩn bị tốt hơn cho cuộc sống trưởng thành.",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_1401f2c1",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 222,
+                                    "end": 280,
+                                    "text": "become more responsible and better prepared for adult life"
+                                },
+                                "correction": {
+                                    "suggestedText": "phát triển tinh thần trách nhiệm và được trang bị tốt hơn cho giai đoạn trưởng thành",
+                                    "alternatives": [
+                                        "nâng cao ý thức trách nhiệm và sẵn sàng hơn cho cuộc sống người lớn",
+                                        "nuôi dưỡng trách nhiệm và chuẩn bị kỹ lưỡng cho tuổi trưởng thành"
+                                    ],
+                                    "explanation": "Sử dụng 'phát triển tinh thần trách nhiệm' thay vì 'trở nên có trách nhiệm hơn' để diễn đạt sự tiến bộ. 'Giai đoạn trưởng thành' (adulthood) là cách diễn đạt học thuật hơn cho 'adult life'.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.5"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "index": 2,
+                "type": "body",
+                "originalText": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future. Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems. If students learn how to plan their expenses and save for their goals at an early age, they will be more likely to use money effectively when they grow up.",
+                "improvedText": null,
+                "startPosition": 283,
+                "endPosition": 689,
+                "sentences": [
+                    {
+                        "index": 0,
+                        "originalText": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future.",
+                        "improvedText": "Firstly, teaching students how to manage money can help them make sáng suốt hơn/có cơ sở financial decisions in the future.",
+                        "startPosition": 283,
+                        "endPosition": 389,
+                        "issues": [
+                            {
+                                "id": "vocab_144e64da",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 349,
+                                    "end": 354,
+                                    "text": "wiser"
+                                },
+                                "correction": {
+                                    "suggestedText": "sáng suốt hơn/có cơ sở",
+                                    "alternatives": [
+                                        "thông thái hơn",
+                                        "khôn ngoan hơn"
+                                    ],
+                                    "explanation": "'Wiser' là từ khá đơn giản. 'Sáng suốt hơn' hoặc 'có cơ sở' (informed/prudent) mang tính học thuật và chính xác hơn trong ngữ cảnh tài chính.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Too Basic/Informal (Quá cơ bản/thông tục)",
+                                    "originalSentence": "teaching students how to manage money can help them make wiser financial decisions in the future.",
+                                    "correctedSentence": "việc truyền đạt kỹ năng quản lý tài chính có thể hỗ trợ học sinh đưa ra các quyết định tài chính sáng suốt hơn trong tương lai.",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_191f92e8",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 344,
+                                    "end": 374,
+                                    "text": "make wiser financial decisions"
+                                },
+                                "correction": {
+                                    "suggestedText": "đưa ra các quyết định tài chính sáng suốt/có cơ sở",
+                                    "alternatives": [
+                                        "thực hiện những lựa chọn tài chính khôn ngoan",
+                                        "có khả năng phán đoán tài chính tốt hơn"
+                                    ],
+                                    "explanation": "Thay 'wiser' bằng 'sáng suốt' hoặc 'có cơ sở' (informed/prudent) để tăng tính học thuật. 'Make decisions' là collocation cơ bản, 'đưa ra quyết định' là cách diễn đạt tự nhiên hơn trong tiếng Việt.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 1,
+                        "originalText": "Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems.",
+                        "improvedText": "Many thanh thiếu niên/giới trẻ leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems.",
+                        "startPosition": 390,
+                        "endPosition": 533,
+                        "issues": [
+                            {
+                                "id": "vocab_d7de1ac2",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 395,
+                                    "end": 407,
+                                    "text": "young people"
+                                },
+                                "correction": {
+                                    "suggestedText": "thanh thiếu niên/giới trẻ",
+                                    "alternatives": [
+                                        "những người trẻ tuổi"
+                                    ],
+                                    "explanation": "'Young people' là cụm từ rất phổ biến. 'Thanh thiếu niên' hoặc 'giới trẻ' là từ vựng ít phổ biến hơn và phù hợp với văn phong học thuật.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Too Common (Quá phổ biến)",
+                                    "originalSentence": "Many young people leave school without any knowledge of budgeting, saving, or spending wisely...",
+                                    "correctedSentence": "Nhiều thanh thiếu niên rời ghế nhà trường mà không có bất kỳ hiểu biết cơ bản nào về lập ngân sách, tiết kiệm, hoặc chi tiêu hợp lý...",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_39ff595e",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 421,
+                                    "end": 483,
+                                    "text": "without any knowledge of budgeting, saving, or spending wisely"
+                                },
+                                "correction": {
+                                    "suggestedText": "thiếu kiến thức nền tảng về lập ngân sách, tiết kiệm và chi tiêu hợp lý",
+                                    "alternatives": [
+                                        "không có sự hiểu biết cơ bản về quản lý ngân sách, tích lũy và chi tiêu khôn ngoan",
+                                        "chưa được trang bị kiến thức về hoạch định ngân sách, gửi tiết kiệm và chi tiêu có trách nhiệm"
+                                    ],
+                                    "explanation": "Thay 'without any knowledge of' bằng 'thiếu kiến thức nền tảng về' để diễn đạt học thuật hơn. 'Spending wisely' được thay bằng 'chi tiêu hợp lý' để phù hợp với văn phong học thuật.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.5"
+                                }
+                            },
+                            {
+                                "id": "para_fcd13cc1",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 497,
+                                    "end": 532,
+                                    "text": "leads to debt or financial problems"
+                                },
+                                "correction": {
+                                    "suggestedText": "dẫn đến tình trạng nợ nần hoặc những khó khăn tài chính",
+                                    "alternatives": [
+                                        "gây ra gánh nặng nợ hoặc khủng hoảng tài chính",
+                                        "kéo theo các vấn đề về nợ và tài chính cá nhân"
+                                    ],
+                                    "explanation": "Thêm 'tình trạng' để diễn đạt tự nhiên hơn. 'Financial problems' có thể thay bằng 'khó khăn tài chính' hoặc 'thử thách tài chính' để đa dạng hóa từ vựng.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 2,
+                        "originalText": "If students learn how to plan their expenses and save for their goals at an early age, they will be more likely to use money effectively when they grow up.",
+                        "improvedText": "If students learn how to plan their expenses and save for their goals at an early age, they will be more likely to use money effectively when they trưởng thành.",
+                        "startPosition": 534,
+                        "endPosition": 689,
+                        "issues": [
+                            {
+                                "id": "vocab_72d4a5ed",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 681,
+                                    "end": 688,
+                                    "text": "grow up"
+                                },
+                                "correction": {
+                                    "suggestedText": "trưởng thành",
+                                    "alternatives": [
+                                        "bước vào đời",
+                                        "khi đến tuổi trưởng thành"
+                                    ],
+                                    "explanation": "'Grow up' là một cụm động từ thông thường, phù hợp với văn nói hoặc văn viết không trang trọng. 'Trưởng thành' hoặc 'bước vào giai đoạn trưởng thành' là các lựa chọn học thuật và phù hợp hơn với văn viết IELTS.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Informal Register",
+                                    "originalSentence": "...they will be more likely to use money effectively when they grow up.",
+                                    "correctedSentence": "...họ sẽ có khả năng quản lý tài chính một cách khôn ngoan hơn khi bước vào giai đoạn trưởng thành.",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_c9814241",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 559,
+                                    "end": 603,
+                                    "text": "plan their expenses and save for their goals"
+                                },
+                                "correction": {
+                                    "suggestedText": "lập kế hoạch chi tiêu và tích lũy tài chính cho các mục tiêu",
+                                    "alternatives": [
+                                        "quản lý ngân sách và tiết kiệm cho tương lai",
+                                        "xây dựng kế hoạch tài chính và tích lũy vốn"
+                                    ],
+                                    "explanation": "Cụm từ gợi ý sử dụng từ vựng chuyên ngành hơn ('tích lũy tài chính' thay vì 'save') và tạo collocation tự nhiên, học thuật hơn trong tiếng Việt, thể hiện khả năng sử dụng Lexical Resource linh hoạt.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0-8.0"
+                                }
+                            },
+                            {
+                                "id": "para_4ed45f4e",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 649,
+                                    "end": 670,
+                                    "text": "use money effectively"
+                                },
+                                "correction": {
+                                    "suggestedText": "quản lý tài chính một cách khôn ngoan",
+                                    "alternatives": [
+                                        "sử dụng nguồn lực tài chính một cách tối ưu",
+                                        "đưa ra các quyết định tài chính sáng suốt"
+                                    ],
+                                    "explanation": "'Quản lý tài chính' là collocation tự nhiên và chuyên nghiệp hơn 'sử dụng tiền'. 'Khôn ngoan' cũng là một lựa chọn tốt hơn 'hiệu quả' trong một số ngữ cảnh để thể hiện sự suy nghĩ sâu sắc.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "index": 3,
+                "type": "body",
+                "originalText": "Secondly, financial education can prepare students for real-world challenges. As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards. Learning about these topics in school can reduce their stress and help them avoid common mistakes. For example, students who understand how interest works are less likely to borrow money irresponsibly.",
+                "improvedText": null,
+                "startPosition": 691,
+                "endPosition": 1104,
+                "sentences": [
+                    {
+                        "index": 0,
+                        "originalText": "Secondly, financial education can prepare students for real-world challenges.",
+                        "improvedText": null,
+                        "startPosition": 691,
+                        "endPosition": 768,
+                        "issues": [
+                            {
+                                "id": "para_a76b46d9",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 746,
+                                    "end": 767,
+                                    "text": "real-world challenges"
+                                },
+                                "correction": {
+                                    "suggestedText": "những thách thức tài chính phức tạp trong cuộc sống",
+                                    "alternatives": [
+                                        "những tình huống tài chính thực tế",
+                                        "các vấn đề tài chính phát sinh trong đời sống"
+                                    ],
+                                    "explanation": "Cụm từ 'real-world challenges' khá phổ biến và có thể bị coi là hơi giản dị. Việc thêm 'tài chính phức tạp' giúp cụ thể hóa và nâng cao tính học thuật, tránh sự chung chung.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0-8.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 1,
+                        "originalText": "As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards.",
+                        "improvedText": "As adults, they will need to handle various financial responsibilities such as paying bills, thực hiện các khoản vay, and managing credit cards.",
+                        "startPosition": 769,
+                        "endPosition": 902,
+                        "issues": [
+                            {
+                                "id": "vocab_e8cb48ac",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 862,
+                                    "end": 874,
+                                    "text": "taking loans"
+                                },
+                                "correction": {
+                                    "suggestedText": "thực hiện các khoản vay",
+                                    "alternatives": [
+                                        "tiến hành vay vốn",
+                                        "tiếp cận tín dụng"
+                                    ],
+                                    "explanation": "'Take a loan' là collocation phổ biến nhưng 'thực hiện các khoản vay' hoặc 'tiến hành vay vốn' mang tính chất học thuật và chuyên nghiệp hơn trong ngữ cảnh tài chính.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Weak Collocation/Slightly Informal",
+                                    "originalSentence": "As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards.",
+                                    "correctedSentence": "Khi bước vào tuổi trưởng thành, các em sẽ phải đương đầu với hàng loạt nghĩa vụ tài chính, bao gồm việc thanh toán hóa đơn, thực hiện các khoản vay và quản lý thẻ tín dụng.",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_0618b8e3",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 798,
+                                    "end": 839,
+                                    "text": "handle various financial responsibilities"
+                                },
+                                "correction": {
+                                    "suggestedText": "đương đầu với hàng loạt nghĩa vụ tài chính",
+                                    "alternatives": [
+                                        "gánh vác các trọng trách tài chính",
+                                        "thực hiện các nghĩa vụ tài chính đa dạng"
+                                    ],
+                                    "explanation": "Thay 'handle' bằng 'đương đầu' (mạnh mẽ hơn) và 'various' bằng 'hàng loạt' (đa dạng và nhấn mạnh hơn), cùng với 'nghĩa vụ tài chính' là collocation học thuật và tự nhiên hơn 'trách nhiệm tài chính'.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.5-8.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 2,
+                        "originalText": "Learning about these topics in school can reduce their stress and help them avoid common mistakes.",
+                        "improvedText": "Learning about these topics in school can giảm thiểu áp lực and help them avoid common mistakes.",
+                        "startPosition": 903,
+                        "endPosition": 1001,
+                        "issues": [
+                            {
+                                "id": "vocab_d0ffdf99",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 945,
+                                    "end": 964,
+                                    "text": "reduce their stress"
+                                },
+                                "correction": {
+                                    "suggestedText": "giảm thiểu áp lực",
+                                    "alternatives": [
+                                        "làm dịu căng thẳng",
+                                        "hạn chế những lo âu"
+                                    ],
+                                    "explanation": "'Reduce' là một động từ cơ bản. 'Giảm thiểu' (mitigate/minimize) là một động từ mạnh mẽ và học thuật hơn, thích hợp cho văn phong học thuật. 'Áp lực' cũng là một lựa chọn tốt hơn 'căng thẳng' trong ngữ cảnh này.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Basic Vocabulary",
+                                    "originalSentence": "Learning about these topics in school can reduce their stress and help them avoid common mistakes.",
+                                    "correctedSentence": "Việc tiếp thu kiến thức về các lĩnh vực này ngay tại nhà trường có thể giảm thiểu áp lực và giúp các em ngăn ngừa những sai sót thường gặp.",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_ea3986ee",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 985,
+                                    "end": 1000,
+                                    "text": "common mistakes"
+                                },
+                                "correction": {
+                                    "suggestedText": "những sai sót thường gặp",
+                                    "alternatives": [
+                                        "những lỗi lầm phổ biến",
+                                        "các vấp váp trong quản lý tài chính"
+                                    ],
+                                    "explanation": "'Sai sót' mang sắc thái học thuật và trang trọng hơn 'sai lầm'. 'Thường gặp' là một lựa chọn tốt để thay thế 'phổ biến', giúp đa dạng hóa từ vựng.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 3,
+                        "originalText": "For example, students who understand how interest works are less likely to borrow money irresponsibly.",
+                        "improvedText": "For example, students who understand how interest works are less likely to vay nợ một cách thiếu cân nhắc.",
+                        "startPosition": 1002,
+                        "endPosition": 1104,
+                        "issues": [
+                            {
+                                "id": "vocab_72df766b",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 1077,
+                                    "end": 1103,
+                                    "text": "borrow money irresponsibly"
+                                },
+                                "correction": {
+                                    "suggestedText": "vay nợ một cách thiếu cân nhắc",
+                                    "alternatives": [
+                                        "vay vốn không có kế hoạch",
+                                        "rơi vào cảnh nợ nần chồng chất"
+                                    ],
+                                    "explanation": "'Borrow money' là cụm từ thông thường. 'Vay nợ' là collocation chuyên ngành và mạnh hơn. 'Thiếu cân nhắc' là cách diễn đạt học thuật và chính xác hơn 'irresponsibly' (vô trách nhiệm) trong ngữ cảnh này.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Weak Collocation/Slightly Informal",
+                                    "originalSentence": "For example, students who understand how interest works are less likely to borrow money irresponsibly.",
+                                    "correctedSentence": "Chẳng hạn, những học sinh nắm vững cơ chế hoạt động của lãi suất sẽ ít có xu hướng vay nợ một cách thiếu cân nhắc.",
+                                    "bandLevel": null
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "index": 4,
+                "type": "conclusion",
+                "originalText": "In conclusion, teaching money management at school is extremely beneficial. It equips students with essential life skills and prepares them for the financial responsibilities of adulthood. Therefore, I strongly believe that schools should make financial education a part of their curriculum.",
+                "improvedText": null,
+                "startPosition": 1106,
+                "endPosition": 1397,
+                "sentences": [
+                    {
+                        "index": 0,
+                        "originalText": "In conclusion, teaching money management at school is extremely beneficial.",
+                        "improvedText": "In conclusion, teaching money management at school is immensely beneficial.",
+                        "startPosition": 1106,
+                        "endPosition": 1181,
+                        "issues": [
+                            {
+                                "id": "vocab_24ad1cee",
+                                "type": "vocabulary",
+                                "severity": "medium",
+                                "position": {
+                                    "start": 1160,
+                                    "end": 1169,
+                                    "text": "extremely"
+                                },
+                                "correction": {
+                                    "suggestedText": "immensely",
+                                    "alternatives": [
+                                        "significantly",
+                                        "exceptionally",
+                                        "critically"
+                                    ],
+                                    "explanation": "'Extremely' là một trạng từ cường điệu khá phổ biến và có phần thông thường trong văn viết học thuật. Các lựa chọn như 'immensely' hay 'profoundly' mang tính học thuật cao hơn và sắc thái mạnh mẽ, tinh tế hơn, thể hiện sự kiểm soát tốt hơn đối với Lexical Resource.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": true,
+                                    "highlightColor": "#FFF3CD",
+                                    "category": "Too Common/Weak Intensifier",
+                                    "originalSentence": "In conclusion, teaching money management at school is extremely beneficial.",
+                                    "correctedSentence": "Tóm lại, việc giảng dạy quản lý tiền bạc tại trường học là vô cùng có lợi (immensely beneficial).",
+                                    "bandLevel": null
+                                }
+                            },
+                            {
+                                "id": "para_7dc125d8",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 1121,
+                                    "end": 1156,
+                                    "text": "teaching money management at school"
+                                },
+                                "correction": {
+                                    "suggestedText": "giáo dục quản lý tài chính trong môi trường học đường",
+                                    "alternatives": [
+                                        "tích hợp giáo dục tài chính vào chương trình giảng dạy",
+                                        "việc truyền đạt kiến thức quản lý tài chính tại các cơ sở giáo dục"
+                                    ],
+                                    "explanation": "Thay thế 'teaching' bằng 'cung cấp giáo dục' và 'at school' bằng 'trong môi trường học đường' để tăng tính học thuật và đa dạng từ vựng. Cụm từ này cũng có thể được diễn đạt bằng 'tích hợp giáo dục tài chính vào chương trình giảng dạy'.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0-7.5"
+                                }
+                            },
+                            {
+                                "id": "para_de45362f",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 1160,
+                                    "end": 1180,
+                                    "text": "extremely beneficial"
+                                },
+                                "correction": {
+                                    "suggestedText": "mang lại vô vàn lợi ích",
+                                    "alternatives": [
+                                        "có ý nghĩa quan trọng",
+                                        "hết sức có lợi",
+                                        "đem lại giá trị đáng kể"
+                                    ],
+                                    "explanation": "Thay thế trạng từ 'extremely' bằng cách diễn đạt mạnh mẽ và học thuật hơn như 'vô vàn' hoặc 'vô cùng to lớn', tránh lặp lại cụm từ thông thường. Điều này thể hiện khả năng sử dụng từ vựng phong phú hơn.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 1,
+                        "originalText": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood.",
+                        "improvedText": null,
+                        "startPosition": 1182,
+                        "endPosition": 1294,
+                        "issues": [
+                            {
+                                "id": "para_8db708f1",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 1185,
+                                    "end": 1227,
+                                    "text": "equips students with essential life skills"
+                                },
+                                "correction": {
+                                    "suggestedText": "trang bị cho học sinh những kỹ năng sống cốt lõi",
+                                    "alternatives": [
+                                        "cung cấp cho người học các kỹ năng sinh tồn thiết yếu",
+                                        "trau dồi cho sinh viên những năng lực quan trọng"
+                                    ],
+                                    "explanation": "Thay 'essential' bằng 'cốt lõi' để tăng tính chính xác và đa dạng từ vựng. 'Cốt lõi' mang sắc thái mạnh hơn và ít phổ biến hơn 'thiết yếu', phù hợp hơn với văn phong học thuật.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0-7.5"
+                                }
+                            },
+                            {
+                                "id": "para_e580d0cc",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 1232,
+                                    "end": 1293,
+                                    "text": "prepares them for the financial responsibilities of adulthood"
+                                },
+                                "correction": {
+                                    "suggestedText": "chuẩn bị cho các em đối mặt với các nghĩa vụ tài chính khi trưởng thành",
+                                    "alternatives": [
+                                        "giúp các em gánh vác trách nhiệm tài chính của tuổi trưởng thành",
+                                        "rèn luyện cho các em khả năng quản lý tài chính cá nhân sau này"
+                                    ],
+                                    "explanation": "Thay 'responsibilities of adulthood' bằng 'nghĩa vụ tài chính khi trưởng thành' để diễn đạt tự nhiên và gọn gàng hơn trong tiếng Việt. 'Đối mặt với' cũng là một lựa chọn tốt hơn cho 'for' trong ngữ cảnh này, thể hiện sự chủ động hơn.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.0"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "index": 2,
+                        "originalText": "Therefore, I strongly believe that schools should make financial education a part of their curriculum.",
+                        "improvedText": null,
+                        "startPosition": 1295,
+                        "endPosition": 1397,
+                        "issues": [
+                            {
+                                "id": "para_e524af39",
+                                "type": "paraphrase",
+                                "severity": "low",
+                                "position": {
+                                    "start": 1345,
+                                    "end": 1396,
+                                    "text": "make financial education a part of their curriculum"
+                                },
+                                "correction": {
+                                    "suggestedText": "tích hợp giáo dục tài chính vào chương trình giảng dạy",
+                                    "alternatives": [
+                                        "đưa giáo dục tài chính vào nội dung đào tạo",
+                                        "biến giáo dục tài chính thành một phần bắt buộc trong chương trình"
+                                    ],
+                                    "explanation": "Cụm từ 'make...a part of' khá thông thường và thiếu tính học thuật. 'Tích hợp...vào chương trình giảng dạy' là cách diễn đạt học thuật và chính xác hơn, thể hiện hành động một cách chủ động và có hệ thống, phù hợp với văn phong IELTS Band 7+.",
+                                    "rule": null,
+                                    "examples": []
+                                },
+                                "metadata": {
+                                    "canAutoFix": false,
+                                    "highlightColor": "#F0F8FF",
+                                    "category": "Paraphrase Suggestion",
+                                    "originalSentence": null,
+                                    "correctedSentence": null,
+                                    "bandLevel": "7.5"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "criteriaDetails": {
+        "taskResponse": {
+            "bandScore": 6.66666666666667,
+            "overallFeedback": "Phân tích phản hồi nhiệm vụ cho đoạn văn mở đầu và đoạn thân bài đầu tiên. Bài viết đã thể hiện rõ ràng quan điểm và bắt đầu phát triển ý chính một cách hợp lý. Tuy nhiên, cần có sự phát triển chi tiết hơn về các ý tưởng và minh chứng cụ thể để đạt điểm cao hơn về Task Response. Phân tích phản hồi nhiệm vụ: Đoạn văn này thể hiện rõ ràng quan điểm ủng hộ việc giảng dạy quản lý tiền bạc ở trường học. Các ý tưởng được phát triển tương đối đầy đủ với các chi tiết hỗ trợ và một ví dụ minh họa. Tuy nhiên, lập luận có thể sâu sắc hơn, ngôn ngữ học thuật hơn và ví dụ cần cụ thể, thuyết phục hơn để đạt điểm cao hơn. Có sự lặp lại nhẹ ở đầu đoạn và cấu trúc câu có thể đa dạng hơn. Phần kết luận đã tóm tắt lại ý chính và khẳng định lại quan điểm một cách rõ ràng. Tuy nhiên, việc tóm tắt các luận điểm chính còn khá chung chung, chưa thực sự tổng hợp lại các ý cụ thể đã trình bày trong các đoạn thân bài một cách hiệu quả, khiến nó thiếu đi sự sâu sắc và thuyết phục cần có ở một kết luận mạnh mẽ.",
+            "strengths": [
+                "Quan điểm rõ ràng và nhất quán ngay từ đầu",
+                "Giới thiệu vấn đề và ý chính một cách mạch lạc",
+                "Quan điểm rõ ràng và nhất quán với luận điểm chung của bài luận.",
+                "Ý chính được trình bày rõ ràng và có sự phát triển logic.",
+                "Ví dụ minh họa có liên quan trực tiếp đến lập luận.",
+                "Quan điểm được tái khẳng định rõ ràng và nhất quán với phần mở bài",
+                "Đã thực hiện chức năng tóm tắt cơ bản của một kết luận"
+            ],
+            "weaknesses": [
+                "Thiếu ví dụ cụ thể để hỗ trợ các luận điểm trong đoạn thân bài này",
+                "Phát triển ý tưởng còn ở mức cơ bản, chưa đi sâu vào cơ chế hoặc hậu quả cụ thể",
+                "Diễn đạt có thể học thuật và tinh tế hơn",
+                "Mức độ phát triển ý tưởng còn có thể sâu sắc hơn, chưa hoàn toàn thuyết phục.",
+                "Ví dụ đưa ra còn khá chung chung, chưa đủ sức nặng để hỗ trợ mạnh mẽ cho lập luận.",
+                "Ngôn ngữ và cấu trúc câu chưa thực sự đa dạng hoặc mang tính học thuật cao.",
+                "Câu mở đầu đoạn (\"If students learn...\") có vẻ là phần kết của đoạn trước hoặc một ý hơi lạc chỗ trước khi giới thiệu ý chính thứ hai.",
+                "Việc tóm tắt các luận điểm chính còn quá chung chung, thiếu sự liên kết cụ thể với nội dung đã phát triển trong các đoạn thân bài",
+                "Ngôn ngữ và cấu trúc câu trong phần tóm tắt chưa đủ phức tạp hoặc học thuật để nâng cao tính thuyết phục của bài viết",
+                "Thiếu sự tổng hợp sâu sắc, chỉ đơn thuần nhắc lại ý đã nói bằng từ ngữ tương tự"
+            ],
+            "issues": [
+                {
+                    "id": "task_f05d820b",
+                    "type": "task-response",
+                    "severity": "medium",
+                    "position": {
+                        "start": 8,
+                        "end": 71,
+                        "text": "Nowadays, managing money is considered an essential life skill. Some people argue that schools should include financial education in their curriculum. I completely agree with this idea because it can help students become more responsible and better prepared for adult life."
+                    },
+                    "correction": {
+                        "suggestedText": "Trong bối cảnh kinh tế phức tạp ngày nay, khả năng quản lý tài chính đã trở thành một kỹ năng sống không thể thiếu. Một số ý kiến cho rằng các trường học nên tích hợp giáo dục tài chính vào chương trình giảng dạy chính thức. Tôi hoàn toàn tán thành quan điểm này, vì tôi tin rằng việc làm này không chỉ bồi dưỡng cho học sinh tinh thần trách nhiệm mà còn trang bị cho các em sự chuẩn bị vững chắc để đương đầu với những thách thức tài chính trong cuộc sống trưởng thành.",
+                        "alternatives": [],
+                        "explanation": "Phiên bản nâng cao sử dụng từ ngữ tinh tế hơn, tạo ra một giọng văn học thuật và chuyên nghiệp hơn. Nó cũng mở rộng phần lý do của lập trường, làm cho luận điểm trở nên thuyết phục hơn ngay từ đầu.",
+                        "rule": null,
+                        "examples": [
+                            "Bắt đầu với một câu dẫn dắt mang tính khái quát nhưng sâu sắc hơn về tầm quan trọng của tài chính cá nhân.",
+                            "Sử dụng cấu trúc câu phức tạp để thể hiện mối quan hệ giữa các ý tưởng một cách rõ ràng."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#E8F4FD",
+                        "category": "Argument Enhancement - Introduction",
+                        "originalSentence": "Nowadays, managing money is considered an essential life skill. Some people argue that schools should include financial education in their curriculum. I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "correctedSentence": "Trong bối cảnh kinh tế phức tạp ngày nay, khả năng quản lý tài chính đã trở thành một kỹ năng sống không thể thiếu. Một số ý kiến cho rằng các trường học nên tích hợp giáo dục tài chính vào chương trình giảng dạy chính thức. Tôi hoàn toàn tán thành quan điểm này, vì tôi tin rằng việc làm này không chỉ bồi dưỡng cho học sinh tinh thần trách nhiệm mà còn trang bị cho các em sự chuẩn bị vững chắc để đương đầu với những thách thức tài chính trong cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "task_c9548cb8",
+                    "type": "task-response",
+                    "severity": "medium",
+                    "position": {
+                        "start": 283,
+                        "end": 389,
+                        "text": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future. Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems."
+                    },
+                    "correction": {
+                        "suggestedText": "Trước tiên, việc đưa giáo dục tài chính vào trường học sẽ trang bị cho thế hệ trẻ những công cụ cần thiết để đưa ra các quyết định tài chính khôn ngoan và có trách nhiệm hơn trong tương lai. Có thể thấy rõ, một lượng đáng kể thanh niên hiện nay rời ghế nhà trường mà không hề có nền tảng kiến thức vững chắc về lập ngân sách, tiết kiệm hiệu quả hay chi tiêu hợp lý, dẫn đến việc họ dễ dàng vướng vào các khoản nợ hoặc đối mặt với các vấn đề tài chính nghiêm trọng.",
+                        "alternatives": [],
+                        "explanation": "Phiên bản nâng cao không chỉ cải thiện từ ngữ mà còn làm nổi bật hơn mối quan hệ nhân quả giữa việc thiếu giáo dục tài chính và các vấn đề tài chính. Nó cũng đặt nền tảng tốt hơn cho việc phát triển ý tưởng trong các câu tiếp theo của đoạn văn.",
+                        "rule": null,
+                        "examples": [
+                            "Cung cấp một ví dụ cụ thể hoặc một kịch bản giả định để minh họa cho việc thiếu kiến thức tài chính dẫn đến nợ nần.",
+                            "Giải thích các khái niệm như 'lập ngân sách', 'tiết kiệm hiệu quả' một cách ngắn gọn nếu cần thiết để đảm bảo người đọc hiểu rõ."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#E8F4FD",
+                        "category": "Argument Enhancement - Topic Sentence / Main Point 1",
+                        "originalSentence": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future. Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems.",
+                        "correctedSentence": "Trước tiên, việc đưa giáo dục tài chính vào trường học sẽ trang bị cho thế hệ trẻ những công cụ cần thiết để đưa ra các quyết định tài chính khôn ngoan và có trách nhiệm hơn trong tương lai. Có thể thấy rõ, một lượng đáng kể thanh niên hiện nay rời ghế nhà trường mà không hề có nền tảng kiến thức vững chắc về lập ngân sách, tiết kiệm hiệu quả hay chi tiêu hợp lý, dẫn đến việc họ dễ dàng vướng vào các khoản nợ hoặc đối mặt với các vấn đề tài chính nghiêm trọng.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "task_bb9a9a9c",
+                    "type": "task-response",
+                    "severity": "medium",
+                    "position": {
+                        "start": 534,
+                        "end": 689,
+                        "text": "If students learn how to plan their expenses and save for their goals at an early age, they will be more likely to use money effectively when they grow up. Secondly, financial education can prepare students for real-world challenges. As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards. Learning about these topics in school can reduce their stress and help them avoid common mistakes. For example, students who understand how interest works are less likely to borrow money irresponsibly."
+                    },
+                    "correction": {
+                        "suggestedText": "Thứ hai, việc tích hợp giáo dục tài chính vào chương trình học là một bước đi chiến lược nhằm trang bị cho học sinh khả năng đối phó với những thách thức tài chính phức tạp của cuộc sống trưởng thành. Khi bước vào giai đoạn tự lập, họ sẽ phải đối mặt với vô số trách nhiệm như thanh toán hóa đơn định kỳ, cân nhắc các khoản vay thế chấp hay tiêu dùng, và quản lý hiệu quả các loại thẻ tín dụng. Nắm vững những kiến thức này từ sớm không chỉ giúp giảm thiểu đáng kể áp lực tâm lý mà còn là lá chắn hữu hiệu để tránh mắc phải những sai lầm tài chính phổ biến và nghiêm trọng. Ví dụ điển hình, một học sinh được giáo dục kỹ lưỡng về cơ chế lãi suất sẽ có khả năng đánh giá rủi ro tốt hơn, từ đó đưa ra các quyết định vay mượn có trách nhiệm và tránh xa bẫy nợ nần không đáng có, vốn là nguyên nhân gây ra nhiều khủng hoảng tài chính cá nhân.",
+                        "alternatives": [],
+                        "explanation": "Phiên bản nâng cao tập trung vào ý chính thứ hai, sử dụng ngôn ngữ mạnh mẽ và học thuật hơn ('bước đi chiến lược', 'phức tạp', 'gánh vác vô số trách nhiệm', 'giảm thiểu đáng kể áp lực', 'lá chắn hữu hiệu', 'khủng hoảng tài chính cá nhân'). Nó làm rõ hơn mối liên hệ giữa giáo dục và khả năng đối phó với thách thức, đồng thời mở rộng ví dụ để tăng tính thuyết phục.",
+                        "rule": null,
+                        "examples": [
+                            "Sử dụng các từ nối và cụm từ chuyển tiếp để tạo sự mạch lạc và logic giữa các ý.",
+                            "Thêm các câu hỏi tu từ để thu hút người đọc và làm nổi bật vấn đề.",
+                            "Liên kết lập luận với các tác động xã hội rộng lớn hơn nếu có thể."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#E8F4FD",
+                        "category": "Argument Enhancement - Main Point 2 (Body Paragraph)",
+                        "originalSentence": "If students learn how to plan their expenses and save for their goals at an early age, they will be more likely to use money effectively when they grow up. Secondly, financial education can prepare students for real-world challenges. As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards. Learning about these topics in school can reduce their stress and help them avoid common mistakes. For example, students who understand how interest works are less likely to borrow money irresponsibly.",
+                        "correctedSentence": "Thứ hai, việc tích hợp giáo dục tài chính vào chương trình học là một bước đi chiến lược nhằm trang bị cho học sinh khả năng đối phó với những thách thức tài chính phức tạp của cuộc sống trưởng thành. Khi bước vào giai đoạn tự lập, họ sẽ phải đối mặt với vô số trách nhiệm như thanh toán hóa đơn định kỳ, cân nhắc các khoản vay thế chấp hay tiêu dùng, và quản lý hiệu quả các loại thẻ tín dụng. Nắm vững những kiến thức này từ sớm không chỉ giúp giảm thiểu đáng kể áp lực tâm lý mà còn là lá chắn hữu hiệu để tránh mắc phải những sai lầm tài chính phổ biến và nghiêm trọng. Ví dụ điển hình, một học sinh được giáo dục kỹ lưỡng về cơ chế lãi suất sẽ có khả năng đánh giá rủi ro tốt hơn, từ đó đưa ra các quyết định vay mượn có trách nhiệm và tránh xa bẫy nợ nần không đáng có, vốn là nguyên nhân gây ra nhiều khủng hoảng tài chính cá nhân.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "task_501d8866",
+                    "type": "task-response",
+                    "severity": "medium",
+                    "position": {
+                        "start": 1106,
+                        "end": 1181,
+                        "text": "In conclusion, teaching money management at school is extremely beneficial. It equips students with essential life skills and prepares them for the financial responsibilities of adulthood. Therefore, I strongly believe that schools should make financial education a part of their curriculum."
+                    },
+                    "correction": {
+                        "suggestedText": "Tóm lại, việc tích hợp giáo dục tài chính vào chương trình học là một giải pháp thiết yếu để trang bị cho thế hệ trẻ những kỹ năng sống quan trọng. Điều này không chỉ giúp các em đưa ra các quyết định tài chính sáng suốt hơn, quản lý tiền bạc hiệu quả và tránh được các rủi ro nợ nần, mà còn chuẩn bị vững vàng cho các trách nhiệm tài chính phức tạp trong tương lai. Do đó, tôi hoàn toàn ủng hộ việc trường học cần đưa giáo dục tài chính trở thành một phần không thể thiếu trong chương trình giảng dạy của mình.",
+                        "alternatives": [],
+                        "explanation": "Phiên bản nâng cao đã tổng hợp các luận điểm chính từ thân bài một cách rõ ràng và mạch lạc hơn, giúp phần kết luận không chỉ tái khẳng định quan điểm mà còn củng cố lập luận tổng thể của bài viết bằng cách nhắc lại những lợi ích cụ thể đã được phân tích. Ngôn ngữ cũng được cải thiện để trở nên học thuật và thuyết phục hơn.",
+                        "rule": null,
+                        "examples": [
+                            "Sử dụng cụm từ tổng hợp và các từ nối nâng cao để liên kết ý tưởng một cách trôi chảy.",
+                            "Kết thúc bằng một tuyên bố mạnh mẽ, có tầm nhìn rộng hơn về tương lai hoặc tác động xã hội của vấn đề."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#E8F4FD",
+                        "category": "Argument Enhancement - Kết luận",
+                        "originalSentence": "In conclusion, teaching money management at school is extremely beneficial. It equips students with essential life skills and prepares them for the financial responsibilities of adulthood. Therefore, I strongly believe that schools should make financial education a part of their curriculum.",
+                        "correctedSentence": "Tóm lại, việc tích hợp giáo dục tài chính vào chương trình học là một giải pháp thiết yếu để trang bị cho thế hệ trẻ những kỹ năng sống quan trọng. Điều này không chỉ giúp các em đưa ra các quyết định tài chính sáng suốt hơn, quản lý tiền bạc hiệu quả và tránh được các rủi ro nợ nần, mà còn chuẩn bị vững vàng cho các trách nhiệm tài chính phức tạp trong tương lai. Do đó, tôi hoàn toàn ủng hộ việc trường học cần đưa giáo dục tài chính trở thành một phần không thể thiếu trong chương trình giảng dạy của mình.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "addr_c0cbaf6c",
+                    "type": "task-response",
+                    "severity": "low",
+                    "position": {
+                        "start": 159,
+                        "end": 281,
+                        "text": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life."
+                    },
+                    "correction": {
+                        "suggestedText": "Tôi hoàn toàn tán thành quan điểm này, bởi lẽ việc tích hợp giáo dục tài chính vào chương trình học có thể trang bị cho học sinh những kỹ năng thiết yếu để trở thành những cá nhân có trách nhiệm và sẵn sàng đối mặt với các thách thức tài chính trong cuộc sống trưởng thành.",
+                        "alternatives": [],
+                        "explanation": "Câu cải tiến sử dụng từ ngữ học thuật và trang trọng hơn ('tán thành quan điểm này', 'tích hợp giáo dục tài chính', 'trang bị những kỹ năng thiết yếu', 'đối mặt với các thách thức tài chính'), làm cho phần trả lời câu hỏi trở nên thuyết phục và chuyên nghiệp hơn.",
+                        "rule": null,
+                        "examples": [
+                            "Sử dụng cấu trúc câu phức tạp hơn để thể hiện mức độ đồng ý một cách tinh tế",
+                            "Tránh các cụm từ quá đơn giản như 'I completely agree'"
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#FFF8E1",
+                        "category": "Task Addressing - Trả lời câu hỏi 'To what extent do you agree or disagree?'",
+                        "originalSentence": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "correctedSentence": "Tôi hoàn toàn tán thành quan điểm này, bởi lẽ việc tích hợp giáo dục tài chính vào chương trình học có thể trang bị cho học sinh những kỹ năng thiết yếu để trở thành những cá nhân có trách nhiệm và sẵn sàng đối mặt với các thách thức tài chính trong cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "addr_745a178c",
+                    "type": "task-response",
+                    "severity": "low",
+                    "position": {
+                        "start": 691,
+                        "end": 768,
+                        "text": "Secondly, financial education can prepare students for real-world challenges."
+                    },
+                    "correction": {
+                        "suggestedText": "Thứ hai, việc tích hợp giáo dục tài chính vào chương trình học là điều tối quan trọng để trang bị cho học sinh khả năng đối mặt với các thách thức tài chính phức tạp trong cuộc sống trưởng thành.",
+                        "alternatives": [],
+                        "explanation": "Câu cải thiện sử dụng từ ngữ mạnh mẽ hơn ('tối quan trọng', 'phức tạp') để nhấn mạnh mức độ đồng ý và tầm quan trọng của vấn đề, thay vì chỉ đơn thuần là 'có thể chuẩn bị'.",
+                        "rule": null,
+                        "examples": [
+                            "Sử dụng các cụm từ thể hiện sự cần thiết hoặc tầm quan trọng cao hơn để củng cố quan điểm.",
+                            "Đảm bảo mỗi đoạn văn đều củng cố rõ ràng mức độ đồng ý đã nêu trong phần mở bài."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#FFF8E1",
+                        "category": "Task Addressing - Thể hiện mức độ đồng ý/không đồng ý với việc dạy quản lý tiền bạc ở trường.",
+                        "originalSentence": "Secondly, financial education can prepare students for real-world challenges.",
+                        "correctedSentence": "Thứ hai, việc tích hợp giáo dục tài chính vào chương trình học là điều tối quan trọng để trang bị cho học sinh khả năng đối mặt với các thách thức tài chính phức tạp trong cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "addr_9dbd7221",
+                    "type": "task-response",
+                    "severity": "low",
+                    "position": {
+                        "start": 1182,
+                        "end": 1294,
+                        "text": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood."
+                    },
+                    "correction": {
+                        "suggestedText": "Việc trang bị kiến thức quản lý tiền bạc tại trường học không chỉ giúp học sinh đưa ra các quyết định tài chính khôn ngoan hơn ngay từ sớm mà còn chuẩn bị cho các em đối mặt với những trách nhiệm tài chính phức tạp trong cuộc sống trưởng thành.",
+                        "alternatives": [],
+                        "explanation": "Câu cải thiện đã tổng hợp một cách cụ thể hơn hai luận điểm chính đã được phát triển trong các đoạn thân bài (quyết định tài chính khôn ngoan và chuẩn bị cho trách nhiệm tài chính trưởng thành), thay vì chỉ đưa ra một tuyên bố chung chung. Điều này giúp phần kết luận chặt chẽ và liên kết hơn với nội dung đã phân tích.",
+                        "rule": null,
+                        "examples": [
+                            "Tóm tắt các luận điểm chính một cách cụ thể và rõ ràng hơn bằng cách nhắc lại các từ khóa hoặc ý tưởng cốt lõi đã trình bày.",
+                            "Sử dụng từ ngữ tổng hợp để liên kết trực tiếp với nội dung đã trình bày, tránh sự lặp lại đơn thuần."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#FFF8E1",
+                        "category": "Task Addressing - Tóm tắt các luận điểm chính đã trình bày trong bài luận.",
+                        "originalSentence": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood.",
+                        "correctedSentence": "Việc trang bị kiến thức quản lý tiền bạc tại trường học không chỉ giúp học sinh đưa ra các quyết định tài chính khôn ngoan hơn ngay từ sớm mà còn chuẩn bị cho các em đối mặt với những trách nhiệm tài chính phức tạp trong cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "addr_f85d12f9",
+                    "type": "task-response",
+                    "severity": "low",
+                    "position": {
+                        "start": 1295,
+                        "end": 1397,
+                        "text": "Therefore, I strongly believe that schools should make financial education a part of their curriculum."
+                    },
+                    "correction": {
+                        "suggestedText": "Do đó, tôi hoàn toàn tin rằng việc tích hợp giáo dục tài chính vào chương trình giảng dạy là một bước đi thiết yếu để xây dựng một thế hệ công dân có trách nhiệm và khả năng tự chủ về tài chính.",
+                        "alternatives": [],
+                        "explanation": "Câu cải thiện sử dụng ngôn ngữ học thuật và mạnh mẽ hơn để tái khẳng định quan điểm, đồng thời mở rộng ý nghĩa của việc giáo dục tài chính đến việc xây dựng 'thế hệ công dân có trách nhiệm và khả năng tự chủ về tài chính', mang lại một cái nhìn rộng hơn và một kết thúc có sức ảnh hưởng hơn.",
+                        "rule": null,
+                        "examples": [
+                            "Sử dụng từ ngữ mạnh mẽ và học thuật hơn khi tái khẳng định quan điểm.",
+                            "Liên hệ quan điểm với một tầm nhìn rộng hơn (ví dụ: lợi ích cho xã hội, sự phát triển bền vững) để tăng cường tính thuyết phục."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#FFF8E1",
+                        "category": "Task Addressing - Tái khẳng định quan điểm của người viết.",
+                        "originalSentence": "Therefore, I strongly believe that schools should make financial education a part of their curriculum.",
+                        "correctedSentence": "Do đó, tôi hoàn toàn tin rằng việc tích hợp giáo dục tài chính vào chương trình giảng dạy là một bước đi thiết yếu để xây dựng một thế hệ công dân có trách nhiệm và khả năng tự chủ về tài chính.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "idea_e66b8207",
+                    "type": "task-response",
+                    "severity": "low",
+                    "position": {
+                        "start": 283,
+                        "end": 389,
+                        "text": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future. Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems."
+                    },
+                    "correction": {
+                        "suggestedText": "Trước hết, việc trang bị kỹ năng quản lý tài chính cho học sinh từ sớm sẽ là nền tảng vững chắc giúp các em đưa ra những quyết định tiền bạc sáng suốt hơn khi trưởng thành. Thực tế cho thấy, không ít thanh niên bước vào đời mà thiếu hụt nghiêm trọng kiến thức về lập ngân sách, tiết kiệm hay chi tiêu hợp lý, hệ quả là thường xuyên rơi vào tình trạng nợ nần hoặc các rắc rối tài chính khác.",
+                        "alternatives": [],
+                        "explanation": "Câu cải tiến làm rõ hơn mối liên hệ nhân quả và tầm quan trọng của việc học sớm ('nền tảng vững chắc', 'sáng suốt hơn khi trưởng thành'). Nó cũng sử dụng từ ngữ mạnh hơn để mô tả vấn đề ('thiếu hụt nghiêm trọng', 'thường xuyên rơi vào tình trạng nợ nần') để tăng tính thuyết phục của luận điểm.",
+                        "rule": null,
+                        "examples": [
+                            "Giải thích rõ hơn cơ chế 'làm thế nào' việc học ở trường dẫn đến quyết định khôn ngoan hơn (ví dụ: thông qua các bài tập thực hành, dự án thực tế).",
+                            "Thêm một ví dụ cụ thể hoặc dữ liệu thống kê để minh họa cho vấn đề 'nợ nần hoặc các vấn đề tài chính'."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F3E5F5",
+                        "category": "Idea Development - Dạy quản lý tiền giúp học sinh đưa ra quyết định tài chính khôn ngoan hơn trong tương lai.",
+                        "originalSentence": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future. Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems.",
+                        "correctedSentence": "Trước hết, việc trang bị kỹ năng quản lý tài chính cho học sinh từ sớm sẽ là nền tảng vững chắc giúp các em đưa ra những quyết định tiền bạc sáng suốt hơn khi trưởng thành. Thực tế cho thấy, không ít thanh niên bước vào đời mà thiếu hụt nghiêm trọng kiến thức về lập ngân sách, tiết kiệm hay chi tiêu hợp lý, hệ quả là thường xuyên rơi vào tình trạng nợ nần hoặc các rắc rối tài chính khác.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "idea_448fec93",
+                    "type": "task-response",
+                    "severity": "low",
+                    "position": {
+                        "start": 691,
+                        "end": 768,
+                        "text": "Secondly, financial education can prepare students for real-world challenges. As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards. Learning about these topics in school can reduce their stress and help them avoid common mistakes."
+                    },
+                    "correction": {
+                        "suggestedText": "Thứ hai, giáo dục tài chính là nền tảng không thể thiếu để trang bị cho học sinh khả năng đối phó với những phức tạp của thế giới tài chính thực tế. Khi trưởng thành, họ sẽ phải gánh vác nhiều trách nhiệm tài chính nặng nề, từ việc thanh toán hóa đơn định kỳ, cân nhắc các khoản vay thế chấp hay tiêu dùng, cho đến quản lý hiệu quả các loại thẻ tín dụng. Việc nắm vững những kiến thức này từ sớm không chỉ giảm thiểu đáng kể áp lực tâm lý mà còn là lá chắn hữu hiệu để giúp họ tránh mắc phải những sai lầm tài chính phổ biến và gây hậu quả nghiêm trọng.",
+                        "alternatives": [],
+                        "explanation": "Phiên bản cải thiện sử dụng từ ngữ học thuật hơn ('nền tảng không thể thiếu', 'phức tạp', 'gánh vác nhiều trách nhiệm nặng nề', 'lá chắn hữu hiệu', 'hậu quả nghiêm trọng') và mở rộng mô tả về tầm quan trọng của việc học sớm, làm cho lập luận sâu sắc và thuyết phục hơn.",
+                        "rule": null,
+                        "examples": [
+                            "Thêm một ví dụ cụ thể hơn hoặc một số liệu thống kê (dù là giả định) để minh họa rõ hơn 'sai lầm phổ biến' hoặc 'áp lực tâm lý'.",
+                            "Mở rộng thêm về hậu quả lâu dài của việc thiếu kiến thức tài chính."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F3E5F5",
+                        "category": "Idea Development - Giáo dục tài chính chuẩn bị cho học sinh đối mặt với các thách thức trong thế giới thực.",
+                        "originalSentence": "Secondly, financial education can prepare students for real-world challenges. As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards. Learning about these topics in school can reduce their stress and help them avoid common mistakes.",
+                        "correctedSentence": "Thứ hai, giáo dục tài chính là nền tảng không thể thiếu để trang bị cho học sinh khả năng đối phó với những phức tạp của thế giới tài chính thực tế. Khi trưởng thành, họ sẽ phải gánh vác nhiều trách nhiệm tài chính nặng nề, từ việc thanh toán hóa đơn định kỳ, cân nhắc các khoản vay thế chấp hay tiêu dùng, cho đến quản lý hiệu quả các loại thẻ tín dụng. Việc nắm vững những kiến thức này từ sớm không chỉ giảm thiểu đáng kể áp lực tâm lý mà còn là lá chắn hữu hiệu để giúp họ tránh mắc phải những sai lầm tài chính phổ biến và gây hậu quả nghiêm trọng.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "idea_81ab4949",
+                    "type": "task-response",
+                    "severity": "low",
+                    "position": {
+                        "start": 1182,
+                        "end": 1294,
+                        "text": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood."
+                    },
+                    "correction": {
+                        "suggestedText": "Nó không chỉ trang bị cho học sinh những kỹ năng thiết yếu để đưa ra các quyết định tài chính khôn ngoan và tránh nợ nần, mà còn chuẩn bị cho các em đối mặt với những trách nhiệm tài chính thực tế như thanh toán hóa đơn và quản lý các khoản vay khi trưởng thành.",
+                        "alternatives": [],
+                        "explanation": "Phần kết luận chỉ tóm tắt một cách chung chung mà không nhắc lại các ý cụ thể đã được phát triển trong thân bài (ví dụ: cách tránh nợ nần, quản lý hóa đơn, vay mượn). Câu cải thiện đã cụ thể hóa 'kỹ năng sống thiết yếu' và 'trách nhiệm tài chính của tuổi trưởng thành' bằng cách nhắc lại các ý chính đã được phát triển trong thân bài, giúp phần kết luận trở nên chặt chẽ và tổng hợp hơn.",
+                        "rule": null,
+                        "examples": [
+                            "Tóm tắt các luận điểm chính bằng cách nhắc lại các từ khóa hoặc ý cụ thể đã trình bày trong các đoạn thân bài, thay vì chỉ khái quát chung.",
+                            "Tránh lặp lại ý mà nên tổng hợp và khái quát hóa một cách có chọn lọc và sâu sắc hơn."
+                        ]
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F3E5F5",
+                        "category": "Idea Development - Lợi ích của việc dạy quản lý tiền bạc ở trường học.",
+                        "originalSentence": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood.",
+                        "correctedSentence": "Nó không chỉ trang bị cho học sinh những kỹ năng thiết yếu để đưa ra các quyết định tài chính khôn ngoan và tránh nợ nần, mà còn chuẩn bị cho các em đối mặt với những trách nhiệm tài chính thực tế như thanh toán hóa đơn và quản lý các khoản vay khi trưởng thành.",
+                        "bandLevel": null
+                    }
+                }
+            ],
+            "stats": {
+                "totalTaskParts": 1,
+                "addressedTaskParts": 1,
+                "taskCompletionRate": 1,
+                "mainIdeasCount": 1,
+                "supportingExamplesCount": 0,
+                "positionConsistency": "Consistent",
+                "argumentStrength": "Moderate",
+                "overallTaskAchievement": "Good"
+            }
+        },
+        "coherenceCohesion": {
+            "bandScore": 7.33333333333333,
+            "overallFeedback": "Phân tích tính mạch lạc và liên kết cho đoạn văn đã cho thấy khả năng tổ chức ý tưởng tốt và sử dụng các công cụ liên kết hiệu quả. Tuy nhiên, để đạt điểm cao hơn, cần cải thiện sự tinh tế trong cấu trúc đoạn mở đầu và làm cho luận điểm chính rõ ràng hơn về các luận cứ sẽ được trình bày. Phân tích mạch lạc và liên kết cho đoạn văn mẫu IELTS. Đoạn văn thể hiện khả năng tổ chức ý tưởng tốt, sử dụng hiệu quả các công cụ liên kết và duy trì luồng logic rõ ràng. Tuy nhiên, vẫn có thể tinh chỉnh để đạt được sự tinh tế và đa dạng cao hơn. Phần kết luận thể hiện sự gắn kết và mạch lạc tốt. Cấu trúc rõ ràng, sử dụng các từ nối hiệu quả để tổng kết và tái khẳng định quan điểm. Tuy nhiên, câu tóm tắt có thể cụ thể hơn để phản ánh trực tiếp các luận điểm chính đã được thảo luận trong thân bài.",
+            "strengths": [
+                "Luận điểm chính được trình bày rõ ràng, thể hiện quan điểm của người viết.",
+                "Sử dụng từ nối 'Firstly' hiệu quả để báo hiệu luận điểm đầu tiên.",
+                "Liên kết giữa câu chủ đề và câu hỗ trợ trong đoạn thân bài rõ ràng.",
+                "Tham chiếu đại từ và cụm từ rõ ràng, không gây nhầm lẫn.",
+                "Sử dụng từ nối hiệu quả để chuyển ý giữa các đoạn và câu.",
+                "Luồng logic trong đoạn văn rõ ràng, dễ theo dõi, phát triển ý một cách có hệ thống.",
+                "Tham chiếu đại từ và từ chỉ định rõ ràng, không gây nhầm lẫn.",
+                "Khả năng phát triển ý chính với ví dụ minh họa cụ thể và phù hợp.",
+                "Sử dụng từ nối \"In conclusion\" và \"Therefore\" một cách chính xác để báo hiệu và kết nối ý.",
+                "Luồng ý tưởng trong đoạn kết luận mạch lạc và dễ theo dõi.",
+                "Đại từ được sử dụng rõ ràng, dễ dàng xác định đối tượng tham chiếu."
+            ],
+            "weaknesses": [
+                "Đoạn mở đầu còn thiếu một câu dẫn dắt (hook) hấp dẫn để thu hút người đọc.",
+                "Luận điểm chính có thể được làm rõ hơn bằng cách liệt kê trực tiếp các luận cứ chính của bài luận.",
+                "Sự phát triển ý trong câu hỗ trợ của đoạn thân bài còn hơi đơn giản, có thể mở rộng hơn.",
+                "Một số từ nối có thể được thay thế bằng các từ/cụm từ đa dạng và tinh tế hơn để tăng tính học thuật.",
+                "Cấu trúc đoạn thân bài 3 có thể được nâng cao hơn nữa bằng cách thêm câu kết luận ngắn gọn để tóm tắt ý chính của đoạn.",
+                "Câu tóm tắt các lợi ích còn hơi chung chung, chưa cụ thể hóa hai luận điểm chính của thân bài."
+            ],
+            "issues": [
+                {
+                    "id": "coh_e552129d",
+                    "type": "coherence",
+                    "severity": "medium",
+                    "position": {
+                        "start": 8,
+                        "end": 16,
+                        "text": "Nowadays"
+                    },
+                    "correction": {
+                        "suggestedText": "Trong bối cảnh hiện nay",
+                        "alternatives": [
+                            "Trong thời đại ngày nay",
+                            "Hiện tại"
+                        ],
+                        "explanation": "'Trong bối cảnh hiện nay' mang sắc thái trang trọng và học thuật hơn so với 'Nowadays', phù hợp với văn phong IELTS.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Linking words",
+                        "originalSentence": "Nowadays, managing money is considered an essential life skill.",
+                        "correctedSentence": "Trong bối cảnh hiện nay, việc quản lý tiền bạc được coi là một kỹ năng sống thiết yếu.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_4c30532b",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 159,
+                        "end": 200,
+                        "text": "I completely agree with this idea because"
+                    },
+                    "correction": {
+                        "suggestedText": "Tôi hoàn toàn đồng ý với quan điểm này, bởi lẽ",
+                        "alternatives": [
+                            "Tôi hoàn toàn ủng hộ ý kiến này, vì",
+                            "Tôi tin rằng điều này là đúng, bởi vì"
+                        ],
+                        "explanation": "Việc sử dụng 'bởi lẽ' thay cho 'because' giúp câu văn trang trọng và liền mạch hơn, đồng thời 'quan điểm này' là một tham chiếu rõ ràng và chính xác hơn 'this idea'.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Phrase/Conjunction",
+                        "originalSentence": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "correctedSentence": "Tôi hoàn toàn đồng ý với quan điểm này, bởi lẽ nó có thể giúp học sinh trở nên có trách nhiệm hơn và chuẩn bị tốt hơn cho cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_507651f7",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 283,
+                        "end": 290,
+                        "text": "Firstly"
+                    },
+                    "correction": {
+                        "suggestedText": "Trước hết",
+                        "alternatives": [
+                            "Đầu tiên",
+                            "Thứ nhất"
+                        ],
+                        "explanation": "'Trước hết' là một từ nối mang tính học thuật và trang trọng, phù hợp để mở đầu luận điểm đầu tiên, tương đương và hiệu quả như 'Firstly'.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Linking words",
+                        "originalSentence": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future.",
+                        "correctedSentence": "Trước hết, việc dạy học sinh cách quản lý tiền bạc có thể giúp họ đưa ra các quyết định tài chính khôn ngoan hơn trong tương lai.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_c38ce6fe",
+                    "type": "coherence",
+                    "severity": "medium",
+                    "position": {
+                        "start": 485,
+                        "end": 490,
+                        "text": "which"
+                    },
+                    "correction": {
+                        "suggestedText": "điều này",
+                        "alternatives": [
+                            "hậu quả là",
+                            "kết quả là"
+                        ],
+                        "explanation": "Sử dụng 'điều này' thay cho 'which' (khi dịch sang tiếng Việt) giúp câu văn tự nhiên và rõ ràng hơn, nhấn mạnh rằng toàn bộ việc thiếu kiến thức là nguyên nhân dẫn đến hậu quả.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Relative Pronoun",
+                        "originalSentence": "Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems.",
+                        "correctedSentence": "Nhiều người trẻ rời ghế nhà trường mà không có bất kỳ kiến thức nào về lập ngân sách, tiết kiệm hay chi tiêu khôn ngoan, điều này thường dẫn đến nợ nần hoặc các vấn đề tài chính.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_a6ce8888",
+                    "type": "coherence",
+                    "severity": "medium",
+                    "position": {
+                        "start": 691,
+                        "end": 700,
+                        "text": "Secondly,"
+                    },
+                    "correction": {
+                        "suggestedText": "Furthermore,",
+                        "alternatives": [
+                            "Moreover",
+                            "In addition",
+                            "Additionally"
+                        ],
+                        "explanation": "'Secondly' là một từ nối rõ ràng và hiệu quả để chuyển sang ý thứ hai. Tuy nhiên, 'Furthermore' có thể được dùng để tăng tính trang trọng và đa dạng từ vựng, mặc dù 'Secondly' vẫn hoàn toàn phù hợp và không có lỗi.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Linking words (Chuyển đoạn)",
+                        "originalSentence": "Secondly, financial education can prepare students for real-world challenges.",
+                        "correctedSentence": "Furthermore, financial education can prepare students for real-world challenges.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_e246f74d",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 1002,
+                        "end": 1014,
+                        "text": "For example,"
+                    },
+                    "correction": {
+                        "suggestedText": "To illustrate,",
+                        "alternatives": [
+                            "For instance",
+                            "Specifically",
+                            "To demonstrate"
+                        ],
+                        "explanation": "'For example' được sử dụng rất hiệu quả để giới thiệu một ví dụ cụ thể, làm rõ ý trước đó về việc tránh các lỗi phổ biến. Các từ thay thế có thể tăng thêm sự đa dạng trong cách diễn đạt.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Linking words (Minh họa)",
+                        "originalSentence": "For example, students who understand how interest works are less likely to borrow money irresponsibly.",
+                        "correctedSentence": "To illustrate, students who understand how interest works are less likely to borrow money irresponsibly.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_d7b143a3",
+                    "type": "coherence",
+                    "severity": "medium",
+                    "position": {
+                        "start": 691,
+                        "end": 768,
+                        "text": "financial education -> Learning about these topics"
+                    },
+                    "correction": {
+                        "suggestedText": "financial education -> Grasping these fundamental concepts",
+                        "alternatives": [
+                            "Acquiring such knowledge",
+                            "Understanding these principles",
+                            "Mastering these skills"
+                        ],
+                        "explanation": "Sự thay thế 'financial education' bằng 'Learning about these topics' là rõ ràng và hiệu quả, duy trì mạch lạc. Việc sử dụng cụm từ đồng nghĩa phức tạp hơn như 'Grasping these fundamental concepts' có thể tăng điểm về từ vựng và sự tinh tế trong cách diễn đạt.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Lexical Cohesion (Từ đồng nghĩa/Thay thế)",
+                        "originalSentence": "Secondly, financial education can prepare students for real-world challenges. ... Learning about these topics in school can reduce their stress...",
+                        "correctedSentence": "Secondly, financial education can prepare students for real-world challenges. ... Grasping these fundamental concepts in school can reduce their stress...",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_96923dd2",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 1106,
+                        "end": 1119,
+                        "text": "In conclusion"
+                    },
+                    "correction": {
+                        "suggestedText": "In conclusion",
+                        "alternatives": [
+                            "To conclude",
+                            "To sum up",
+                            "All in all"
+                        ],
+                        "explanation": "Cụm từ này được sử dụng chính xác để báo hiệu phần kết luận của bài luận, giúp người đọc dễ dàng theo dõi cấu trúc bài viết.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Linking words",
+                        "originalSentence": "In conclusion, teaching money management at school is extremely beneficial.",
+                        "correctedSentence": "In conclusion, teaching money management at school is extremely beneficial.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_30e0f034",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 1182,
+                        "end": 1184,
+                        "text": "It"
+                    },
+                    "correction": {
+                        "suggestedText": "It",
+                        "alternatives": [
+                            "This practice",
+                            "Such education"
+                        ],
+                        "explanation": "Đại từ 'It' rõ ràng tham chiếu đến 'teaching money management at school' từ câu trước, đảm bảo sự mạch lạc và tránh lặp từ.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Pronoun",
+                        "originalSentence": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood.",
+                        "correctedSentence": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "coh_71b730d2",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 1295,
+                        "end": 1304,
+                        "text": "Therefore"
+                    },
+                    "correction": {
+                        "suggestedText": "Therefore",
+                        "alternatives": [
+                            "Consequently",
+                            "As a result",
+                            "Hence"
+                        ],
+                        "explanation": "Từ nối 'Therefore' được sử dụng hiệu quả để chỉ ra mối quan hệ nguyên nhân-kết quả, rằng niềm tin mạnh mẽ của tác giả là kết quả trực tiếp từ những lợi ích đã nêu. Nó giúp kết nối chặt chẽ giữa phần tóm tắt và tuyên bố cuối cùng.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#E1F5FE",
+                        "category": "Cohesive Device - Linking words",
+                        "originalSentence": "Therefore, I strongly believe that schools should make financial education a part of their curriculum.",
+                        "correctedSentence": "Therefore, I strongly believe that schools should make financial education a part of their curriculum.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_cb8047e9",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 183,
+                        "end": 192,
+                        "text": "this idea"
+                    },
+                    "correction": {
+                        "suggestedText": "quan điểm này",
+                        "alternatives": [
+                            "đề xuất này",
+                            "lý thuyết này"
+                        ],
+                        "explanation": "'Quan điểm này' là một cách tham chiếu rõ ràng và trang trọng hơn trong tiếng Việt, phù hợp với văn phong học thuật, mặc dù 'this idea' trong tiếng Anh cũng đã rõ ràng.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Demonstrative pronoun/phrase",
+                        "originalSentence": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "correctedSentence": "Tôi hoàn toàn đồng ý với quan điểm này, bởi lẽ nó có thể giúp học sinh trở nên có trách nhiệm hơn và chuẩn bị tốt hơn cho cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_e58321e8",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 179,
+                        "end": 181,
+                        "text": "it"
+                    },
+                    "correction": {
+                        "suggestedText": "nó",
+                        "alternatives": [
+                            "việc này",
+                            "điều đó"
+                        ],
+                        "explanation": "'Nó' là đại từ nhân xưng tương ứng trong tiếng Việt, duy trì sự rõ ràng của tham chiếu đến 'quan điểm này' (hoặc 'việc giáo dục tài chính').",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Pronoun",
+                        "originalSentence": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "correctedSentence": "Tôi hoàn toàn đồng ý với quan điểm này, bởi lẽ nó có thể giúp học sinh trở nên có trách nhiệm hơn và chuẩn bị tốt hơn cho cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_58b8daaf",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 339,
+                        "end": 343,
+                        "text": "them"
+                    },
+                    "correction": {
+                        "suggestedText": "họ",
+                        "alternatives": [
+                            "những người trẻ này",
+                            "các em"
+                        ],
+                        "explanation": "'Họ' là đại từ nhân xưng rõ ràng, tham chiếu trực tiếp đến 'học sinh' (students), đảm bảo sự mạch lạc.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Pronoun",
+                        "originalSentence": "Firstly, teaching students how to manage money can help them make wiser financial decisions in the future.",
+                        "correctedSentence": "Trước hết, việc dạy học sinh cách quản lý tiền bạc có thể giúp họ đưa ra các quyết định tài chính khôn ngoan hơn trong tương lai.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_a321d157",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 485,
+                        "end": 490,
+                        "text": "which"
+                    },
+                    "correction": {
+                        "suggestedText": "điều này",
+                        "alternatives": [
+                            "thực trạng này",
+                            "hệ quả là"
+                        ],
+                        "explanation": "Tham chiếu 'điều này' rõ ràng chỉ đến toàn bộ vế trước 'việc thiếu kiến thức về lập ngân sách, tiết kiệm hay chi tiêu khôn ngoan', duy trì sự mạch lạc và rõ ràng về mối quan hệ nhân quả.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Relative pronoun",
+                        "originalSentence": "Many young people leave school without any knowledge of budgeting, saving, or spending wisely, which often leads to debt or financial problems.",
+                        "correctedSentence": "Nhiều người trẻ rời ghế nhà trường mà không có bất kỳ kiến thức nào về lập ngân sách, tiết kiệm hay chi tiêu khôn ngoan, điều này thường dẫn đến nợ nần hoặc các vấn đề tài chính.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_4cdd9628",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 621,
+                        "end": 625,
+                        "text": "they"
+                    },
+                    "correction": {
+                        "suggestedText": "these young individuals",
+                        "alternatives": [
+                            "the learners",
+                            "young people",
+                            "these pupils"
+                        ],
+                        "explanation": "Đại từ 'they' rõ ràng đề cập đến 'students' trong ngữ cảnh. Việc thay thế bằng 'these young individuals' chỉ mang tính chất làm đa dạng từ vựng và tăng tính học thuật, không nhất thiết phải cải thiện độ rõ ràng vì bản gốc đã rất rõ.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Pronoun",
+                        "originalSentence": "If students learn how to plan their expenses and save for their goals at an early age, they will be more likely to use money effectively when they grow up.",
+                        "correctedSentence": "If students learn how to plan their expenses and save for their goals at an early age, these young individuals will be more likely to use money effectively when they grow up.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_abb744ee",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 780,
+                        "end": 784,
+                        "text": "they"
+                    },
+                    "correction": {
+                        "suggestedText": "these individuals",
+                        "alternatives": [
+                            "young adults",
+                            "future citizens",
+                            "graduates"
+                        ],
+                        "explanation": "Tương tự, 'they' ở đây rõ ràng chỉ 'students' (những người sẽ trở thành người lớn trong tương lai). Việc dùng 'these individuals' là để đa dạng hóa cách diễn đạt và tăng tính trang trọng, không ảnh hưởng đến độ rõ ràng vốn đã tốt của bản gốc.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Pronoun",
+                        "originalSentence": "As adults, they will need to handle various financial responsibilities...",
+                        "correctedSentence": "As adults, these individuals will need to handle various financial responsibilities...",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_486aba7e",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 918,
+                        "end": 930,
+                        "text": "these topics"
+                    },
+                    "correction": {
+                        "suggestedText": "these crucial financial concepts",
+                        "alternatives": [
+                            "these financial matters",
+                            "such responsibilities",
+                            "these aspects of finance"
+                        ],
+                        "explanation": "'these topics' rõ ràng đề cập đến 'various financial responsibilities' được liệt kê ngay trước đó. Việc thêm 'crucial financial concepts' làm cho tham chiếu cụ thể hơn, phong phú hơn về từ vựng và tăng tính học thuật cho bài viết.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Demonstrative/Substitution",
+                        "originalSentence": "Learning about these topics in school can reduce their stress...",
+                        "correctedSentence": "Learning about these crucial financial concepts in school can reduce their stress...",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "ref_27ecea04",
+                    "type": "coherence",
+                    "severity": "low",
+                    "position": {
+                        "start": 1182,
+                        "end": 1184,
+                        "text": "It"
+                    },
+                    "correction": {
+                        "suggestedText": "It",
+                        "alternatives": [
+                            "This education",
+                            "This practice"
+                        ],
+                        "explanation": "Đại từ 'It' rõ ràng đề cập đến 'teaching money management at school' từ câu trước, không gây nhầm lẫn cho người đọc. Việc sử dụng đại từ giúp tránh lặp từ và duy trì sự trôi chảy.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FCE4EC",
+                        "category": "Referencing - Pronoun",
+                        "originalSentence": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood.",
+                        "correctedSentence": "It equips students with essential life skills and prepares them for the financial responsibilities of adulthood.",
+                        "bandLevel": null
+                    }
+                }
+            ],
+            "stats": {
+                "totalParagraphs": 2,
+                "cohesiveDevicesCount": 7,
+                "linkingWordsCount": 2,
+                "pronounReferencesCount": 3,
+                "overallCoherenceScore": 7.2,
+                "paragraphTransitionQuality": "Good",
+                "logicalProgressionQuality": "Good",
+                "cohesiveDeviceVariety": [
+                    "Linking words",
+                    "Pronouns",
+                    "Demonstrative phrases",
+                    "Relative pronouns"
+                ]
+            }
+        },
+        "lexicalResource": {
+            "bandScore": 6.166666666666667,
+            "overallFeedback": "Detailed analysis completed across 3 text segments. Average lexical quality: Band 6.2. Found 13 sentences analyzed, 17 paraphrase opportunities, 11 word choice issues, and 12 collocation improvements.",
+            "strengths": [
+                "Từ vựng được sử dụng nhìn chung chính xác và phù hợp với chủ đề.",
+                "Khả năng truyền đạt ý tưởng mạch lạc, dễ hiểu.",
+                "Có sử dụng một số từ vựng chuyên biệt cho chủ đề (ví dụ: 'budgeting', 'saving', 'debt').",
+                "Sử dụng từ vựng phù hợp với chủ đề tài chính và giáo dục.",
+                "Ý tưởng được diễn đạt rõ ràng và dễ hiểu.",
+                "Một số collocation cơ bản được sử dụng chính xác (e.g., financial responsibilities, managing credit cards).",
+                "Sử dụng từ vựng rõ ràng, dễ hiểu, không mắc lỗi chính tả hay ngữ pháp cơ bản.",
+                "Duy trì tính mạch lạc và gắn kết của đoạn văn thông qua các từ nối.",
+                "Từ vựng liên quan đến chủ đề (money management, financial responsibilities, curriculum) được sử dụng chính xác."
+            ],
+            "weaknesses": [
+                "Thiếu sự đa dạng trong từ vựng và cấu trúc, dẫn đến sự lặp lại.",
+                "Nhiều cụm từ và từ vựng còn quá phổ biến, thiếu tính học thuật và tinh tế.",
+                "Khả năng diễn đạt lại (paraphrasing) còn yếu, thường xuyên lặp lại các cụm từ từ đề bài hoặc các cụm từ thông dụng.",
+                "Các cụm từ cố định (collocation) chưa mạnh mẽ hoặc chưa tự nhiên.",
+                "Sử dụng một số từ/cụm từ hơi thông tục hoặc quá trực tiếp cho văn phong học thuật (ví dụ: 'Nowadays', 'Some people', 'I completely agree').",
+                "Thiếu sự đa dạng và tinh tế trong lựa chọn từ vựng học thuật.",
+                "Sử dụng các cụm từ phổ biến, đôi khi hơi giản dị (e.g., grow up, real-world challenges, common mistakes).",
+                "Lặp lại một số từ khóa như 'students', 'money', 'financial' mà chưa có sự paraphrase hiệu quả.",
+                "Collocation còn có thể được cải thiện để đạt band điểm cao hơn.",
+                "Thiếu sự đa dạng đáng kể trong từ vựng và cấu trúc diễn đạt, đặc biệt là trong việc diễn đạt lại các ý tưởng chính.",
+                "Sử dụng nhiều cụm từ quen thuộc, mang tính công thức ('extremely beneficial', 'essential life skills', 'make...a part of'), thiếu tính học thuật và độc đáo.",
+                "Collocation chưa thực sự mạnh mẽ và chính xác, đôi khi làm giảm ấn tượng của bài viết.",
+                "Hạn chế trong việc sử dụng các từ vựng ít phổ biến hơn (less common vocabulary) cần thiết để đạt band điểm cao."
+            ],
+            "issues": [
+                {
+                    "id": "vocab_9f5e3ebe",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 8,
+                        "end": 16,
+                        "text": "Nowadays"
+                    },
+                    "correction": {
+                        "suggestedText": "Trong bối cảnh hiện nay",
+                        "alternatives": [
+                            "Trong thời đại đương đại",
+                            "Hiện tại"
+                        ],
+                        "explanation": "'Nowadays' là từ thông tục, không phù hợp cho văn phong học thuật. 'Trong bối cảnh hiện nay' hoặc 'Trong thời đại ngày nay' trang trọng hơn.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Inappropriate Register (Quá thông tục)",
+                        "originalSentence": "Nowadays, managing money is considered an essential life skill.",
+                        "correctedSentence": "Trong bối cảnh hiện nay, việc quản lý tài chính được nhìn nhận là một kỹ năng sống thiết yếu.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_2f07ef1f",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 18,
+                        "end": 32,
+                        "text": "managing money"
+                    },
+                    "correction": {
+                        "suggestedText": "quản lý tài chính cá nhân",
+                        "alternatives": [
+                            "kiến thức tài chính",
+                            "hiểu biết về tài chính",
+                            "năng lực tài chính"
+                        ],
+                        "explanation": "Thêm 'cá nhân' làm rõ ngữ cảnh và tăng tính chuyên môn. Có thể dùng 'literacy' (kiến thức/hiểu biết) để nâng cấp hơn nữa.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "para_f72665b1",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 47,
+                        "end": 70,
+                        "text": "an essential life skill"
+                    },
+                    "correction": {
+                        "suggestedText": "một năng lực sống cốt lõi",
+                        "alternatives": [
+                            "một kỹ năng sống không thể thiếu",
+                            "một năng lực thiết yếu cho cuộc sống"
+                        ],
+                        "explanation": "Thay 'skill' bằng 'competency' (năng lực) và 'essential' bằng 'core' (cốt lõi) để tăng tính học thuật và chính xác hơn về tầm quan trọng.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.5"
+                    }
+                },
+                {
+                    "id": "vocab_86644570",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 72,
+                        "end": 83,
+                        "text": "Some people"
+                    },
+                    "correction": {
+                        "suggestedText": "Một số cá nhân/nhà phê bình",
+                        "alternatives": [
+                            "Nhiều người",
+                            "Các chuyên gia"
+                        ],
+                        "explanation": "'Some people' quá chung chung, không đủ tính học thuật. 'Một số cá nhân' hoặc 'Một số nhà phê bình' cụ thể và trang trọng hơn.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Too General/Basic (Quá chung chung/cơ bản)",
+                        "originalSentence": "Some people argue that schools should include financial education in their curriculum.",
+                        "correctedSentence": "Một số cá nhân cho rằng các cơ sở giáo dục nên tích hợp kiến thức tài chính vào chương trình giảng dạy của mình.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_cceab2eb",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 110,
+                        "end": 157,
+                        "text": "include financial education in their curriculum"
+                    },
+                    "correction": {
+                        "suggestedText": "tích hợp giáo dục tài chính vào chương trình giảng dạy",
+                        "alternatives": [
+                            "đưa kiến thức tài chính vào chương trình học",
+                            "ban hành khóa học về quản lý tiền tệ"
+                        ],
+                        "explanation": "Thay 'include' bằng 'tích hợp' (integrate) mang sắc thái chuyên môn và học thuật hơn. 'Curriculum' có thể thay bằng 'chương trình giảng dạy' để tránh lặp từ và tăng tính tự nhiên.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "vocab_2f138417",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 161,
+                        "end": 177,
+                        "text": "completely agree"
+                    },
+                    "correction": {
+                        "suggestedText": "hoàn toàn tán thành/ủng hộ",
+                        "alternatives": [
+                            "hoàn toàn đồng tình",
+                            "ủng hộ mạnh mẽ"
+                        ],
+                        "explanation": "'Completely agree' là cách diễn đạt trực tiếp, mang tính cá nhân. 'Hoàn toàn tán thành' hoặc 'ủng hộ' mang tính học thuật và khách quan hơn.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Too Direct/Informal (Quá trực tiếp/thông tục)",
+                        "originalSentence": "I completely agree with this idea because it can help students become more responsible and better prepared for adult life.",
+                        "correctedSentence": "Tôi hoàn toàn tán thành quan điểm này, bởi lẽ nó có thể trang bị cho học sinh khả năng tự chịu trách nhiệm cao hơn và sự chuẩn bị tốt hơn cho cuộc sống trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_1401f2c1",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 222,
+                        "end": 280,
+                        "text": "become more responsible and better prepared for adult life"
+                    },
+                    "correction": {
+                        "suggestedText": "phát triển tinh thần trách nhiệm và được trang bị tốt hơn cho giai đoạn trưởng thành",
+                        "alternatives": [
+                            "nâng cao ý thức trách nhiệm và sẵn sàng hơn cho cuộc sống người lớn",
+                            "nuôi dưỡng trách nhiệm và chuẩn bị kỹ lưỡng cho tuổi trưởng thành"
+                        ],
+                        "explanation": "Sử dụng 'phát triển tinh thần trách nhiệm' thay vì 'trở nên có trách nhiệm hơn' để diễn đạt sự tiến bộ. 'Giai đoạn trưởng thành' (adulthood) là cách diễn đạt học thuật hơn cho 'adult life'.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.5"
+                    }
+                },
+                {
+                    "id": "vocab_144e64da",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 349,
+                        "end": 354,
+                        "text": "wiser"
+                    },
+                    "correction": {
+                        "suggestedText": "sáng suốt hơn/có cơ sở",
+                        "alternatives": [
+                            "thông thái hơn",
+                            "khôn ngoan hơn"
+                        ],
+                        "explanation": "'Wiser' là từ khá đơn giản. 'Sáng suốt hơn' hoặc 'có cơ sở' (informed/prudent) mang tính học thuật và chính xác hơn trong ngữ cảnh tài chính.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Too Basic/Informal (Quá cơ bản/thông tục)",
+                        "originalSentence": "teaching students how to manage money can help them make wiser financial decisions in the future.",
+                        "correctedSentence": "việc truyền đạt kỹ năng quản lý tài chính có thể hỗ trợ học sinh đưa ra các quyết định tài chính sáng suốt hơn trong tương lai.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_191f92e8",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 344,
+                        "end": 374,
+                        "text": "make wiser financial decisions"
+                    },
+                    "correction": {
+                        "suggestedText": "đưa ra các quyết định tài chính sáng suốt/có cơ sở",
+                        "alternatives": [
+                            "thực hiện những lựa chọn tài chính khôn ngoan",
+                            "có khả năng phán đoán tài chính tốt hơn"
+                        ],
+                        "explanation": "Thay 'wiser' bằng 'sáng suốt' hoặc 'có cơ sở' (informed/prudent) để tăng tính học thuật. 'Make decisions' là collocation cơ bản, 'đưa ra quyết định' là cách diễn đạt tự nhiên hơn trong tiếng Việt.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "vocab_d7de1ac2",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 395,
+                        "end": 407,
+                        "text": "young people"
+                    },
+                    "correction": {
+                        "suggestedText": "thanh thiếu niên/giới trẻ",
+                        "alternatives": [
+                            "những người trẻ tuổi"
+                        ],
+                        "explanation": "'Young people' là cụm từ rất phổ biến. 'Thanh thiếu niên' hoặc 'giới trẻ' là từ vựng ít phổ biến hơn và phù hợp với văn phong học thuật.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Too Common (Quá phổ biến)",
+                        "originalSentence": "Many young people leave school without any knowledge of budgeting, saving, or spending wisely...",
+                        "correctedSentence": "Nhiều thanh thiếu niên rời ghế nhà trường mà không có bất kỳ hiểu biết cơ bản nào về lập ngân sách, tiết kiệm, hoặc chi tiêu hợp lý...",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_39ff595e",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 421,
+                        "end": 483,
+                        "text": "without any knowledge of budgeting, saving, or spending wisely"
+                    },
+                    "correction": {
+                        "suggestedText": "thiếu kiến thức nền tảng về lập ngân sách, tiết kiệm và chi tiêu hợp lý",
+                        "alternatives": [
+                            "không có sự hiểu biết cơ bản về quản lý ngân sách, tích lũy và chi tiêu khôn ngoan",
+                            "chưa được trang bị kiến thức về hoạch định ngân sách, gửi tiết kiệm và chi tiêu có trách nhiệm"
+                        ],
+                        "explanation": "Thay 'without any knowledge of' bằng 'thiếu kiến thức nền tảng về' để diễn đạt học thuật hơn. 'Spending wisely' được thay bằng 'chi tiêu hợp lý' để phù hợp với văn phong học thuật.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.5"
+                    }
+                },
+                {
+                    "id": "para_fcd13cc1",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 497,
+                        "end": 532,
+                        "text": "leads to debt or financial problems"
+                    },
+                    "correction": {
+                        "suggestedText": "dẫn đến tình trạng nợ nần hoặc những khó khăn tài chính",
+                        "alternatives": [
+                            "gây ra gánh nặng nợ hoặc khủng hoảng tài chính",
+                            "kéo theo các vấn đề về nợ và tài chính cá nhân"
+                        ],
+                        "explanation": "Thêm 'tình trạng' để diễn đạt tự nhiên hơn. 'Financial problems' có thể thay bằng 'khó khăn tài chính' hoặc 'thử thách tài chính' để đa dạng hóa từ vựng.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "vocab_72d4a5ed",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 681,
+                        "end": 688,
+                        "text": "grow up"
+                    },
+                    "correction": {
+                        "suggestedText": "trưởng thành",
+                        "alternatives": [
+                            "bước vào đời",
+                            "khi đến tuổi trưởng thành"
+                        ],
+                        "explanation": "'Grow up' là một cụm động từ thông thường, phù hợp với văn nói hoặc văn viết không trang trọng. 'Trưởng thành' hoặc 'bước vào giai đoạn trưởng thành' là các lựa chọn học thuật và phù hợp hơn với văn viết IELTS.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Informal Register",
+                        "originalSentence": "...they will be more likely to use money effectively when they grow up.",
+                        "correctedSentence": "...họ sẽ có khả năng quản lý tài chính một cách khôn ngoan hơn khi bước vào giai đoạn trưởng thành.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_c9814241",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 559,
+                        "end": 603,
+                        "text": "plan their expenses and save for their goals"
+                    },
+                    "correction": {
+                        "suggestedText": "lập kế hoạch chi tiêu và tích lũy tài chính cho các mục tiêu",
+                        "alternatives": [
+                            "quản lý ngân sách và tiết kiệm cho tương lai",
+                            "xây dựng kế hoạch tài chính và tích lũy vốn"
+                        ],
+                        "explanation": "Cụm từ gợi ý sử dụng từ vựng chuyên ngành hơn ('tích lũy tài chính' thay vì 'save') và tạo collocation tự nhiên, học thuật hơn trong tiếng Việt, thể hiện khả năng sử dụng Lexical Resource linh hoạt.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0-8.0"
+                    }
+                },
+                {
+                    "id": "para_4ed45f4e",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 649,
+                        "end": 670,
+                        "text": "use money effectively"
+                    },
+                    "correction": {
+                        "suggestedText": "quản lý tài chính một cách khôn ngoan",
+                        "alternatives": [
+                            "sử dụng nguồn lực tài chính một cách tối ưu",
+                            "đưa ra các quyết định tài chính sáng suốt"
+                        ],
+                        "explanation": "'Quản lý tài chính' là collocation tự nhiên và chuyên nghiệp hơn 'sử dụng tiền'. 'Khôn ngoan' cũng là một lựa chọn tốt hơn 'hiệu quả' trong một số ngữ cảnh để thể hiện sự suy nghĩ sâu sắc.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "para_a76b46d9",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 746,
+                        "end": 767,
+                        "text": "real-world challenges"
+                    },
+                    "correction": {
+                        "suggestedText": "những thách thức tài chính phức tạp trong cuộc sống",
+                        "alternatives": [
+                            "những tình huống tài chính thực tế",
+                            "các vấn đề tài chính phát sinh trong đời sống"
+                        ],
+                        "explanation": "Cụm từ 'real-world challenges' khá phổ biến và có thể bị coi là hơi giản dị. Việc thêm 'tài chính phức tạp' giúp cụ thể hóa và nâng cao tính học thuật, tránh sự chung chung.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0-8.0"
+                    }
+                },
+                {
+                    "id": "vocab_e8cb48ac",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 862,
+                        "end": 874,
+                        "text": "taking loans"
+                    },
+                    "correction": {
+                        "suggestedText": "thực hiện các khoản vay",
+                        "alternatives": [
+                            "tiến hành vay vốn",
+                            "tiếp cận tín dụng"
+                        ],
+                        "explanation": "'Take a loan' là collocation phổ biến nhưng 'thực hiện các khoản vay' hoặc 'tiến hành vay vốn' mang tính chất học thuật và chuyên nghiệp hơn trong ngữ cảnh tài chính.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Weak Collocation/Slightly Informal",
+                        "originalSentence": "As adults, they will need to handle various financial responsibilities such as paying bills, taking loans, and managing credit cards.",
+                        "correctedSentence": "Khi bước vào tuổi trưởng thành, các em sẽ phải đương đầu với hàng loạt nghĩa vụ tài chính, bao gồm việc thanh toán hóa đơn, thực hiện các khoản vay và quản lý thẻ tín dụng.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_0618b8e3",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 798,
+                        "end": 839,
+                        "text": "handle various financial responsibilities"
+                    },
+                    "correction": {
+                        "suggestedText": "đương đầu với hàng loạt nghĩa vụ tài chính",
+                        "alternatives": [
+                            "gánh vác các trọng trách tài chính",
+                            "thực hiện các nghĩa vụ tài chính đa dạng"
+                        ],
+                        "explanation": "Thay 'handle' bằng 'đương đầu' (mạnh mẽ hơn) và 'various' bằng 'hàng loạt' (đa dạng và nhấn mạnh hơn), cùng với 'nghĩa vụ tài chính' là collocation học thuật và tự nhiên hơn 'trách nhiệm tài chính'.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.5-8.0"
+                    }
+                },
+                {
+                    "id": "vocab_d0ffdf99",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 945,
+                        "end": 964,
+                        "text": "reduce their stress"
+                    },
+                    "correction": {
+                        "suggestedText": "giảm thiểu áp lực",
+                        "alternatives": [
+                            "làm dịu căng thẳng",
+                            "hạn chế những lo âu"
+                        ],
+                        "explanation": "'Reduce' là một động từ cơ bản. 'Giảm thiểu' (mitigate/minimize) là một động từ mạnh mẽ và học thuật hơn, thích hợp cho văn phong học thuật. 'Áp lực' cũng là một lựa chọn tốt hơn 'căng thẳng' trong ngữ cảnh này.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Basic Vocabulary",
+                        "originalSentence": "Learning about these topics in school can reduce their stress and help them avoid common mistakes.",
+                        "correctedSentence": "Việc tiếp thu kiến thức về các lĩnh vực này ngay tại nhà trường có thể giảm thiểu áp lực và giúp các em ngăn ngừa những sai sót thường gặp.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_ea3986ee",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 985,
+                        "end": 1000,
+                        "text": "common mistakes"
+                    },
+                    "correction": {
+                        "suggestedText": "những sai sót thường gặp",
+                        "alternatives": [
+                            "những lỗi lầm phổ biến",
+                            "các vấp váp trong quản lý tài chính"
+                        ],
+                        "explanation": "'Sai sót' mang sắc thái học thuật và trang trọng hơn 'sai lầm'. 'Thường gặp' là một lựa chọn tốt để thay thế 'phổ biến', giúp đa dạng hóa từ vựng.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "vocab_72df766b",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 1077,
+                        "end": 1103,
+                        "text": "borrow money irresponsibly"
+                    },
+                    "correction": {
+                        "suggestedText": "vay nợ một cách thiếu cân nhắc",
+                        "alternatives": [
+                            "vay vốn không có kế hoạch",
+                            "rơi vào cảnh nợ nần chồng chất"
+                        ],
+                        "explanation": "'Borrow money' là cụm từ thông thường. 'Vay nợ' là collocation chuyên ngành và mạnh hơn. 'Thiếu cân nhắc' là cách diễn đạt học thuật và chính xác hơn 'irresponsibly' (vô trách nhiệm) trong ngữ cảnh này.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Weak Collocation/Slightly Informal",
+                        "originalSentence": "For example, students who understand how interest works are less likely to borrow money irresponsibly.",
+                        "correctedSentence": "Chẳng hạn, những học sinh nắm vững cơ chế hoạt động của lãi suất sẽ ít có xu hướng vay nợ một cách thiếu cân nhắc.",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "vocab_24ad1cee",
+                    "type": "vocabulary",
+                    "severity": "medium",
+                    "position": {
+                        "start": 1160,
+                        "end": 1169,
+                        "text": "extremely"
+                    },
+                    "correction": {
+                        "suggestedText": "immensely",
+                        "alternatives": [
+                            "significantly",
+                            "exceptionally",
+                            "critically"
+                        ],
+                        "explanation": "'Extremely' là một trạng từ cường điệu khá phổ biến và có phần thông thường trong văn viết học thuật. Các lựa chọn như 'immensely' hay 'profoundly' mang tính học thuật cao hơn và sắc thái mạnh mẽ, tinh tế hơn, thể hiện sự kiểm soát tốt hơn đối với Lexical Resource.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": true,
+                        "highlightColor": "#FFF3CD",
+                        "category": "Too Common/Weak Intensifier",
+                        "originalSentence": "In conclusion, teaching money management at school is extremely beneficial.",
+                        "correctedSentence": "Tóm lại, việc giảng dạy quản lý tiền bạc tại trường học là vô cùng có lợi (immensely beneficial).",
+                        "bandLevel": null
+                    }
+                },
+                {
+                    "id": "para_7dc125d8",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 1121,
+                        "end": 1156,
+                        "text": "teaching money management at school"
+                    },
+                    "correction": {
+                        "suggestedText": "giáo dục quản lý tài chính trong môi trường học đường",
+                        "alternatives": [
+                            "tích hợp giáo dục tài chính vào chương trình giảng dạy",
+                            "việc truyền đạt kiến thức quản lý tài chính tại các cơ sở giáo dục"
+                        ],
+                        "explanation": "Thay thế 'teaching' bằng 'cung cấp giáo dục' và 'at school' bằng 'trong môi trường học đường' để tăng tính học thuật và đa dạng từ vựng. Cụm từ này cũng có thể được diễn đạt bằng 'tích hợp giáo dục tài chính vào chương trình giảng dạy'.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0-7.5"
+                    }
+                },
+                {
+                    "id": "para_de45362f",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 1160,
+                        "end": 1180,
+                        "text": "extremely beneficial"
+                    },
+                    "correction": {
+                        "suggestedText": "mang lại vô vàn lợi ích",
+                        "alternatives": [
+                            "có ý nghĩa quan trọng",
+                            "hết sức có lợi",
+                            "đem lại giá trị đáng kể"
+                        ],
+                        "explanation": "Thay thế trạng từ 'extremely' bằng cách diễn đạt mạnh mẽ và học thuật hơn như 'vô vàn' hoặc 'vô cùng to lớn', tránh lặp lại cụm từ thông thường. Điều này thể hiện khả năng sử dụng từ vựng phong phú hơn.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "para_8db708f1",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 1185,
+                        "end": 1227,
+                        "text": "equips students with essential life skills"
+                    },
+                    "correction": {
+                        "suggestedText": "trang bị cho học sinh những kỹ năng sống cốt lõi",
+                        "alternatives": [
+                            "cung cấp cho người học các kỹ năng sinh tồn thiết yếu",
+                            "trau dồi cho sinh viên những năng lực quan trọng"
+                        ],
+                        "explanation": "Thay 'essential' bằng 'cốt lõi' để tăng tính chính xác và đa dạng từ vựng. 'Cốt lõi' mang sắc thái mạnh hơn và ít phổ biến hơn 'thiết yếu', phù hợp hơn với văn phong học thuật.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0-7.5"
+                    }
+                },
+                {
+                    "id": "para_e580d0cc",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 1232,
+                        "end": 1293,
+                        "text": "prepares them for the financial responsibilities of adulthood"
+                    },
+                    "correction": {
+                        "suggestedText": "chuẩn bị cho các em đối mặt với các nghĩa vụ tài chính khi trưởng thành",
+                        "alternatives": [
+                            "giúp các em gánh vác trách nhiệm tài chính của tuổi trưởng thành",
+                            "rèn luyện cho các em khả năng quản lý tài chính cá nhân sau này"
+                        ],
+                        "explanation": "Thay 'responsibilities of adulthood' bằng 'nghĩa vụ tài chính khi trưởng thành' để diễn đạt tự nhiên và gọn gàng hơn trong tiếng Việt. 'Đối mặt với' cũng là một lựa chọn tốt hơn cho 'for' trong ngữ cảnh này, thể hiện sự chủ động hơn.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.0"
+                    }
+                },
+                {
+                    "id": "para_e524af39",
+                    "type": "paraphrase",
+                    "severity": "low",
+                    "position": {
+                        "start": 1345,
+                        "end": 1396,
+                        "text": "make financial education a part of their curriculum"
+                    },
+                    "correction": {
+                        "suggestedText": "tích hợp giáo dục tài chính vào chương trình giảng dạy",
+                        "alternatives": [
+                            "đưa giáo dục tài chính vào nội dung đào tạo",
+                            "biến giáo dục tài chính thành một phần bắt buộc trong chương trình"
+                        ],
+                        "explanation": "Cụm từ 'make...a part of' khá thông thường và thiếu tính học thuật. 'Tích hợp...vào chương trình giảng dạy' là cách diễn đạt học thuật và chính xác hơn, thể hiện hành động một cách chủ động và có hệ thống, phù hợp với văn phong IELTS Band 7+.",
+                        "rule": null,
+                        "examples": []
+                    },
+                    "metadata": {
+                        "canAutoFix": false,
+                        "highlightColor": "#F0F8FF",
+                        "category": "Paraphrase Suggestion",
+                        "originalSentence": null,
+                        "correctedSentence": null,
+                        "bandLevel": "7.5"
+                    }
+                }
+            ],
+            "stats": {
+                "totalWords": 66,
+                "uniqueWords": 43,
+                "academicWords": 15,
+                "lessCommonWords": 5,
+                "lexicalDensity": 0.65,
+                "topicSpecificVocabulary": [
+                    "managing money",
+                    "financial education",
+                    "curriculum",
+                    "budgeting",
+                    "saving",
+                    "spending wisely",
+                    "debt",
+                    "financial problems",
+                    "financial decisions"
+                ],
+                "highBandWords": [
+                    "essential",
+                    "curriculum",
+                    "responsible",
+                    "decisions",
+                    "budgeting",
+                    "financial"
+                ]
+            }
+        },
+        "grammarAccuracy": {
+            "bandScore": 6.833333333333333,
+            "overallFeedback": "Detailed grammar analysis completed across 3 text segments. Average grammatical quality: Band 6.8. Found 13 sentences analyzed, 0 grammar errors, 7 structure improvements, and 0 punctuation errors.",
+            "strengths": [
+                "Độ chính xác ngữ pháp vượt trội, không có lỗi sai rõ ràng.",
+                "Sử dụng hiệu quả các cấu trúc cơ bản và trung cấp (mệnh đề phụ, mệnh đề quan hệ).",
+                "Sử dụng đúng thì và hòa hợp chủ-vị.",
+                "Từ vựng ngữ pháp phù hợp và chính xác.",
+                "Ngữ pháp chính xác và nhất quán",
+                "Sử dụng đa dạng các cấu trúc câu phức tạp (câu điều kiện, mệnh đề quan hệ)",
+                "Không có lỗi dấu câu",
+                "Lựa chọn từ ngữ phù hợp và rõ ràng",
+                "Độ chính xác ngữ pháp cao, không có lỗi ngữ pháp cơ bản.",
+                "Sử dụng đúng thì và cấu trúc cơ bản của câu.",
+                "Liên kết câu mạch lạc bằng các từ nối (In conclusion, Therefore)."
+            ],
+            "weaknesses": [
+                "Thiếu sự đa dạng trong các cấu trúc câu phức tạp (ví dụ: ít câu đảo ngữ, câu điều kiện nâng cao, mệnh đề phân từ).",
+                "Có thể cải thiện độ tinh tế của liên kết câu và chuyển tiếp ý tưởng.",
+                "Đôi khi các cấu trúc còn khá trực tiếp, thiếu sự uyển chuyển của văn phong học thuật cao cấp.",
+                "Một số cấu trúc có thể được cải thiện để tăng thêm sự phức tạp hoặc tính học thuật",
+                "Thiếu các cấu trúc ngữ pháp nâng cao hơn như đảo ngữ, thể bị động có mục đích, hoặc các mệnh đề rút gọn phức tạp để đạt band điểm rất cao",
+                "Thiếu sự đa dạng trong cấu trúc câu phức tạp, đặc biệt là các mệnh đề phụ hoặc cấu trúc rút gọn nâng cao.",
+                "Cấu trúc câu khá trực tiếp, có thể được cải thiện để đạt được sự tinh tế và học thuật hơn.",
+                "Chưa khai thác hết tiềm năng của các cấu trúc ngữ pháp để thể hiện ý tưởng phức tạp một cách cô đọng."
+            ],
+            "issues": [],
+            "stats": {
+                "totalSentences": 5,
+                "simpleSentences": 0,
+                "compoundSentences": 0,
+                "complexSentences": 5,
+                "compoundComplexSentences": 0,
+                "totalErrors": 0,
+                "errorRate": 0,
+                "averageSentenceLength": 18.8,
+                "structureTypes": [
+                    "gerund as subject",
+                    "passive voice",
+                    "subordinate clause",
+                    "relative clause",
+                    "parallel structure"
+                ],
+                "tenseVariety": [
+                    "present simple"
+                ]
+            }
+        }
+    },
+    "processingTime": "66.6s",
+    "timestamp": "2025-10-21T04:40:17.2752726Z"
+}
