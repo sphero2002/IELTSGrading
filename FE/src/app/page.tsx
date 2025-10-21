@@ -5,118 +5,38 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import WritingPracticeForm from "@/components/writings/WritingPracticeForm";
 import WritingResutl from "@/components/writings/WritingResutl";
-import {
-  gradeWritingV1,
-  gradeWritingV2,
-  type WritingGradeResult,
-  type WritingGradeResultV1,
-} from "@/services/writing";
+import WritingResutlDemo from "@/components/writings/WritingResutl-demo";
+import { gradeWritingV2, type WritingGradeResult } from "@/services/writing";
 
 export default function Home() {
   const [showResult, setShowResult] = React.useState(false);
-  const [writingResult, setWritingResult] = React.useState<
-    WritingGradeResult | WritingGradeResultV1 | null
-  >(null);
-  const [apiVersion, setApiVersion] = React.useState<"v1" | "v2">("v1");
+  const [showDemo, setShowDemo] = React.useState(false);
+  const [writingResult, setWritingResult] =
+    React.useState<WritingGradeResult | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
   const [submittedPrompt, setSubmittedPrompt] = React.useState("");
   const [submittedEssay, setSubmittedEssay] = React.useState("");
 
   const handleBackToForm = () => {
     setShowResult(false);
+    setShowDemo(false);
     setWritingResult(null);
     setSubmittedPrompt("");
     setSubmittedEssay("");
   };
 
-  // Helper function to map API response to WritingResutl props
-  const mapToWritingResutlProps = (
-    result: WritingGradeResult | WritingGradeResultV1,
-    version: "v1" | "v2"
-  ) => {
-    if (version === "v1") {
-      const v1Result = result as WritingGradeResultV1;
-      return {
-        title: "Task 2",
-        lessonName: "IELTS Writing",
-        testName: "Practice Test",
-        questionHtml: `<p>${submittedPrompt}</p>`,
-        answerHtml: `<p>${submittedEssay}</p>`,
-        overallScore: v1Result?.scores?.overall,
-        lexicalScore: v1Result?.scores?.lexicalResource,
-        coherenceScore: v1Result?.scores?.coherenceCohesion,
-        taskResponseScore: v1Result?.scores?.taskResponse,
-        grammarScore: v1Result?.scores?.grammarAccuracy,
-        suggestions:
-          v1Result?.vocabularySuggestions?.map((item, index) => ({
-            id: index,
-            type: "vocabulary",
-            text: item?.originalWord,
-            content: item?.explanation,
-            time: Date.now(),
-          })) || [],
-        feedbacks: v1Result?.feedbacks || [],
-        processingTime: v1Result?.processingTime,
-        stats: undefined, // V1 doesn't have stats
-      };
-    } else {
-      const v2Result = result as WritingGradeResult;
-      return {
-        title: "Task 2",
-        lessonName: "IELTS Writing",
-        testName: "Practice Test",
-        questionHtml: `<p>${submittedPrompt}</p>`,
-        answerHtml: `<p>${
-          (v2Result as any)?.essayStructure?.originalText || submittedEssay
-        }</p>`,
-        overallScore: v2Result?.overall?.scores?.overall,
-        lexicalScore: v2Result?.overall?.scores?.lexicalResource,
-        coherenceScore: v2Result?.overall?.scores?.coherenceCohesion,
-        taskResponseScore: v2Result?.overall?.scores?.taskResponse,
-        grammarScore: v2Result?.overall?.scores?.grammarAccuracy,
-        suggestions:
-          v2Result?.vocabulary?.map((item, index) => ({
-            id: index,
-            type: "vocabulary",
-            text: item?.originalWord,
-            content: item?.explanation,
-            time: Date.now(),
-          })) || [],
-        feedbacks: [
-          {
-            criteria: "task-response",
-            title: "Task Response",
-            chainOfThought: v2Result?.criteria?.taskResponse?.chainOfThought,
-            score: `Band ${v2Result?.criteria?.taskResponse?.score}`,
-            feedback: v2Result?.criteria?.taskResponse?.feedback,
-          },
-          {
-            criteria: "coherence-cohesion",
-            title: "Coherence & Cohesion",
-            chainOfThought:
-              v2Result?.criteria?.coherenceCohesion?.chainOfThought,
-            score: `Band ${v2Result?.criteria?.coherenceCohesion?.score}`,
-            feedback: v2Result?.criteria?.coherenceCohesion?.feedback,
-          },
-          {
-            criteria: "lexical-resource",
-            title: "Lexical Resource",
-            chainOfThought: v2Result?.criteria?.lexicalResource?.chainOfThought,
-            score: `Band ${v2Result?.criteria?.lexicalResource?.score}`,
-            feedback: v2Result?.criteria?.lexicalResource?.feedback,
-          },
-          {
-            criteria: "grammar-accuracy",
-            title: "Grammar Range & Accuracy",
-            chainOfThought: v2Result?.criteria?.grammarAccuracy?.chainOfThought,
-            score: `Band ${v2Result?.criteria?.grammarAccuracy?.score}`,
-            feedback: v2Result?.criteria?.grammarAccuracy?.feedback,
-          },
-        ],
-        processingTime: v2Result?.processingTime,
-        stats: v2Result?.overall?.stats,
-      };
-    }
+  // Pass raw API response to WritingResutl component
+  const prepareWritingResutlProps = (result: WritingGradeResult) => {
+    return {
+      // Raw API response
+      apiResponse: result,
+      // Additional UI data
+      title: "Task 2",
+      lessonName: "IELTS Writing",
+      testName: "Practice Test",
+      submittedPrompt: submittedPrompt,
+      submittedEssay: submittedEssay,
+    };
   };
 
   // Listen for back to form message
@@ -131,43 +51,30 @@ export default function Home() {
     return () => window.removeEventListener("message", handleMessage);
   }, []);
 
-  const handleFormSubmit = async (
-    values: {
-      prompt: string;
-      essay: string;
-      language: "Vietnamese" | "English";
-    },
-    version: "v1" | "v2"
-  ) => {
+  const handleShowDemo = () => {
+    setShowDemo(true);
+    setShowResult(false);
+  };
+
+  const handleFormSubmit = async (values: {
+    prompt: string;
+    essay: string;
+    language: "Vietnamese" | "English";
+  }) => {
     setIsLoading(true);
-    setApiVersion(version);
     try {
-      const result =
-        version === "v1"
-          ? await gradeWritingV1({
-              prompt: values.prompt,
-              essay: values.essay,
-              language: values.language,
-              includeSegmentAnalysis: true,
-              includeVocabularySuggestions: true,
-              includeDetailedLexicalAnalysis: false,
-              includeDetailedGrammarAnalysis: false,
-              includeDetailedTaskResponseAnalysis: false,
-              includeDetailedCoherenceAnalysis: false,
-              sentencesPerChunk: 5,
-            })
-          : await gradeWritingV2({
-              prompt: values.prompt,
-              essay: values.essay,
-              language: values.language,
-              includeSegmentAnalysis: true,
-              includeVocabularySuggestions: true,
-              includeDetailedLexicalAnalysis: false,
-              includeDetailedGrammarAnalysis: false,
-              includeDetailedTaskResponseAnalysis: false,
-              includeDetailedCoherenceAnalysis: false,
-              sentencesPerChunk: 5,
-            });
+      const result = await gradeWritingV2({
+        prompt: values.prompt,
+        essay: values.essay,
+        language: values.language,
+        includeSegmentAnalysis: true,
+        includeVocabularySuggestions: true,
+        includeDetailedLexicalAnalysis: true,
+        includeDetailedGrammarAnalysis: true,
+        includeDetailedTaskResponseAnalysis: true,
+        includeDetailedCoherenceAnalysis: true,
+        sentencesPerChunk: 5,
+      });
       setSubmittedPrompt(values.prompt);
       setSubmittedEssay(values.essay);
       setWritingResult(result);
@@ -197,15 +104,23 @@ export default function Home() {
           </h1>
           {showResult && (
             <div className="text-center mb-4">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
-                API Version: {apiVersion.toUpperCase()}
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                API Version: V2
               </span>
             </div>
           )}
 
-          {!showResult ? (
+          {!showResult && !showDemo ? (
             /* Writing Practice Form Component */
             <div className="mb-8">
+              <div className="flex gap-4 mb-6">
+                <Button
+                  onClick={handleShowDemo}
+                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                >
+                  Xem Demo Result
+                </Button>
+              </div>
               <WritingPracticeForm
                 defaultPrompt="Write an essay about the importance of education in modern society."
                 defaultEssay=""
@@ -214,19 +129,25 @@ export default function Home() {
                 isLoading={isLoading}
               />
             </div>
+          ) : showDemo ? (
+            /* Demo Result Component */
+            <WritingResutlDemo />
           ) : (
             /* Writing Result Component - Full Screen */
             <>
               {isLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="text-lg">Đang chấm điểm...</div>
+                <div className="flex flex-col items-center justify-center py-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
+                  <div className="text-lg font-medium text-gray-700">
+                    Đang chấm điểm...
+                  </div>
+                  <div className="text-sm text-gray-500 mt-2">
+                    Quá trình này có thể mất vài phút, vui lòng đợi
+                  </div>
                 </div>
               ) : writingResult ? (
                 <WritingResutl
-                  currentLayout={mapToWritingResutlProps(
-                    writingResult,
-                    apiVersion
-                  )}
+                  currentLayout={prepareWritingResutlProps(writingResult)}
                 />
               ) : (
                 <div className="text-center py-8 text-gray-500">

@@ -17,10 +17,7 @@ export type WritingPracticeFormProps = {
   defaultPrompt?: string;
   defaultEssay?: string;
   maxEssayChars?: number;
-  onSubmit?: (
-    values: WritingFormValues,
-    version: "v1" | "v2"
-  ) => void | Promise<void>;
+  onSubmit?: (values: WritingFormValues) => void | Promise<void>;
   isLoading?: boolean;
 };
 
@@ -47,25 +44,14 @@ export default function WritingPracticeForm({
 
   const essayValue = watch("essay", defaultEssay) ?? "";
 
-  async function submitV1(values: WritingFormValues) {
+  async function handleSubmitForm(values: WritingFormValues) {
     if (onSubmit) {
-      await onSubmit(values, "v1");
+      await onSubmit(values);
       return;
     }
     // Fallback: log to console in dev
     if (process.env.NODE_ENV !== "production") {
-      console.log("Writing submission V1", values);
-    }
-  }
-
-  async function submitV2(values: WritingFormValues) {
-    if (onSubmit) {
-      await onSubmit(values, "v2");
-      return;
-    }
-    // Fallback: log to console in dev
-    if (process.env.NODE_ENV !== "production") {
-      console.log("Writing submission V2", values);
+      console.log("Writing submission", values);
     }
   }
 
@@ -132,18 +118,17 @@ export default function WritingPracticeForm({
           <Button
             type="button"
             disabled={isSubmitting || isLoading}
-            onClick={handleSubmit(submitV1)}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            {isSubmitting || isLoading ? "Đang chấm..." : "Chấm điểm V1"}
-          </Button>
-          <Button
-            type="button"
-            disabled={isSubmitting || isLoading}
-            onClick={handleSubmit(submitV2)}
+            onClick={handleSubmit(handleSubmitForm)}
             className="bg-green-600 hover:bg-green-700"
           >
-            {isSubmitting || isLoading ? "Đang chấm..." : "Chấm điểm V2"}
+            {isSubmitting || isLoading ? (
+              <div className="flex items-center gap-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                <span>Đang chấm điểm...</span>
+              </div>
+            ) : (
+              "Chấm điểm"
+            )}
           </Button>
           <Button
             type="button"
