@@ -458,7 +458,7 @@ CRITICAL RULES:
         GeminiRequest request,
         CancellationToken cancellationToken)
     {
-        const int maxRetries = 3;
+        const int maxRetries = 1000;
         int attempt = 0;
         
         while (attempt < maxRetries)
