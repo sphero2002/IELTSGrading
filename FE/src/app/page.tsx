@@ -87,17 +87,8 @@ export default function Home() {
     }
   };
   return (
-    <div className="font-sans min-h-screen p-8 pb-20 gap-16 sm:p-20">
+    <div className="font-sans min-h-screen p-8 pb-20 gap-16 sm:px-4">
       <main className="flex flex-col gap-[32px] items-center">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-
         <div className="w-full max-w-4xl">
           <h1 className="text-2xl font-bold mb-6 text-center">
             Writing Practice
@@ -147,7 +138,11 @@ export default function Home() {
                 </div>
               ) : writingResult ? (
                 <WritingResutl
-                  currentLayout={prepareWritingResutlProps(writingResult)}
+                  apiResponse={writingResult}
+                  submittedEssay={submittedEssay}
+                  title="Task 2"
+                  lessonName="IELTS Writing"
+                  testName="Practice Test"
                 />
               ) : (
                 <div className="text-center py-8 text-gray-500">

@@ -1,68 +1,163 @@
 "use client";
 
-import * as React from "react";
-import Image from "next/image";
+import React from "react";
 
 type Suggestion = {
-  id: number | string;
-  type?: string;
+  id: string;
+  type: string;
   text: string;
-  content?: string;
-  time?: number;
+  content: string;
+  time: number;
 };
 
-export default function WritingResutl({
-  currentLayout,
-}: {
-  currentLayout?: {
-    apiResponse?: any;
-    title?: string;
-    lessonName?: string;
-    testName?: string;
-    submittedPrompt?: string;
-    submittedEssay?: string;
+type Issue = {
+  id: string;
+  type: string;
+  severity: string;
+  position: {
+    start: number;
+    end: number;
+    text: string;
   };
-}) {
+  correction: {
+    suggestedText: string;
+    alternatives?: string[];
+    explanation: string;
+    rule?: string;
+    examples?: string[];
+  };
+  metadata: {
+    canAutoFix: boolean;
+    highlightColor: string;
+    category: string;
+    originalSentence?: string;
+    correctedSentence?: string;
+    bandLevel?: string;
+  };
+};
+
+interface WritingResultProps {
+  apiResponse?: any;
+  submittedEssay?: string;
+  title?: string;
+  lessonName?: string;
+  testName?: string;
+}
+
+const WritingResutl: React.FC<WritingResultProps> = ({
+  apiResponse,
+  submittedEssay = "",
+  title = "Writing Result",
+  lessonName = "Lesson",
+  testName = "Test",
+}) => {
   const [listComment, setListComment] = React.useState<Suggestion[]>([]);
   const [currentAnswer, setCurrentAnswer] = React.useState<string>("");
   const [showPrompt, setShowPrompt] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState("overview");
-
-  // Extract data from API response
-  const apiResponse = currentLayout?.apiResponse;
-  const title = currentLayout?.title || "Task 2";
-  const lessonName = currentLayout?.lessonName || "IELTS Writing";
-  const testName = currentLayout?.testName || "Practice Test";
-  const submittedPrompt = currentLayout?.submittedPrompt || "";
-  const submittedEssay = currentLayout?.submittedEssay || "";
+  const [selectedIssueId, setSelectedIssueId] = React.useState<string | null>(
+    null
+  );
+  const [allIssues, setAllIssues] = React.useState<any[]>([]);
+  const [essayIssues, setEssayIssues] = React.useState<any[]>([]);
+  const [showAnalysis, setShowAnalysis] = React.useState(true);
+  const tabContentRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (apiResponse) {
       setCurrentAnswer(
         apiResponse?.essayStructure?.originalText || submittedEssay
       );
-      // Extract vocabulary suggestions from essayStructure issues
-      const vocabularySuggestions: Suggestion[] = [];
+
+      // Extract issues from essayStructure for highlighting
+      const essayIssues: any[] = [];
       if (apiResponse?.essayStructure?.paragraphs) {
-        apiResponse.essayStructure.paragraphs.forEach((paragraph, pIndex) => {
-          paragraph.sentences?.forEach((sentence, sIndex) => {
-            sentence.issues?.forEach((issue, iIndex) => {
-              if (issue.type === "vocabulary") {
-                vocabularySuggestions.push({
-                  id: `${pIndex}-${sIndex}-${iIndex}`,
-                  type: "vocabulary",
-                  text: issue.position.text || "",
-                  content: issue.correction.explanation || "",
-                  time: Date.now() - Math.random() * 10000, // Random time for sorting
+        apiResponse.essayStructure.paragraphs.forEach(
+          (paragraph: any, pIndex: number) => {
+            paragraph.sentences?.forEach((sentence: any, sIndex: number) => {
+              sentence.issues?.forEach((issue: any, iIndex: number) => {
+                essayIssues.push({
+                  ...issue,
+                  id: issue.id || `${pIndex}-${sIndex}-${iIndex}`,
+                  paragraphIndex: pIndex,
+                  sentenceIndex: sIndex,
+                  issueIndex: iIndex,
                 });
-              }
+              });
             });
-          });
+          }
+        );
+      }
+
+      // Extract issues from criteriaDetails for tab display
+      const criteriaIssues: any[] = [];
+      if (apiResponse?.criteriaDetails) {
+        Object.keys(apiResponse.criteriaDetails).forEach((criteria) => {
+          const criteriaData = apiResponse.criteriaDetails[criteria];
+          if (criteriaData?.issues) {
+            criteriaData.issues.forEach((issue: any, index: number) => {
+              criteriaIssues.push({
+                ...issue,
+                id: issue.id || `criteria-${criteria}-${index}`,
+                source: "criteriaDetails",
+                criteria: criteria,
+              });
+            });
+          }
         });
       }
+
+      // Combine both for allIssues (used in tabs)
+      setAllIssues([...essayIssues, ...criteriaIssues]);
+      setEssayIssues(essayIssues);
+
+      // Extract vocabulary suggestions from essayStructure issues only
+      const vocabularySuggestions: Suggestion[] = [];
+      essayIssues.forEach((issue) => {
+        if (issue.type === "vocabulary") {
+          vocabularySuggestions.push({
+            id: issue.id,
+            type: "vocabulary",
+            text: issue.position.text || "",
+            content: issue.correction.explanation || "",
+            time: Date.now() - Math.random() * 10000, // Random time for sorting
+          });
+        }
+      });
       setListComment(vocabularySuggestions);
     }
   }, [apiResponse, submittedEssay]);
+
+  // Scroll to selected issue when selectedIssueId changes
+  React.useEffect(() => {
+    if (selectedIssueId && tabContentRef.current) {
+      console.log("Scrolling to issue:", selectedIssueId);
+      // Wait for tab content to render
+      setTimeout(() => {
+        const selectedElement = tabContentRef.current?.querySelector(
+          `[data-issue-id="${selectedIssueId}"]`
+        );
+        console.log("Found element:", selectedElement);
+        if (selectedElement) {
+          selectedElement.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+          // Also add a visual highlight
+          selectedElement.classList.add("ring-2", "ring-blue-400");
+          setTimeout(() => {
+            selectedElement.classList.remove("ring-2", "ring-blue-400");
+          }, 2000);
+        } else {
+          console.log("Element not found, trying alternative selector");
+          // Try to find by issue ID in a different way
+          const allElements =
+            tabContentRef.current?.querySelectorAll("[data-issue-id]");
+          console.log("All elements with data-issue-id:", allElements);
+        }
+      }, 200);
+    }
+  }, [selectedIssueId, activeTab]);
 
   const overallScore = React.useMemo(() => {
     return apiResponse?.overall?.scores?.overall || 6.0;
@@ -89,236 +184,952 @@ export default function WritingResutl({
 
   const donutPct = Math.max(0, Math.min(100, (overallScore / 9) * 100));
 
+  const renderTextComparison = (
+    originalText: string,
+    suggestedText: string
+  ) => {
+    // Simple word-by-word comparison
+    const originalWords = originalText.split(/\s+/);
+    const suggestedWords = suggestedText.split(/\s+/);
+
+    const result: (string | React.ReactElement)[] = [];
+    let originalIndex = 0;
+    let suggestedIndex = 0;
+
+    while (
+      originalIndex < originalWords.length ||
+      suggestedIndex < suggestedWords.length
+    ) {
+      const originalWord = originalWords[originalIndex];
+      const suggestedWord = suggestedWords[suggestedIndex];
+
+      if (originalWord === suggestedWord) {
+        // Same word - display normally
+        result.push(originalWord + " ");
+        originalIndex++;
+        suggestedIndex++;
+      } else if (originalWord && !suggestedWords.includes(originalWord)) {
+        // Word only in original - strikethrough
+        result.push(
+          <span
+            key={`removed-${originalIndex}`}
+            className="text-yellow-600 line-through bg-yellow-100"
+          >
+            {originalWord}{" "}
+          </span>
+        );
+        originalIndex++;
+      } else if (suggestedWord && !originalWords.includes(suggestedWord)) {
+        // Word only in suggested - underline
+        result.push(
+          <span
+            key={`added-${suggestedIndex}`}
+            className="text-green-600 underline font-medium bg-green-100"
+          >
+            {suggestedWord}{" "}
+          </span>
+        );
+        suggestedIndex++;
+      } else {
+        // Different words - show both
+        if (originalWord) {
+          result.push(
+            <span
+              key={`removed-${originalIndex}`}
+              className="text-yellow-600 line-through bg-yellow-100"
+            >
+              {originalWord}{" "}
+            </span>
+          );
+          originalIndex++;
+        }
+        if (suggestedWord) {
+          result.push(
+            <span
+              key={`added-${suggestedIndex}`}
+              className="text-green-600 underline font-medium bg-green-100"
+            >
+              {suggestedWord}{" "}
+            </span>
+          );
+          suggestedIndex++;
+        }
+      }
+    }
+
+    return result;
+  };
+
+  const highlightTextWithIssues = (text: string, issues: any[]) => {
+    if (!issues || issues.length === 0) return text;
+
+    const sortedIssues = [...issues].sort(
+      (a, b) => a.position.start - b.position.start
+    );
+
+    const result: (string | React.ReactElement)[] = [];
+    let lastIndex = 0;
+
+    sortedIssues.forEach((issue, index) => {
+      const { start, end, text: issueText } = issue.position;
+
+      if (start > lastIndex) {
+        result.push(text.slice(lastIndex, start));
+      }
+
+      const severityColor =
+        issue.severity === "high"
+          ? "bg-red-200 border-red-400"
+          : issue.severity === "medium"
+          ? "bg-yellow-200 border-yellow-400 line-through"
+          : "bg-blue-200 border-blue-400 line-through";
+
+      const isSelected = selectedIssueId === issue.id;
+
+      result.push(
+        <span
+          key={`issue-${index}`}
+          className={`${severityColor} px-1 rounded cursor-pointer border-b-2 ${
+            isSelected ? "ring-2 ring-gray-400" : ""
+          }`}
+          title={`${issue.metadata?.category || issue.type}: ${
+            issue.correction.explanation
+          }`}
+          onClick={() => {
+            console.log("Clicked issue:", issue.id, issue.type);
+            setSelectedIssueId(issue.id);
+
+            // Auto switch to appropriate tab based on issue type
+            const issueType = issue.type;
+            if (issueType === "vocabulary") {
+              setActiveTab("lexical");
+            } else if (issueType === "grammar") {
+              setActiveTab("grammar");
+            } else if (issueType === "task-response") {
+              setActiveTab("task");
+            } else if (issueType === "coherence-cohesion") {
+              setActiveTab("coherence");
+            }
+          }}
+        >
+          {issueText}
+        </span>
+      );
+
+      lastIndex = end;
+    });
+
+    if (lastIndex < text.length) {
+      result.push(text.slice(lastIndex));
+    }
+
+    return result;
+  };
+
   const renderTabContent = () => {
     switch (activeTab) {
       case "overview":
         return (
-          <div className="feedback-section">
-            <h3>Overall Feedback</h3>
-            <div className="feedback-text bg-gray-50 p-4 rounded-lg">
-              {apiResponse?.overall?.overallFeedback ||
-                "No overall feedback available"}
+          <div className="space-y-4">
+            {/* Overall Feedback */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                Overall Feedback
+              </h3>
+              <div className="text-gray-700 leading-relaxed">
+                {apiResponse?.overall?.overallFeedback ||
+                  "No overall feedback available"}
+              </div>
+            </div>
+
+            {/* Issues Summary */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                Issues Summary
+              </h3>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-red-600">
+                    {
+                      allIssues.filter((issue) => issue.severity === "high")
+                        .length
+                    }
+                  </div>
+                  <div className="text-sm text-gray-600">High Priority</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-yellow-600">
+                    {
+                      allIssues.filter((issue) => issue.severity === "medium")
+                        .length
+                    }
+                  </div>
+                  <div className="text-sm text-gray-600">Medium Priority</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-600">
+                    {
+                      allIssues.filter((issue) => issue.severity === "low")
+                        .length
+                    }
+                  </div>
+                  <div className="text-sm text-gray-600">Low Priority</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Issue Categories */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                Issue Categories
+              </h3>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="text-center">
+                  <div className="text-xl font-bold text-purple-600">
+                    {
+                      allIssues.filter((issue) =>
+                        issue.type.includes("grammar")
+                      ).length
+                    }
+                  </div>
+                  <div className="text-sm text-gray-600">Grammar</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-green-600">
+                    {
+                      allIssues.filter((issue) =>
+                        issue.type.includes("vocabulary")
+                      ).length
+                    }
+                  </div>
+                  <div className="text-sm text-gray-600">Vocabulary</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-orange-600">
+                    {
+                      allIssues.filter((issue) =>
+                        issue.type.includes("paraphrase")
+                      ).length
+                    }
+                  </div>
+                  <div className="text-sm text-gray-600">Paraphrase</div>
+                </div>
+              </div>
             </div>
           </div>
         );
 
       case "task":
-        const taskFeedback = apiResponse?.overall?.feedbacks?.find(
-          (f) => f.criteria === "task-response"
-        );
+        const taskData = apiResponse?.criteriaDetails?.taskResponse;
         return (
-          <div>
-            <div className="feedback-section">
+          <div className="space-y-4">
+            {/* Band Score & Overall Feedback */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
               <div className="flex justify-between items-center mb-3">
-                <h3>Task Response</h3>
+                <h3 className="text-lg font-semibold text-gray-800">
+                  Task Response
+                </h3>
                 <span className="bg-blue-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  {taskFeedback?.score || "Band 6.5"}
+                  Band {taskData?.bandScore?.toFixed(1) || "6.5"}
                 </span>
               </div>
-              <div className="feedback-text bg-gray-50 p-4 rounded-lg">
-                {taskFeedback?.feedback || "No feedback available"}
+              <div className="text-gray-700 leading-relaxed">
+                {taskData?.overallFeedback ||
+                  "No task response feedback available."}
               </div>
             </div>
-            <div className="issues-list mt-4">
-              <h4 className="font-semibold mb-3">Issues</h4>
-              <div className="space-y-2">
-                {apiResponse?.criteriaDetails?.taskResponse?.issues?.map(
-                  (issue: any, index: number) => (
+
+            {/* Strengths */}
+            {taskData?.strengths && taskData.strengths.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-green-700">
+                  ✅ Strengths
+                </h4>
+                <ul className="space-y-2">
+                  {taskData.strengths.map((strength: string, index: number) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span className="text-gray-700">{strength}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Weaknesses */}
+            {taskData?.weaknesses && taskData.weaknesses.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-red-700">
+                  ❌ Weaknesses
+                </h4>
+                <ul className="space-y-2">
+                  {taskData.weaknesses.map(
+                    (weakness: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-red-500 mt-1">•</span>
+                        <span className="text-gray-700">{weakness}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Issues */}
+            {taskData?.issues && taskData.issues.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                  🔍 Specific Issues
+                </h4>
+                <div className="space-y-4">
+                  {taskData.issues.map((issue: any, index: number) => (
                     <div
                       key={index}
-                      className="bg-red-50 border-l-4 border-red-500 p-3 rounded"
+                      data-issue-id={issue.id}
+                      className={`bg-blue-50 border-l-4 border-blue-500 p-4 rounded cursor-pointer transition-colors ${
+                        selectedIssueId === issue.id
+                          ? "bg-blue-100 ring-2 ring-blue-300"
+                          : "hover:bg-blue-100"
+                      }`}
+                      onClick={() => setSelectedIssueId(issue.id)}
                     >
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="bg-red-500 text-white px-2 py-1 rounded text-xs font-bold">
-                          {issue.type}
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="bg-blue-500 text-white px-3 py-1 rounded text-sm font-bold">
+                          {issue.metadata?.category || issue.type}
                         </span>
-                        <span className="bg-yellow-200 text-yellow-800 px-2 py-1 rounded text-xs font-bold">
+                        <span
+                          className={`px-3 py-1 rounded text-sm font-bold ${
+                            issue.severity === "high"
+                              ? "bg-red-200 text-red-800"
+                              : issue.severity === "medium"
+                              ? "bg-yellow-200 text-yellow-800"
+                              : "bg-green-200 text-green-800"
+                          }`}
+                        >
                           {issue.severity}
                         </span>
                       </div>
-                      <div className="font-bold text-gray-800 mb-1">
-                        &ldquo;{issue.position.text}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-2">
+                          Text Comparison:
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded border">
+                          <div className="text-gray-800 leading-relaxed">
+                            {renderTextComparison(
+                              issue.position.text,
+                              issue.correction.suggestedText
+                            )}
+                          </div>
+                        </div>
+                        <div className="mt-2 text-xs text-gray-500">
+                          <span className="text-yellow-600 line-through bg-yellow-100">
+                            Strikethrough
+                          </span>{" "}
+                          = Original text •
+                          <span className="text-green-600 underline bg-green-100">
+                            Underline
+                          </span>{" "}
+                          = Suggested improvement
+                        </div>
                       </div>
-                      <div className="text-green-600 italic">
-                        → &ldquo;{issue.correction.suggestedText}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                          Explanation:
+                        </div>
+                        <div className="text-gray-700 leading-relaxed">
+                          {issue.correction.explanation}
+                        </div>
                       </div>
-                      <div className="text-sm text-gray-600 mt-1">
-                        {issue.correction.explanation}
-                      </div>
+
+                      {issue.correction.examples &&
+                        issue.correction.examples.length > 0 && (
+                          <div>
+                            <div className="text-sm font-semibold text-gray-600 mb-2">
+                              Examples:
+                            </div>
+                            <ul className="space-y-1">
+                              {issue.correction.examples.map(
+                                (example: string, exIndex: number) => (
+                                  <li
+                                    key={exIndex}
+                                    className="flex items-start gap-2 text-sm text-gray-600"
+                                  >
+                                    <span className="text-blue-500 mt-1">
+                                      •
+                                    </span>
+                                    <span>{example}</span>
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        )}
                     </div>
-                  )
-                ) || (
-                  <div className="text-center text-gray-500 py-4">
-                    No issues found for this criteria
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         );
 
       case "coherence":
-        const coherenceFeedback = apiResponse?.overall?.feedbacks?.find(
-          (f) => f.criteria === "coherence-cohesion"
-        );
+        const coherenceData = apiResponse?.criteriaDetails?.coherenceCohesion;
         return (
-          <div>
-            <div className="feedback-section">
+          <div className="space-y-4">
+            {/* Band Score & Overall Feedback */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
               <div className="flex justify-between items-center mb-3">
-                <h3>Coherence & Cohesion</h3>
+                <h3 className="text-lg font-semibold text-gray-800">
+                  Coherence & Cohesion
+                </h3>
                 <span className="bg-green-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  {coherenceFeedback?.score || "Band 7.5"}
+                  Band {coherenceData?.bandScore?.toFixed(1) || "7.5"}
                 </span>
               </div>
-              <div className="feedback-text bg-gray-50 p-4 rounded-lg">
-                {coherenceFeedback?.feedback || "No feedback available"}
+              <div className="text-gray-700 leading-relaxed">
+                {coherenceData?.overallFeedback ||
+                  "No coherence feedback available."}
               </div>
             </div>
-            <div className="issues-list mt-4">
-              <h4 className="font-semibold mb-3">Issues</h4>
-              <div className="space-y-2">
-                {apiResponse?.criteriaDetails?.coherenceCohesion?.issues?.map(
-                  (issue: any, index: number) => (
+
+            {/* Strengths */}
+            {coherenceData?.strengths && coherenceData.strengths.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-green-700">
+                  ✅ Strengths
+                </h4>
+                <ul className="space-y-2">
+                  {coherenceData.strengths.map(
+                    (strength: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-green-500 mt-1">•</span>
+                        <span className="text-gray-700">{strength}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Weaknesses */}
+            {coherenceData?.weaknesses &&
+              coherenceData.weaknesses.length > 0 && (
+                <div className="bg-white rounded-lg p-4 border border-gray-200">
+                  <h4 className="text-lg font-semibold mb-3 text-red-700">
+                    ❌ Weaknesses
+                  </h4>
+                  <ul className="space-y-2">
+                    {coherenceData.weaknesses.map(
+                      (weakness: string, index: number) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <span className="text-red-500 mt-1">•</span>
+                          <span className="text-gray-700">{weakness}</span>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+
+            {/* Issues */}
+            {coherenceData?.issues && coherenceData.issues.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                  🔍 Specific Issues
+                </h4>
+                <div className="space-y-4">
+                  {coherenceData.issues.map((issue: any, index: number) => (
                     <div
                       key={index}
-                      className="bg-green-50 border-l-4 border-green-500 p-3 rounded"
+                      data-issue-id={issue.id}
+                      className={`bg-green-50 border-l-4 border-green-500 p-4 rounded cursor-pointer transition-colors ${
+                        selectedIssueId === issue.id
+                          ? "bg-green-100 ring-2 ring-green-300"
+                          : "hover:bg-green-100"
+                      }`}
+                      onClick={() => setSelectedIssueId(issue.id)}
                     >
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="bg-green-500 text-white px-2 py-1 rounded text-xs font-bold">
-                          {issue.type}
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="bg-green-500 text-white px-3 py-1 rounded text-sm font-bold">
+                          {issue.metadata?.category || issue.type}
                         </span>
-                        <span className="bg-yellow-200 text-yellow-800 px-2 py-1 rounded text-xs font-bold">
+                        <span
+                          className={`px-3 py-1 rounded text-sm font-bold ${
+                            issue.severity === "high"
+                              ? "bg-red-200 text-red-800"
+                              : issue.severity === "medium"
+                              ? "bg-yellow-200 text-yellow-800"
+                              : "bg-green-200 text-green-800"
+                          }`}
+                        >
                           {issue.severity}
                         </span>
                       </div>
-                      <div className="font-bold text-gray-800 mb-1">
-                        &ldquo;{issue.position.text}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-2">
+                          Text Comparison:
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded border">
+                          <div className="text-gray-800 leading-relaxed">
+                            {renderTextComparison(
+                              issue.position.text,
+                              issue.correction.suggestedText
+                            )}
+                          </div>
+                        </div>
+                        <div className="mt-2 text-xs text-gray-500">
+                          <span className="text-yellow-600 line-through bg-yellow-100">
+                            Strikethrough
+                          </span>{" "}
+                          = Original text •
+                          <span className="text-green-600 underline bg-green-100">
+                            Underline
+                          </span>{" "}
+                          = Suggested improvement
+                        </div>
                       </div>
-                      <div className="text-green-600 italic">
-                        → &ldquo;{issue.correction.suggestedText}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                          Explanation:
+                        </div>
+                        <div className="text-gray-700 leading-relaxed">
+                          {issue.correction.explanation}
+                        </div>
                       </div>
-                      <div className="text-sm text-gray-600 mt-1">
-                        {issue.correction.explanation}
-                      </div>
+
+                      {issue.correction.examples &&
+                        issue.correction.examples.length > 0 && (
+                          <div>
+                            <div className="text-sm font-semibold text-gray-600 mb-2">
+                              Examples:
+                            </div>
+                            <ul className="space-y-1">
+                              {issue.correction.examples.map(
+                                (example: string, exIndex: number) => (
+                                  <li
+                                    key={exIndex}
+                                    className="flex items-start gap-2 text-sm text-gray-600"
+                                  >
+                                    <span className="text-green-500 mt-1">
+                                      •
+                                    </span>
+                                    <span>{example}</span>
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        )}
                     </div>
-                  )
-                ) || (
-                  <div className="text-center text-gray-500 py-4">
-                    No issues found for this criteria
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         );
 
       case "lexical":
-        const lexicalFeedback = apiResponse?.overall?.feedbacks?.find(
-          (f) => f.criteria === "lexical-resource"
-        );
+        const lexicalData = apiResponse?.criteriaDetails?.lexicalResource;
         return (
-          <div>
-            <div className="feedback-section">
+          <div className="space-y-4">
+            {/* Band Score & Overall Feedback */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
               <div className="flex justify-between items-center mb-3">
-                <h3>Lexical Resource</h3>
+                <h3 className="text-lg font-semibold text-gray-800">
+                  Lexical Resource
+                </h3>
                 <span className="bg-orange-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  {lexicalFeedback?.score || "Band 6.5"}
+                  Band {lexicalData?.bandScore?.toFixed(1) || "6.5"}
                 </span>
               </div>
-              <div className="feedback-text bg-gray-50 p-4 rounded-lg">
-                {lexicalFeedback?.feedback || "No feedback available"}
+              <div className="text-gray-700 leading-relaxed">
+                {lexicalData?.overallFeedback ||
+                  "No lexical resource feedback available."}
               </div>
             </div>
-            <div className="issues-list mt-4">
-              <h4 className="font-semibold mb-3">Issues</h4>
-              <div className="space-y-2">
-                {apiResponse?.criteriaDetails?.lexicalResource?.issues?.map(
-                  (issue: any, index: number) => (
+
+            {/* Strengths */}
+            {lexicalData?.strengths && lexicalData.strengths.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-green-700">
+                  ✅ Strengths
+                </h4>
+                <ul className="space-y-2">
+                  {lexicalData.strengths.map(
+                    (strength: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-green-500 mt-1">•</span>
+                        <span className="text-gray-700">{strength}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Weaknesses */}
+            {lexicalData?.weaknesses && lexicalData.weaknesses.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-red-700">
+                  ❌ Weaknesses
+                </h4>
+                <ul className="space-y-2">
+                  {lexicalData.weaknesses.map(
+                    (weakness: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-red-500 mt-1">•</span>
+                        <span className="text-gray-700">{weakness}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Issues */}
+            {lexicalData?.issues && lexicalData.issues.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                  🔍 Specific Issues
+                </h4>
+                <div className="space-y-4">
+                  {lexicalData.issues.map((issue: any, index: number) => (
                     <div
                       key={index}
-                      className="bg-orange-50 border-l-4 border-orange-500 p-3 rounded"
+                      data-issue-id={issue.id}
+                      className={`bg-orange-50 border-l-4 border-orange-500 p-4 rounded cursor-pointer transition-colors ${
+                        selectedIssueId === issue.id
+                          ? "bg-orange-100 ring-2 ring-orange-300"
+                          : "hover:bg-orange-100"
+                      }`}
+                      onClick={() => setSelectedIssueId(issue.id)}
                     >
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="bg-orange-500 text-white px-2 py-1 rounded text-xs font-bold">
-                          {issue.type}
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="bg-orange-500 text-white px-3 py-1 rounded text-sm font-bold">
+                          {issue.metadata?.category || issue.type}
                         </span>
-                        <span className="bg-yellow-200 text-yellow-800 px-2 py-1 rounded text-xs font-bold">
+                        <span
+                          className={`px-3 py-1 rounded text-sm font-bold ${
+                            issue.severity === "high"
+                              ? "bg-red-200 text-red-800"
+                              : issue.severity === "medium"
+                              ? "bg-yellow-200 text-yellow-800"
+                              : "bg-green-200 text-green-800"
+                          }`}
+                        >
                           {issue.severity}
                         </span>
                       </div>
-                      <div className="font-bold text-gray-800 mb-1">
-                        &ldquo;{issue.position.text}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-2">
+                          Text Comparison:
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded border">
+                          <div className="text-gray-800 leading-relaxed">
+                            {renderTextComparison(
+                              issue.position.text,
+                              issue.correction.suggestedText
+                            )}
+                          </div>
+                        </div>
+                        <div className="mt-2 text-xs text-gray-500">
+                          <span className="text-yellow-600 line-through bg-yellow-100">
+                            Strikethrough
+                          </span>{" "}
+                          = Original text •
+                          <span className="text-green-600 underline bg-green-100">
+                            Underline
+                          </span>{" "}
+                          = Suggested improvement
+                        </div>
                       </div>
-                      <div className="text-green-600 italic">
-                        → &ldquo;{issue.correction.suggestedText}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                          Explanation:
+                        </div>
+                        <div className="text-gray-700 leading-relaxed">
+                          {issue.correction.explanation}
+                        </div>
                       </div>
-                      <div className="text-sm text-gray-600 mt-1">
-                        {issue.correction.explanation}
-                      </div>
+
+                      {issue.correction.examples &&
+                        issue.correction.examples.length > 0 && (
+                          <div>
+                            <div className="text-sm font-semibold text-gray-600 mb-2">
+                              Examples:
+                            </div>
+                            <ul className="space-y-1">
+                              {issue.correction.examples.map(
+                                (example: string, exIndex: number) => (
+                                  <li
+                                    key={exIndex}
+                                    className="flex items-start gap-2 text-sm text-gray-600"
+                                  >
+                                    <span className="text-orange-500 mt-1">
+                                      •
+                                    </span>
+                                    <span>{example}</span>
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        )}
                     </div>
-                  )
-                ) || (
-                  <div className="text-center text-gray-500 py-4">
-                    No issues found for this criteria
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         );
 
       case "grammar":
-        const grammarFeedback = apiResponse?.overall?.feedbacks?.find(
-          (f) => f.criteria === "grammar-accuracy"
-        );
+        const grammarData = apiResponse?.criteriaDetails?.grammarAccuracy;
         return (
-          <div>
-            <div className="feedback-section">
+          <div className="space-y-4">
+            {/* Band Score & Overall Feedback */}
+            <div className="bg-white rounded-lg p-4 border border-gray-200">
               <div className="flex justify-between items-center mb-3">
-                <h3>Grammatical Range & Accuracy</h3>
+                <h3 className="text-lg font-semibold text-gray-800">
+                  Grammatical Range & Accuracy
+                </h3>
                 <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  {grammarFeedback?.score || "Band 8.0"}
+                  Band {grammarData?.bandScore?.toFixed(1) || "8.0"}
                 </span>
               </div>
-              <div className="feedback-text bg-gray-50 p-4 rounded-lg">
-                {grammarFeedback?.feedback || "No feedback available"}
+              <div className="text-gray-700 leading-relaxed">
+                {grammarData?.overallFeedback ||
+                  "No grammar feedback available."}
               </div>
             </div>
-            <div className="issues-list mt-4">
-              <h4 className="font-semibold mb-3">Issues</h4>
-              <div className="space-y-2">
-                {apiResponse?.criteriaDetails?.grammarAccuracy?.issues?.map(
-                  (issue: any, index: number) => (
+
+            {/* Strengths */}
+            {grammarData?.strengths && grammarData.strengths.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-green-700">
+                  ✅ Strengths
+                </h4>
+                <ul className="space-y-2">
+                  {grammarData.strengths.map(
+                    (strength: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-green-500 mt-1">•</span>
+                        <span className="text-gray-700">{strength}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Weaknesses */}
+            {grammarData?.weaknesses && grammarData.weaknesses.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-red-700">
+                  ❌ Weaknesses
+                </h4>
+                <ul className="space-y-2">
+                  {grammarData.weaknesses.map(
+                    (weakness: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-red-500 mt-1">•</span>
+                        <span className="text-gray-700">{weakness}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Grammar Stats */}
+            {grammarData?.stats && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                  📊 Grammar Statistics
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Sentences:</span>
+                      <span className="font-semibold">
+                        {grammarData.stats.totalSentences}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Complex Sentences:</span>
+                      <span className="font-semibold">
+                        {grammarData.stats.complexSentences}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Error Rate:</span>
+                      <span className="font-semibold">
+                        {grammarData.stats.errorRate}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">
+                        Avg Sentence Length:
+                      </span>
+                      <span className="font-semibold">
+                        {grammarData.stats.averageSentenceLength}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Errors:</span>
+                      <span className="font-semibold">
+                        {grammarData.stats.totalErrors}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {grammarData.stats.structureTypes &&
+                  grammarData.stats.structureTypes.length > 0 && (
+                    <div className="mt-4">
+                      <div className="text-sm font-semibold text-gray-600 mb-2">
+                        Structure Types Used:
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {grammarData.stats.structureTypes.map(
+                          (type: string, index: number) => (
+                            <span
+                              key={index}
+                              className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs"
+                            >
+                              {type}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                {grammarData.stats.tenseVariety &&
+                  grammarData.stats.tenseVariety.length > 0 && (
+                    <div className="mt-4">
+                      <div className="text-sm font-semibold text-gray-600 mb-2">
+                        Tense Variety:
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {grammarData.stats.tenseVariety.map(
+                          (tense: string, index: number) => (
+                            <span
+                              key={index}
+                              className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs"
+                            >
+                              {tense}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            {/* Issues */}
+            {grammarData?.issues && grammarData.issues.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                  🔍 Specific Issues
+                </h4>
+                <div className="space-y-4">
+                  {grammarData.issues.map((issue: any, index: number) => (
                     <div
                       key={index}
-                      className="bg-red-50 border-l-4 border-red-500 p-3 rounded"
+                      data-issue-id={issue.id}
+                      className={`bg-red-50 border-l-4 border-red-500 p-4 rounded cursor-pointer transition-colors ${
+                        selectedIssueId === issue.id
+                          ? "bg-red-100 ring-2 ring-red-300"
+                          : "hover:bg-red-100"
+                      }`}
+                      onClick={() => setSelectedIssueId(issue.id)}
                     >
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="bg-red-500 text-white px-2 py-1 rounded text-xs font-bold">
-                          {issue.type}
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold">
+                          {issue.metadata?.category || issue.type}
                         </span>
-                        <span className="bg-yellow-200 text-yellow-800 px-2 py-1 rounded text-xs font-bold">
+                        <span
+                          className={`px-3 py-1 rounded text-sm font-bold ${
+                            issue.severity === "high"
+                              ? "bg-red-200 text-red-800"
+                              : issue.severity === "medium"
+                              ? "bg-yellow-200 text-yellow-800"
+                              : "bg-green-200 text-green-800"
+                          }`}
+                        >
                           {issue.severity}
                         </span>
                       </div>
-                      <div className="font-bold text-gray-800 mb-1">
-                        &ldquo;{issue.position.text}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-2">
+                          Text Comparison:
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded border">
+                          <div className="text-gray-800 leading-relaxed">
+                            {renderTextComparison(
+                              issue.position.text,
+                              issue.correction.suggestedText
+                            )}
+                          </div>
+                        </div>
+                        <div className="mt-2 text-xs text-gray-500">
+                          <span className="text-yellow-600 line-through bg-yellow-100">
+                            Strikethrough
+                          </span>{" "}
+                          = Original text •
+                          <span className="text-green-600 underline bg-green-100">
+                            Underline
+                          </span>{" "}
+                          = Suggested improvement
+                        </div>
                       </div>
-                      <div className="text-green-600 italic">
-                        → &ldquo;{issue.correction.suggestedText}&rdquo;
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                          Explanation:
+                        </div>
+                        <div className="text-gray-700 leading-relaxed">
+                          {issue.correction.explanation}
+                        </div>
                       </div>
-                      <div className="text-sm text-gray-600 mt-1">
-                        {issue.correction.explanation}
-                      </div>
+
+                      {issue.correction.examples &&
+                        issue.correction.examples.length > 0 && (
+                          <div>
+                            <div className="text-sm font-semibold text-gray-600 mb-2">
+                              Examples:
+                            </div>
+                            <ul className="space-y-1">
+                              {issue.correction.examples.map(
+                                (example: string, exIndex: number) => (
+                                  <li
+                                    key={exIndex}
+                                    className="flex items-start gap-2 text-sm text-gray-600"
+                                  >
+                                    <span className="text-red-500 mt-1">•</span>
+                                    <span>{example}</span>
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        )}
                     </div>
-                  )
-                ) || (
-                  <div className="text-center text-gray-500 py-4">
-                    No issues found for this criteria
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         );
 
@@ -328,250 +1139,303 @@ export default function WritingResutl({
   };
 
   return (
-    <div className="fixed inset-0 bg-white overflow-auto">
-      <div className="p-4 md:p-6">
-        <div className="flex items-center gap-2 text-[22px] font-semibold mb-3">
-          <span>Writing</span>
-          <span>/</span>
-          <span>{title}</span>
-        </div>
+    <div className="fixed inset-0 bg-gray-100 flex flex-col">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-xl font-bold text-gray-800">
+              <span className="text-blue-600">Writing</span>
+              <span className="text-gray-400">/</span>
+              <span>{title}</span>
+            </div>
+            <div className="text-sm text-gray-600">
+              {lessonName} - {testName}
+            </div>
+          </div>
 
-        <form
-          onSubmit={handleUpdate}
-          className="rounded-xl border border-black/10 bg-white p-4 md:p-6 min-h-[calc(100vh-120px)]"
-        >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {/* Overall Score Display */}
+            <div className="flex items-center gap-3 bg-gray-50 px-4 py-2 rounded-lg">
+              <div
+                className="relative w-12 h-12 rounded-full flex items-center justify-center"
+                style={{
+                  background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${
+                    (overallScore / 9) * 360
+                  }deg, #E5E7EB ${
+                    (overallScore / 9) * 360
+                  }deg, #E5E7EB 360deg)`,
+                }}
+              >
+                <div className="absolute w-8 h-8 bg-white rounded-full flex items-center justify-center">
+                  <span className="text-sm font-bold text-gray-800">
+                    {overallScore.toFixed(1)}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-gray-800">
+                  Overall
+                </div>
+                <div className="text-xs text-gray-500">Band Score</div>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => {
-                // Trigger back to form by calling parent's back function
                 if (typeof window !== "undefined" && window.parent) {
                   window.parent.postMessage({ type: "BACK_TO_FORM" }, "*");
                 } else {
                   window.history.back();
                 }
               }}
-              className="h-[35px] w-[153px] rounded-md bg-[#F3F5F2] text-sm hover:bg-[#E5E7EB] transition-colors"
+              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2"
             >
-              ← Quay lại Form
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+              Quay lại
             </button>
 
-            <div className="flex flex-1 justify-center">
-              <div className="flex items-center gap-3 rounded-xl bg-[#F3F5F2] px-3 py-2">
-                <div
-                  className="relative inline-flex h-[42px] w-[42px] items-center justify-center rounded-full"
-                  style={{
-                    background: `conic-gradient(#158E4B ${donutPct}%, #e5e7eb 0)`,
-                  }}
-                >
-                  <div className="absolute h-[30px] w-[30px] rounded-full bg-white" />
-                  <span className="relative text-[12px] font-bold">
-                    {overallScore.toFixed(1)}
-                  </span>
+            <button
+              type="button"
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+              Export
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content - Two Column Layout */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left Column - Essay Content */}
+        <div className="w-1/2 bg-white border-r border-gray-200 flex flex-col">
+          {/* Essay Header */}
+          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Bài làm của bạn
+            </h2>
+            <div className="text-sm text-gray-600 mt-1">
+              {apiResponse?.essayStructure?.wordCount || 0} từ •{" "}
+              {apiResponse?.essayStructure?.sentenceCount || 0} câu •{" "}
+              {apiResponse?.essayStructure?.paragraphCount || 0} đoạn
+            </div>
+          </div>
+
+          {/* Essay Content */}
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="prose max-w-none">
+              {currentAnswer ? (
+                <div className="text-gray-800 leading-relaxed text-base">
+                  {highlightTextWithIssues(currentAnswer, essayIssues)}
                 </div>
-                <div>
-                  <div className="text-[12px] font-bold leading-none">
-                    Band Score
-                  </div>
-                  <div className="text-[12px] text-gray-500">Tổng điểm</div>
+              ) : (
+                <div className="text-gray-500">Chưa có bài làm</div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column - Analysis & Feedback */}
+        <div className="w-1/2 bg-gray-50 flex flex-col">
+          {/* Analysis Header */}
+          <div className="px-6 py-4 border-b border-gray-200 bg-white">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-800">
+                  Phân tích chi tiết
+                </h2>
+                <div className="text-sm text-gray-600 mt-1">
+                  {apiResponse?.overall?.stats?.totalIssues || 0} lỗi được phát
+                  hiện
                 </div>
               </div>
-            </div>
-
-            <div>
               <button
-                type="submit"
-                className="h-9 rounded-md bg-[#158E4B] px-4 text-white text-sm"
+                onClick={() => setShowAnalysis(!showAnalysis)}
+                className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2 text-sm"
               >
-                Update
+                <svg
+                  className={`w-4 h-4 transition-transform ${
+                    showAnalysis ? "rotate-180" : ""
+                  }`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+                {showAnalysis ? "Ẩn" : "Hiện"}
               </button>
             </div>
           </div>
 
-          <div className="mt-3 flex items-center gap-3 border-l-4 border-[#158E4B] pl-3 h-[31px]">
-            <div className="text-[16px] font-medium">
-              {lessonName} - {testName}
-            </div>
-            {apiResponse?.overall?.stats && (
-              <div className="flex items-center gap-4 text-sm text-gray-600">
-                <span>Issues: {apiResponse.overall.stats.totalIssues}</span>
-                <span>
-                  Critical: {apiResponse.overall.stats.highSeverityIssues}
-                </span>
-                <span>
-                  Medium: {apiResponse.overall.stats.mediumSeverityIssues}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-3 flex items-center gap-2">
-            <div className="text-[16px] font-medium">Đề bài</div>
-            <button
-              type="button"
-              className="h-7 rounded-md bg-[#F3F5F2] px-2 text-sm"
-              onClick={() => setShowPrompt((v) => !v)}
-            >
-              {showPrompt ? "Thu gọn" : "Xem đầy đủ"}
-            </button>
-          </div>
-          {showPrompt && (
+          {showAnalysis && (
             <>
-              <div className="mt-2 max-h-[320px] overflow-auto pr-2 text-[16px] font-medium">
-                {submittedPrompt ? (
-                  <div>{submittedPrompt}</div>
-                ) : (
-                  <div className="text-gray-500">No prompt</div>
-                )}
-              </div>
-            </>
-          )}
-
-          <div className="mt-4 flex flex-col md:flex-row gap-3 md:gap-4 h-[calc(100vh-200px)]">
-            {/* Essay Panel - Left Side */}
-            <div className="md:w-[60%] rounded-lg border border-gray-300 p-3 h-full overflow-y-auto">
-              {/* Scores Overview */}
-              <div className="grid grid-cols-5 gap-3 mb-4">
-                <div className="bg-blue-500 text-white p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold">
-                    {apiResponse?.overall?.scores?.taskResponse?.toFixed(1) ||
-                      "6.5"}
-                  </div>
-                  <div className="text-xs">Task Response</div>
-                </div>
-                <div className="bg-green-500 text-white p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold">
-                    {apiResponse?.overall?.scores?.coherenceCohesion?.toFixed(
-                      1
-                    ) || "7.5"}
-                  </div>
-                  <div className="text-xs">Coherence & Cohesion</div>
-                </div>
-                <div className="bg-orange-500 text-white p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold">
-                    {apiResponse?.overall?.scores?.lexicalResource?.toFixed(
-                      1
-                    ) || "6.5"}
-                  </div>
-                  <div className="text-xs">Lexical Resource</div>
-                </div>
-                <div className="bg-red-500 text-white p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold">
-                    {apiResponse?.overall?.scores?.grammarAccuracy?.toFixed(
-                      1
-                    ) || "8.0"}
-                  </div>
-                  <div className="text-xs">Grammar & Accuracy</div>
-                </div>
-                <div className="bg-purple-500 text-white p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold">
-                    {overallScore.toFixed(1)}
-                  </div>
-                  <div className="text-xs">Overall</div>
-                </div>
-              </div>
-
-              {/* Essay Text */}
-              <div className="mb-4">
-                <h3 className="font-semibold mb-2">Essay Text</h3>
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  {apiResponse?.essayStructure?.paragraphs ? (
-                    <div className="space-y-4">
-                      {apiResponse.essayStructure.paragraphs.map(
-                        (paragraph: any, pIndex: number) => (
-                          <div
-                            key={pIndex}
-                            className="border-l-4 border-blue-500 pl-4"
-                          >
-                            <div className="font-semibold text-sm text-blue-700 mb-2">
-                              Paragraph {pIndex + 1} ({paragraph.type})
-                            </div>
-                            <div className="space-y-2">
-                              {paragraph.sentences?.map(
-                                (sentence: any, sIndex: number) => (
-                                  <div
-                                    key={sIndex}
-                                    className="border-l-2 border-gray-300 pl-3"
-                                  >
-                                    <div className="text-xs text-gray-600 mb-1">
-                                      Sentence {sIndex + 1} (
-                                      {sentence.issues?.length || 0} issues)
-                                    </div>
-                                    <div className="text-sm leading-relaxed">
-                                      {sentence.originalText}
-                                    </div>
-                                  </div>
-                                )
-                              )}
-                            </div>
-                          </div>
-                        )
-                      )}
+              {/* Score Cards */}
+              <div className="px-6 py-4 bg-white border-b border-gray-200">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center">
+                    <div
+                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      style={{
+                        background: `conic-gradient(#10B981 0deg, #10B981 ${
+                          (apiResponse?.overall?.scores?.taskResponse / 9) * 360
+                        }deg, #E5E7EB ${
+                          (apiResponse?.overall?.scores?.taskResponse / 9) * 360
+                        }deg, #E5E7EB 360deg)`,
+                      }}
+                    >
+                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-sm font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.taskResponse?.toFixed(
+                            1
+                          ) || "6.5"}
+                        </span>
+                      </div>
                     </div>
-                  ) : currentAnswer ? (
-                    <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                      {currentAnswer}
+                    <div className="text-sm font-medium text-gray-800">
+                      Task Response
                     </div>
-                  ) : (
-                    <div className="text-gray-500">Chưa có bài làm</div>
-                  )}
+                  </div>
+                  <div className="text-center">
+                    <div
+                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      style={{
+                        background: `conic-gradient(#8B5CF6 0deg, #8B5CF6 ${
+                          (apiResponse?.overall?.scores?.coherenceCohesion /
+                            9) *
+                          360
+                        }deg, #E5E7EB ${
+                          (apiResponse?.overall?.scores?.coherenceCohesion /
+                            9) *
+                          360
+                        }deg, #E5E7EB 360deg)`,
+                      }}
+                    >
+                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-sm font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.coherenceCohesion?.toFixed(
+                            1
+                          ) || "7.5"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-sm font-medium text-gray-800">
+                      Coherence
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <div
+                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      style={{
+                        background: `conic-gradient(#F59E0B 0deg, #F59E0B ${
+                          (apiResponse?.overall?.scores?.lexicalResource / 9) *
+                          360
+                        }deg, #E5E7EB ${
+                          (apiResponse?.overall?.scores?.lexicalResource / 9) *
+                          360
+                        }deg, #E5E7EB 360deg)`,
+                      }}
+                    >
+                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-sm font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.lexicalResource?.toFixed(
+                            1
+                          ) || "6.5"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-sm font-medium text-gray-800">
+                      Lexical
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <div
+                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      style={{
+                        background: `conic-gradient(#EF4444 0deg, #EF4444 ${
+                          (apiResponse?.overall?.scores?.grammarAccuracy / 9) *
+                          360
+                        }deg, #E5E7EB ${
+                          (apiResponse?.overall?.scores?.grammarAccuracy / 9) *
+                          360
+                        }deg, #E5E7EB 360deg)`,
+                      }}
+                    >
+                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-sm font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.grammarAccuracy?.toFixed(
+                            1
+                          ) || "8.0"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-sm font-medium text-gray-800">
+                      Grammar
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Stats Grid */}
-              <div className="grid grid-cols-4 gap-3">
-                <div className="bg-gray-100 p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold text-blue-600">
-                    {apiResponse?.overall?.stats?.totalWords || 0}
-                  </div>
-                  <div className="text-xs text-gray-600">Words</div>
-                </div>
-                <div className="bg-gray-100 p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold text-blue-600">
-                    {apiResponse?.overall?.stats?.totalSentences || 0}
-                  </div>
-                  <div className="text-xs text-gray-600">Sentences</div>
-                </div>
-                <div className="bg-gray-100 p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold text-blue-600">
-                    {apiResponse?.overall?.stats?.totalParagraphs || 0}
-                  </div>
-                  <div className="text-xs text-gray-600">Paragraphs</div>
-                </div>
-                <div className="bg-gray-100 p-3 rounded-lg text-center">
-                  <div className="text-lg font-bold text-blue-600">
-                    {apiResponse?.overall?.stats?.totalIssues || 0}
-                  </div>
-                  <div className="text-xs text-gray-600">Issues</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Analysis Panel - Right Side */}
-            <div className="md:w-[40%] rounded-lg border border-gray-300 p-3 flex flex-col h-full overflow-y-auto">
               {/* Tabs */}
-              <div className="flex border-b-2 border-gray-200 mb-4">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.key}
-                    onClick={() => setActiveTab(tab.key)}
-                    className={`flex-1 py-2 px-3 text-sm font-medium border-b-2 transition-colors ${
-                      activeTab === tab.key
-                        ? "border-blue-500 text-blue-600"
-                        : "border-transparent text-gray-500 hover:text-gray-700"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+              <div className="px-6 py-4 bg-white border-b border-gray-200">
+                <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      onClick={() => setActiveTab(tab.key)}
+                      className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                        activeTab === tab.key
+                          ? "bg-white text-gray-900 shadow-sm"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Tab Content */}
-              <div className="flex-1 overflow-y-auto">{renderTabContent()}</div>
-            </div>
-          </div>
-        </form>
+              <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6">
+                {renderTabContent()}
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
-}
+};
+
+export default WritingResutl;
