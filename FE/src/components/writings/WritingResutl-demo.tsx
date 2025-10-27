@@ -60,6 +60,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   );
   const [allIssues, setAllIssues] = React.useState<any[]>([]);
   const [essayIssues, setEssayIssues] = React.useState<any[]>([]);
+  const [criteriaIssues, setCriteriaIssues] = React.useState<any[]>([]);
   const [showAnalysis, setShowAnalysis] = React.useState(true);
   const [apiResponse, setApiResponse] = React.useState<any>(propApiResponse);
   const [loading, setLoading] = React.useState(false);
@@ -135,6 +136,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       // Combine both for allIssues (used in tabs)
       setAllIssues([...essayIssues, ...criteriaIssues]);
       setEssayIssues(essayIssues);
+      setCriteriaIssues(criteriaIssues);
 
       // Extract vocabulary suggestions from essayStructure issues only
       const vocabularySuggestions: Suggestion[] = [];
@@ -285,36 +287,115 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     return result;
   };
 
+  // Get filtered issues based on active tab
+  const getFilteredIssuesForActiveTab = () => {
+    // For overview, show all issues
+    if (activeTab === "overview") {
+      const uniqueIssues = new Map();
+      essayIssues.forEach((issue) => uniqueIssues.set(issue.id, issue));
+      criteriaIssues.forEach((issue) => {
+        if (issue.position && !uniqueIssues.has(issue.id)) {
+          uniqueIssues.set(issue.id, issue);
+        }
+      });
+      return Array.from(uniqueIssues.values());
+    }
+
+    // For specific tabs, get issues from criteriaDetails
+    const tabCriteriaMap: Record<string, string> = {
+      task: "taskResponse",
+      coherence: "coherenceCohesion",
+      lexical: "lexicalResource",
+      grammar: "grammarAccuracy",
+    };
+
+    const criteriaKey = tabCriteriaMap[activeTab];
+    if (!criteriaKey) return [];
+
+    // Get issues from the specific criteria
+    const criteriaData = apiResponse?.criteriaDetails?.[criteriaKey];
+    const criteriaTabIssues = criteriaData?.issues || [];
+
+    // Combine with essayIssues that match the tab type
+    const typeMapping: Record<string, string[]> = {
+      task: ["task-response"],
+      coherence: ["coherence-cohesion", "coherence"],
+      lexical: ["vocabulary", "lexical-resource", "paraphrase"],
+      grammar: ["grammar-accuracy", "grammar"],
+    };
+
+    const allowedTypes = typeMapping[activeTab] || [];
+    const matchingEssayIssues = essayIssues.filter((issue) =>
+      allowedTypes.some((type) => issue.type.includes(type))
+    );
+
+    // Combine and remove duplicates by ID
+    const uniqueIssues = new Map();
+    matchingEssayIssues.forEach((issue) => uniqueIssues.set(issue.id, issue));
+    criteriaTabIssues.forEach((issue) => {
+      if (issue.position && !uniqueIssues.has(issue.id)) {
+        uniqueIssues.set(issue.id, issue);
+      }
+    });
+
+    return Array.from(uniqueIssues.values());
+  };
+
   const highlightTextWithIssues = (text: string, issues: any[]) => {
     if (!issues || issues.length === 0) return text;
 
-    const sortedIssues = [...issues].sort(
-      (a, b) => a.position.start - b.position.start
-    );
+    // Remove overlapping issues and keep only the last one in each position
+    const sortedIssues = [...issues]
+      .sort((a, b) => {
+        // Sort by start position, then by end position
+        if (a.position.start !== b.position.start) {
+          return a.position.start - b.position.start;
+        }
+        return a.position.end - b.position.end;
+      })
+      .filter((issue, index, array) => {
+        // Remove issues that are completely overlapped by previous issues
+        if (index === 0) return true;
+        const prevIssue = array[index - 1];
+        return !(
+          prevIssue.position.start <= issue.position.start &&
+          prevIssue.position.end >= issue.position.end
+        );
+      });
 
     const result: (string | React.ReactElement)[] = [];
     let lastIndex = 0;
 
     sortedIssues.forEach((issue, index) => {
-      const { start, end, text: issueText } = issue.position;
+      const { start, end } = issue.position;
 
+      // Skip if this issue is completely within a previously processed issue
+      if (start < lastIndex && end <= lastIndex) {
+        return;
+      }
+
+      // Add text before this issue
       if (start > lastIndex) {
         result.push(text.slice(lastIndex, start));
       }
 
+      // Extract the text from the issue position
+      const issueText = text.slice(Math.max(start, lastIndex), end);
+
+      // Use underline instead of background color based on severity
       const severityColor =
         issue.severity === "high"
-          ? "bg-red-200 border-red-400"
+          ? "border-b-4 border-red-500"
           : issue.severity === "medium"
-          ? "bg-yellow-200 border-yellow-400 line-through"
-          : "bg-blue-200 border-blue-400 line-through";
+          ? "border-b-4 border-yellow-500"
+          : "border-b-4 border-blue-500";
 
       const isSelected = selectedIssueId === issue.id;
 
       result.push(
         <span
-          key={`issue-${index}`}
-          className={`${severityColor} px-1 rounded cursor-pointer border-b-2 ${
+          key={`issue-${issue.id}-${index}`}
+          className={`${severityColor} cursor-pointer ${
             isSelected ? "ring-2 ring-gray-400" : ""
           }`}
           title={`${issue.metadata?.category || issue.type}: ${
@@ -341,7 +422,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         </span>
       );
 
-      lastIndex = end;
+      lastIndex = Math.max(lastIndex, end);
     });
 
     if (lastIndex < text.length) {
@@ -464,42 +545,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               </div>
             </div>
 
-            {/* Strengths */}
-            {taskData?.strengths && taskData.strengths.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-green-700">
-                  ✅ Strengths
-                </h4>
-                <ul className="space-y-2">
-                  {taskData.strengths.map((strength: string, index: number) => (
-                    <li key={index} className="flex items-start gap-2">
-                      <span className="text-green-500 mt-1">•</span>
-                      <span className="text-gray-700">{strength}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Weaknesses */}
-            {taskData?.weaknesses && taskData.weaknesses.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-red-700">
-                  ❌ Weaknesses
-                </h4>
-                <ul className="space-y-2">
-                  {taskData.weaknesses.map(
-                    (weakness: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-red-500 mt-1">•</span>
-                        <span className="text-gray-700">{weakness}</span>
-                      </li>
-                    )
-                  )}
-                </ul>
-              </div>
-            )}
-
             {/* Issues */}
             {taskData?.issues && taskData.issues.length > 0 && (
               <div className="bg-white rounded-lg p-4 border border-gray-200">
@@ -536,15 +581,18 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       </div>
 
                       <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-2">
-                          Text Comparison:
-                        </div>
                         <div className="bg-gray-50 p-4 rounded border">
                           <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -596,6 +644,42 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Strengths */}
+            {taskData?.strengths && taskData.strengths.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-green-700">
+                  ✅ Strengths
+                </h4>
+                <ul className="space-y-2">
+                  {taskData.strengths.map((strength: string, index: number) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span className="text-gray-700">{strength}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Weaknesses */}
+            {taskData?.weaknesses && taskData.weaknesses.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-red-700">
+                  ❌ Weaknesses
+                </h4>
+                <ul className="space-y-2">
+                  {taskData.weaknesses.map(
+                    (weakness: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-red-500 mt-1">•</span>
+                        <span className="text-gray-700">{weakness}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
           </div>
         );
 
@@ -618,45 +702,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   "No coherence feedback available."}
               </div>
             </div>
-
-            {/* Strengths */}
-            {coherenceData?.strengths && coherenceData.strengths.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-green-700">
-                  ✅ Strengths
-                </h4>
-                <ul className="space-y-2">
-                  {coherenceData.strengths.map(
-                    (strength: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-green-500 mt-1">•</span>
-                        <span className="text-gray-700">{strength}</span>
-                      </li>
-                    )
-                  )}
-                </ul>
-              </div>
-            )}
-
-            {/* Weaknesses */}
-            {coherenceData?.weaknesses &&
-              coherenceData.weaknesses.length > 0 && (
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                  <h4 className="text-lg font-semibold mb-3 text-red-700">
-                    ❌ Weaknesses
-                  </h4>
-                  <ul className="space-y-2">
-                    {coherenceData.weaknesses.map(
-                      (weakness: string, index: number) => (
-                        <li key={index} className="flex items-start gap-2">
-                          <span className="text-red-500 mt-1">•</span>
-                          <span className="text-gray-700">{weakness}</span>
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </div>
-              )}
 
             {/* Issues */}
             {coherenceData?.issues && coherenceData.issues.length > 0 && (
@@ -694,15 +739,18 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       </div>
 
                       <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-2">
-                          Text Comparison:
-                        </div>
                         <div className="bg-gray-50 p-4 rounded border">
                           <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -754,6 +802,45 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Strengths */}
+            {coherenceData?.strengths && coherenceData.strengths.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-green-700">
+                  ✅ Strengths
+                </h4>
+                <ul className="space-y-2">
+                  {coherenceData.strengths.map(
+                    (strength: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-green-500 mt-1">•</span>
+                        <span className="text-gray-700">{strength}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Weaknesses */}
+            {coherenceData?.weaknesses &&
+              coherenceData.weaknesses.length > 0 && (
+                <div className="bg-white rounded-lg p-4 border border-gray-200">
+                  <h4 className="text-lg font-semibold mb-3 text-red-700">
+                    ❌ Weaknesses
+                  </h4>
+                  <ul className="space-y-2">
+                    {coherenceData.weaknesses.map(
+                      (weakness: string, index: number) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <span className="text-red-500 mt-1">•</span>
+                          <span className="text-gray-700">{weakness}</span>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
           </div>
         );
 
@@ -776,44 +863,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   "No lexical resource feedback available."}
               </div>
             </div>
-
-            {/* Strengths */}
-            {lexicalData?.strengths && lexicalData.strengths.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-green-700">
-                  ✅ Strengths
-                </h4>
-                <ul className="space-y-2">
-                  {lexicalData.strengths.map(
-                    (strength: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-green-500 mt-1">•</span>
-                        <span className="text-gray-700">{strength}</span>
-                      </li>
-                    )
-                  )}
-                </ul>
-              </div>
-            )}
-
-            {/* Weaknesses */}
-            {lexicalData?.weaknesses && lexicalData.weaknesses.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-red-700">
-                  ❌ Weaknesses
-                </h4>
-                <ul className="space-y-2">
-                  {lexicalData.weaknesses.map(
-                    (weakness: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-red-500 mt-1">•</span>
-                        <span className="text-gray-700">{weakness}</span>
-                      </li>
-                    )
-                  )}
-                </ul>
-              </div>
-            )}
 
             {/* Issues */}
             {lexicalData?.issues && lexicalData.issues.length > 0 && (
@@ -851,15 +900,18 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       </div>
 
                       <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-2">
-                          Text Comparison:
-                        </div>
                         <div className="bg-gray-50 p-4 rounded border">
                           <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -911,6 +963,44 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Strengths */}
+            {lexicalData?.strengths && lexicalData.strengths.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-green-700">
+                  ✅ Strengths
+                </h4>
+                <ul className="space-y-2">
+                  {lexicalData.strengths.map(
+                    (strength: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-green-500 mt-1">•</span>
+                        <span className="text-gray-700">{strength}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* Weaknesses */}
+            {lexicalData?.weaknesses && lexicalData.weaknesses.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold mb-3 text-red-700">
+                  ❌ Weaknesses
+                </h4>
+                <ul className="space-y-2">
+                  {lexicalData.weaknesses.map(
+                    (weakness: string, index: number) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-red-500 mt-1">•</span>
+                        <span className="text-gray-700">{weakness}</span>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            )}
           </div>
         );
 
@@ -933,6 +1023,104 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   "No grammar feedback available."}
               </div>
             </div>
+
+            {/* Issues */}
+            {grammarData?.issues && grammarData.issues.length > 0 && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                  🔍 Specific Issues
+                </h4>
+                <div className="space-y-4">
+                  {grammarData.issues.map((issue: any, index: number) => (
+                    <div
+                      key={index}
+                      data-issue-id={issue.id}
+                      className={`bg-red-50 border-l-4 border-red-500 p-4 rounded cursor-pointer transition-colors ${
+                        selectedIssueId === issue.id
+                          ? "bg-red-100 ring-2 ring-red-300"
+                          : "hover:bg-red-100"
+                      }`}
+                      onClick={() => setSelectedIssueId(issue.id)}
+                    >
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold">
+                          {issue.metadata?.category || issue.type}
+                        </span>
+                        <span
+                          className={`px-3 py-1 rounded text-sm font-bold ${
+                            issue.severity === "high"
+                              ? "bg-red-200 text-red-800"
+                              : issue.severity === "medium"
+                              ? "bg-yellow-200 text-yellow-800"
+                              : "bg-green-200 text-green-800"
+                          }`}
+                        >
+                          {issue.severity}
+                        </span>
+                      </div>
+
+                      <div className="mb-3">
+                        <div className="bg-gray-50 p-4 rounded border">
+                          <div className="text-gray-800 leading-relaxed">
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
+                          </div>
+                        </div>
+                        <div className="mt-2 text-xs text-gray-500">
+                          <span className="text-yellow-600 line-through bg-yellow-100">
+                            Strikethrough
+                          </span>{" "}
+                          = Original text •
+                          <span className="text-green-600 underline bg-green-100">
+                            Underline
+                          </span>{" "}
+                          = Suggested improvement
+                        </div>
+                      </div>
+
+                      <div className="mb-3">
+                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                          Explanation:
+                        </div>
+                        <div className="text-gray-700 leading-relaxed">
+                          {issue.correction.explanation}
+                        </div>
+                      </div>
+
+                      {issue.correction.examples &&
+                        issue.correction.examples.length > 0 && (
+                          <div>
+                            <div className="text-sm font-semibold text-gray-600 mb-2">
+                              Examples:
+                            </div>
+                            <ul className="space-y-1">
+                              {issue.correction.examples.map(
+                                (example: string, exIndex: number) => (
+                                  <li
+                                    key={exIndex}
+                                    className="flex items-start gap-2 text-sm text-gray-600"
+                                  >
+                                    <span className="text-red-500 mt-1">•</span>
+                                    <span>{example}</span>
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Strengths */}
             {grammarData?.strengths && grammarData.strengths.length > 0 && (
@@ -1060,101 +1248,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   )}
               </div>
             )}
-
-            {/* Issues */}
-            {grammarData?.issues && grammarData.issues.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold text-gray-800 mb-3">
-                  🔍 Specific Issues
-                </h4>
-                <div className="space-y-4">
-                  {grammarData.issues.map((issue: any, index: number) => (
-                    <div
-                      key={index}
-                      data-issue-id={issue.id}
-                      className={`bg-red-50 border-l-4 border-red-500 p-4 rounded cursor-pointer transition-colors ${
-                        selectedIssueId === issue.id
-                          ? "bg-red-100 ring-2 ring-red-300"
-                          : "hover:bg-red-100"
-                      }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
-                    >
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold">
-                          {issue.metadata?.category || issue.type}
-                        </span>
-                        <span
-                          className={`px-3 py-1 rounded text-sm font-bold ${
-                            issue.severity === "high"
-                              ? "bg-red-200 text-red-800"
-                              : issue.severity === "medium"
-                              ? "bg-yellow-200 text-yellow-800"
-                              : "bg-green-200 text-green-800"
-                          }`}
-                        >
-                          {issue.severity}
-                        </span>
-                      </div>
-
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-2">
-                          Text Comparison:
-                        </div>
-                        <div className="bg-gray-50 p-4 rounded border">
-                          <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
-                          </div>
-                        </div>
-                        <div className="mt-2 text-xs text-gray-500">
-                          <span className="text-yellow-600 line-through bg-yellow-100">
-                            Strikethrough
-                          </span>{" "}
-                          = Original text •
-                          <span className="text-green-600 underline bg-green-100">
-                            Underline
-                          </span>{" "}
-                          = Suggested improvement
-                        </div>
-                      </div>
-
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-1">
-                          Explanation:
-                        </div>
-                        <div className="text-gray-700 leading-relaxed">
-                          {issue.correction.explanation}
-                        </div>
-                      </div>
-
-                      {issue.correction.examples &&
-                        issue.correction.examples.length > 0 && (
-                          <div>
-                            <div className="text-sm font-semibold text-gray-600 mb-2">
-                              Examples:
-                            </div>
-                            <ul className="space-y-1">
-                              {issue.correction.examples.map(
-                                (example: string, exIndex: number) => (
-                                  <li
-                                    key={exIndex}
-                                    className="flex items-start gap-2 text-sm text-gray-600"
-                                  >
-                                    <span className="text-red-500 mt-1">•</span>
-                                    <span>{example}</span>
-                                  </li>
-                                )
-                              )}
-                            </ul>
-                          </div>
-                        )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         );
 
@@ -1241,26 +1334,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   </svg>
                   Quay lại
                 </button>
-
-                <button
-                  type="button"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2"
-                >
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                  Export
-                </button>
               </div>
             </div>
           </div>
@@ -1286,7 +1359,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <div className="prose max-w-none">
                   {currentAnswer ? (
                     <div className="text-gray-800 leading-relaxed text-base">
-                      {highlightTextWithIssues(currentAnswer, essayIssues)}
+                      {highlightTextWithIssues(
+                        currentAnswer,
+                        getFilteredIssuesForActiveTab()
+                      )}
                     </div>
                   ) : (
                     <div className="text-gray-500">Chưa có bài làm</div>
@@ -1332,7 +1408,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   </button>
                 </div>
               </div>
-
               {showAnalysis && (
                 <>
                   {/* Score Cards */}
@@ -1446,35 +1521,30 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       </div>
                     </div>
                   </div>
-
-                  {/* Tabs */}
-                  <div className="px-6 py-4 bg-white border-b border-gray-200">
-                    <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-                      {tabs.map((tab) => (
-                        <button
-                          key={tab.key}
-                          onClick={() => setActiveTab(tab.key)}
-                          className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                            activeTab === tab.key
-                              ? "bg-white text-gray-900 shadow-sm"
-                              : "text-gray-600 hover:text-gray-900"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Tab Content */}
-                  <div
-                    ref={tabContentRef}
-                    className="flex-1 overflow-y-auto p-6"
-                  >
-                    {renderTabContent()}
-                  </div>
                 </>
               )}
+              {/* Tabs */}
+              <div className="px-6 py-4 bg-white border-b border-gray-200">
+                <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      onClick={() => setActiveTab(tab.key)}
+                      className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                        activeTab === tab.key
+                          ? "bg-white text-gray-900 shadow-sm"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {/* Tab Content */}
+              <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6">
+                {renderTabContent()}
+              </div>
             </div>
           </div>
         </>

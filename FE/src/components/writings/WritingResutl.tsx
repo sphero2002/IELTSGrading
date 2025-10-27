@@ -60,6 +60,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   );
   const [allIssues, setAllIssues] = React.useState<any[]>([]);
   const [essayIssues, setEssayIssues] = React.useState<any[]>([]);
+  const [criteriaIssues, setCriteriaIssues] = React.useState<any[]>([]);
   const [showAnalysis, setShowAnalysis] = React.useState(true);
   const tabContentRef = React.useRef<HTMLDivElement>(null);
 
@@ -110,6 +111,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       // Combine both for allIssues (used in tabs)
       setAllIssues([...essayIssues, ...criteriaIssues]);
       setEssayIssues(essayIssues);
+      setCriteriaIssues(criteriaIssues);
 
       // Extract vocabulary suggestions from essayStructure issues only
       const vocabularySuggestions: Suggestion[] = [];
@@ -260,36 +262,115 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     return result;
   };
 
+  // Get filtered issues based on active tab
+  const getFilteredIssuesForActiveTab = () => {
+    // For overview, show all issues
+    if (activeTab === "overview") {
+      const uniqueIssues = new Map();
+      essayIssues.forEach((issue) => uniqueIssues.set(issue.id, issue));
+      criteriaIssues.forEach((issue) => {
+        if (issue.position && !uniqueIssues.has(issue.id)) {
+          uniqueIssues.set(issue.id, issue);
+        }
+      });
+      return Array.from(uniqueIssues.values());
+    }
+
+    // For specific tabs, get issues from criteriaDetails
+    const tabCriteriaMap: Record<string, string> = {
+      task: "taskResponse",
+      coherence: "coherenceCohesion",
+      lexical: "lexicalResource",
+      grammar: "grammarAccuracy",
+    };
+
+    const criteriaKey = tabCriteriaMap[activeTab];
+    if (!criteriaKey) return [];
+
+    // Get issues from the specific criteria
+    const criteriaData = apiResponse?.criteriaDetails?.[criteriaKey];
+    const criteriaTabIssues = criteriaData?.issues || [];
+
+    // Combine with essayIssues that match the tab type
+    const typeMapping: Record<string, string[]> = {
+      task: ["task-response"],
+      coherence: ["coherence-cohesion", "coherence"],
+      lexical: ["vocabulary", "lexical-resource", "paraphrase"],
+      grammar: ["grammar-accuracy", "grammar"],
+    };
+
+    const allowedTypes = typeMapping[activeTab] || [];
+    const matchingEssayIssues = essayIssues.filter((issue) =>
+      allowedTypes.some((type) => issue.type.includes(type))
+    );
+
+    // Combine and remove duplicates by ID
+    const uniqueIssues = new Map();
+    matchingEssayIssues.forEach((issue) => uniqueIssues.set(issue.id, issue));
+    criteriaTabIssues.forEach((issue) => {
+      if (issue.position && !uniqueIssues.has(issue.id)) {
+        uniqueIssues.set(issue.id, issue);
+      }
+    });
+
+    return Array.from(uniqueIssues.values());
+  };
+
   const highlightTextWithIssues = (text: string, issues: any[]) => {
     if (!issues || issues.length === 0) return text;
 
-    const sortedIssues = [...issues].sort(
-      (a, b) => a.position.start - b.position.start
-    );
+    // Remove overlapping issues and keep only the last one in each position
+    const sortedIssues = [...issues]
+      .sort((a, b) => {
+        // Sort by start position, then by end position
+        if (a.position.start !== b.position.start) {
+          return a.position.start - b.position.start;
+        }
+        return a.position.end - b.position.end;
+      })
+      .filter((issue, index, array) => {
+        // Remove issues that are completely overlapped by previous issues
+        if (index === 0) return true;
+        const prevIssue = array[index - 1];
+        return !(
+          prevIssue.position.start <= issue.position.start &&
+          prevIssue.position.end >= issue.position.end
+        );
+      });
 
     const result: (string | React.ReactElement)[] = [];
     let lastIndex = 0;
 
     sortedIssues.forEach((issue, index) => {
-      const { start, end, text: issueText } = issue.position;
+      const { start, end } = issue.position;
 
+      // Skip if this issue is completely within a previously processed issue
+      if (start < lastIndex && end <= lastIndex) {
+        return;
+      }
+
+      // Add text before this issue
       if (start > lastIndex) {
         result.push(text.slice(lastIndex, start));
       }
 
+      // Extract the text from the issue position
+      const issueText = text.slice(Math.max(start, lastIndex), end);
+
+      // Use underline instead of background color based on severity
       const severityColor =
         issue.severity === "high"
-          ? "bg-red-200 border-red-400"
+          ? "border-b-4 border-red-500"
           : issue.severity === "medium"
-          ? "bg-yellow-200 border-yellow-400 line-through"
-          : "bg-blue-200 border-blue-400 line-through";
+          ? "border-b-4 border-yellow-500"
+          : "border-b-4 border-blue-500";
 
       const isSelected = selectedIssueId === issue.id;
 
       result.push(
         <span
-          key={`issue-${index}`}
-          className={`${severityColor} px-1 rounded cursor-pointer border-b-2 ${
+          key={`issue-${issue.id}-${index}`}
+          className={`${severityColor} cursor-pointer ${
             isSelected ? "ring-2 ring-gray-400" : ""
           }`}
           title={`${issue.metadata?.category || issue.type}: ${
@@ -316,7 +397,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         </span>
       );
 
-      lastIndex = end;
+      lastIndex = Math.max(lastIndex, end);
     });
 
     if (lastIndex < text.length) {
@@ -516,10 +597,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         </div>
                         <div className="bg-gray-50 p-4 rounded border">
                           <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -674,10 +761,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         </div>
                         <div className="bg-gray-50 p-4 rounded border">
                           <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -831,10 +924,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         </div>
                         <div className="bg-gray-50 p-4 rounded border">
                           <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -1077,10 +1176,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         </div>
                         <div className="bg-gray-50 p-4 rounded border">
                           <div className="text-gray-800 leading-relaxed">
-                            {renderTextComparison(
-                              issue.position.text,
-                              issue.correction.suggestedText
-                            )}
+                            {issue.metadata?.originalSentence &&
+                            issue.metadata?.correctedSentence
+                              ? renderTextComparison(
+                                  issue.metadata.originalSentence,
+                                  issue.metadata.correctedSentence
+                                )
+                              : renderTextComparison(
+                                  issue.position.text,
+                                  issue.correction.suggestedText
+                                )}
                           </div>
                         </div>
                         <div className="mt-2 text-xs text-gray-500">
@@ -1252,7 +1357,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             <div className="prose max-w-none">
               {currentAnswer ? (
                 <div className="text-gray-800 leading-relaxed text-base">
-                  {highlightTextWithIssues(currentAnswer, essayIssues)}
+                  {highlightTextWithIssues(
+                    currentAnswer,
+                    getFilteredIssuesForActiveTab()
+                  )}
                 </div>
               ) : (
                 <div className="text-gray-500">Chưa có bài làm</div>
