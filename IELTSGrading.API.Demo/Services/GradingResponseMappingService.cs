@@ -295,6 +295,12 @@ public class GradingResponseMappingService
         var wordPosition = TextPositionHelper.FindWordPosition(sentence, suggestion.OriginalPhrase);
         if (wordPosition == null) return null;
         
+        // Xây dựng câu đã được thay thế để trả về metadata rõ ràng cho FE
+        var correctedSentenceText = BuildCorrectedSentence(
+            sentence.Text,
+            suggestion.OriginalPhrase,
+            suggestion.SuggestedPhrase);
+
         return new IssueDto
         {
             Id = $"para_{Guid.NewGuid().ToString()[..8]}",
@@ -317,9 +323,31 @@ public class GradingResponseMappingService
                 CanAutoFix = false, // Paraphrase cần user decision
                 HighlightColor = "#F0F8FF", // Very light blue
                 Category = "Paraphrase Suggestion",
-                BandLevel = suggestion.BandLevel
+                BandLevel = suggestion.BandLevel,
+                OriginalSentence = string.IsNullOrWhiteSpace(suggestion.OriginalContext)
+                    ? sentence.Text
+                    : suggestion.OriginalContext,
+                CorrectedSentence = correctedSentenceText
             }
         };
+    }
+
+    /// <summary>
+    /// Tạo câu corrected bằng cách thay thế cụm từ gốc bằng gợi ý
+    /// </summary>
+    private string BuildCorrectedSentence(string originalSentence, string originalPhrase, string suggestedPhrase)
+    {
+        if (string.IsNullOrWhiteSpace(originalSentence) || string.IsNullOrWhiteSpace(originalPhrase))
+        {
+            return originalSentence;
+        }
+        var index = originalSentence.IndexOf(originalPhrase, StringComparison.Ordinal);
+        if (index < 0)
+        {
+            // Không tìm thấy cụm, trả về bản gốc
+            return originalSentence;
+        }
+        return originalSentence.Substring(0, index) + suggestedPhrase + originalSentence.Substring(index + originalPhrase.Length);
     }
     
     /// <summary>
