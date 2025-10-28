@@ -58,25 +58,28 @@ public class GeminiClient : IGeminiClient
         var jsonSchema = GenerateJsonSchemaFromType<T>();
         
         // Enhance prompt to request JSON format with schema
-        var jsonPrompt = $@"{prompt}
-
-**IMPORTANT**: Return ONLY a valid JSON object (no markdown, no explanation, no code blocks) matching this structure:
-
-{jsonSchema}
-
-CRITICAL RULES:
-- Return ONLY raw JSON, no markdown code blocks
-- All strings must be properly escaped for JSON (escape newlines and quotes)
-- Ensure valid JSON format
-- Do not include any text before or after the JSON object";
+        var jsonPrompt = $"{prompt}\n\n" +
+            "**CRITICAL JSON REQUIREMENTS:**\n" +
+            "Return ONLY a valid JSON object matching this EXACT structure:\n\n" +
+            $"{jsonSchema}\n\n" +
+            "**MANDATORY RULES:**\n" +
+            "- Return ONLY raw JSON (no markdown, no explanations, no code blocks)\n" +
+            "- Use EXACT field names as shown above (case-sensitive)\n" +
+            "- All strings must be properly escaped\n" +
+            "- No additional fields beyond what is specified\n" +
+            "- Arrays must contain at least one element if data exists\n" +
+            "- Decimal numbers use format like 7.5 (not 7,5)\n" +
+            "- Boolean values: true/false (not True/False)\n" +
+            "- No trailing commas in objects or arrays\n" +
+            "- Ensure all required fields are present";
         
         // Get raw JSON string from Gemini
         var jsonResponse = await GenerateContentAsync(jsonPrompt, config, cancellationToken);
         
         // Log FULL raw response để debug
-        _logger.LogInformation("=== FULL RAW GEMINI RESPONSE ===");
-        _logger.LogInformation("{Response}", jsonResponse);
-        _logger.LogInformation("=== END RESPONSE ===");
+        // _logger.LogInformation("=== FULL RAW GEMINI RESPONSE ===");
+        // _logger.LogInformation("{Response}", jsonResponse);
+        // _logger.LogInformation("=== END RESPONSE ===");
         
         // Clean up response (remove markdown code blocks if present)
         var cleanedJson = CleanJsonResponse(jsonResponse);
@@ -84,8 +87,8 @@ CRITICAL RULES:
         // Fix unescaped newlines and other characters in JSON strings
         cleanedJson = FixJsonStringEscaping(cleanedJson);
         
-        _logger.LogInformation("=== CLEANED JSON (first 1000 chars) ===");
-        _logger.LogInformation("{CleanedJson}", cleanedJson.Length > 1000 ? cleanedJson.Substring(0, 1000) + "..." : cleanedJson);
+        // _logger.LogInformation("=== CLEANED JSON (first 1000 chars) ===");
+        // _logger.LogInformation("{CleanedJson}", cleanedJson.Length > 1000 ? cleanedJson.Substring(0, 1000) + "..." : cleanedJson);
         
         try
         {
@@ -115,7 +118,7 @@ CRITICAL RULES:
             
             try
             {
-                _logger.LogInformation("Attempting aggressive JSON cleaning...");
+                // _logger.LogInformation("Attempting aggressive JSON cleaning...");
                 var options = new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true,
@@ -127,7 +130,7 @@ CRITICAL RULES:
                 
                 if (result != null)
                 {
-                    _logger.LogInformation("Aggressive cleaning succeeded!");
+                    // _logger.LogInformation("Aggressive cleaning succeeded!");
                     return result;
                 }
             }
@@ -169,18 +172,37 @@ CRITICAL RULES:
     private static string GenerateJsonSchemaFromType<T>()
     {
         var type = typeof(T);
-        var properties = type.GetProperties();
+        return GenerateJsonSchemaFromTypeRecursive(type, 0);
+    }
+    
+    private static string GenerateJsonSchemaFromTypeRecursive(Type type, int depth)
+    {
+        // Prevent infinite recursion
+        if (depth > 3) return "{}";
         
+        var properties = type.GetProperties();
         var schema = new StringBuilder();
+        var indent = new string(' ', depth * 2);
+        
         schema.AppendLine("{");
         
         for (int i = 0; i < properties.Length; i++)
         {
             var prop = properties[i];
             var propName = JsonNamingPolicy.CamelCase.ConvertName(prop.Name);
-            var propType = GetJsonType(prop.PropertyType);
+            var propType = GetJsonTypeDetailed(prop.PropertyType, depth);
             
-            schema.Append($"  \"{propName}\": {propType}");
+            schema.Append($"{indent}  \"{propName}\": ");
+            
+            // If it's a multi-line (nested object or array), add proper indentation
+            if (propType.Contains('\n'))
+            {
+                schema.AppendLine(propType);
+            }
+            else
+            {
+                schema.Append(propType);
+            }
             
             if (i < properties.Length - 1)
                 schema.AppendLine(",");
@@ -188,7 +210,7 @@ CRITICAL RULES:
                 schema.AppendLine();
         }
         
-        schema.AppendLine("}");
+        schema.AppendLine($"{indent}}}");
         
         return schema.ToString();
     }
@@ -220,6 +242,56 @@ CRITICAL RULES:
         }
         
         // Complex object
+        return "{}";
+    }
+    
+    private static string GetJsonTypeDetailed(Type type, int depth)
+    {
+        // Handle nullable types
+        var underlyingType = Nullable.GetUnderlyingType(type) ?? type;
+        
+        if (underlyingType == typeof(string))
+            return "\"example text\"";
+        if (underlyingType == typeof(int) || underlyingType == typeof(long))
+            return "0";
+        if (underlyingType == typeof(decimal) || underlyingType == typeof(double) || 
+            underlyingType == typeof(float))
+            return "7.5";
+        if (underlyingType == typeof(bool))
+            return "true";
+        if (underlyingType == typeof(DateTime))
+            return "\"2024-01-01T00:00:00Z\"";
+        
+        // Handle arrays and lists
+        if (type.IsArray || (type.IsGenericType && 
+            (type.GetGenericTypeDefinition() == typeof(List<>) || 
+             type.GetGenericTypeDefinition() == typeof(IEnumerable<>))))
+        {
+            var elementType = type.IsArray ? type.GetElementType()! : type.GetGenericArguments()[0];
+            var indent = new string(' ', (depth + 1) * 2);
+            
+            // For primitive types in arrays, show simple example
+            if (elementType == typeof(string))
+                return "[\"example1\", \"example2\"]";
+            
+            // For complex types, recursively generate full structure
+            var elementExample = GetJsonTypeDetailed(elementType, depth + 1);
+            
+            // If element is nested object/array, add proper line breaks and indentation
+            if (elementExample.Contains('\n'))
+            {
+                return $"[{elementExample}\n{new string(' ', depth * 2)}]";
+            }
+            
+            return $"[{elementExample}]";
+        }
+        
+        // Complex object - generate detailed structure
+        if (underlyingType.IsClass && underlyingType != typeof(string) && depth <= 3)
+        {
+            return GenerateJsonSchemaFromTypeRecursive(underlyingType, depth);
+        }
+        
         return "{}";
     }
     
@@ -466,17 +538,17 @@ CRITICAL RULES:
             try
             {
                 attempt++;
-                _logger.LogInformation(
-                    "Calling Gemini API (attempt {Attempt}/{MaxRetries}), prompt length: {Length}", 
-                    attempt, maxRetries, request.Contents[0].Parts[0].Text?.Length ?? 0);
+                // _logger.LogInformation(
+                //     "Calling Gemini API (attempt {Attempt}/{MaxRetries}), prompt length: {Length}", 
+                //     attempt, maxRetries, request.Contents[0].Parts[0].Text?.Length ?? 0);
                 
                 var apiKey = GetCurrentApiKey();
                 var url = $"models/{_options.Model}:generateContent"; // Không có "/" ở đầu để combine đúng với BaseAddress
                 
                 // Log để debug
-                _logger.LogInformation("HttpClient BaseAddress: {BaseAddress}", _httpClient.BaseAddress?.ToString() ?? "NULL");
-                _logger.LogInformation("Relative URL: {Url}", url);
-                _logger.LogInformation("Full URL will be: {FullUrl}", new Uri(_httpClient.BaseAddress!, url).ToString());
+                // _logger.LogInformation("HttpClient BaseAddress: {BaseAddress}", _httpClient.BaseAddress?.ToString() ?? "NULL");
+                // _logger.LogInformation("Relative URL: {Url}", url);
+                // _logger.LogInformation("Full URL will be: {FullUrl}", new Uri(_httpClient.BaseAddress!, url).ToString());
                 
                 var jsonOptions = new JsonSerializerOptions
                 {
@@ -525,9 +597,9 @@ CRITICAL RULES:
                 
                 var text = geminiResponse.Candidates[0].Content?.Parts?[0].Text ?? string.Empty;
                 
-                _logger.LogInformation("Gemini API response received. Length: {Length}, Tokens: {Tokens}", 
-                    text.Length, 
-                    geminiResponse.UsageMetadata?.TotalTokenCount ?? 0);
+                // _logger.LogInformation("Gemini API response received. Length: {Length}, Tokens: {Tokens}", 
+                //     text.Length, 
+                //     geminiResponse.UsageMetadata?.TotalTokenCount ?? 0);
                 
                 return text;
             }

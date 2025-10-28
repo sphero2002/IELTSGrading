@@ -107,6 +107,12 @@ public static class TextPositionHelper
     /// </summary>
     public static WordPosition? FindWordPosition(SentencePosition sentence, string word)
     {
+        // Validate inputs to prevent null reference exceptions
+        if (sentence == null || string.IsNullOrEmpty(sentence.Text) || string.IsNullOrEmpty(word))
+        {
+            return null;
+        }
+        
         var index = sentence.Text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
         if (index == -1) return null;
         

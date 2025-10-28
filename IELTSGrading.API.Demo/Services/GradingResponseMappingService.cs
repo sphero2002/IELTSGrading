@@ -183,6 +183,12 @@ public class GradingResponseMappingService
     /// </summary>
     private IssueDto? MapGrammarError(GrammarErrorDto error, SentencePosition sentence)
     {
+        // Validate error object to prevent null reference exceptions
+        if (error == null || string.IsNullOrEmpty(error.IncorrectForm))
+        {
+            return null;
+        }
+        
         var wordPosition = TextPositionHelper.FindWordPosition(sentence, error.IncorrectForm);
         if (wordPosition == null) return null;
         
@@ -220,6 +226,12 @@ public class GradingResponseMappingService
     /// </summary>
     private IssueDto? MapVocabularyError(WordChoiceErrorDto error, SentencePosition sentence)
     {
+        // Validate error object to prevent null reference exceptions
+        if (error == null || string.IsNullOrEmpty(error.IncorrectWord))
+        {
+            return null;
+        }
+        
         var wordPosition = TextPositionHelper.FindWordPosition(sentence, error.IncorrectWord);
         if (wordPosition == null) return null;
         
@@ -256,6 +268,12 @@ public class GradingResponseMappingService
     /// </summary>
     private IssueDto? MapPunctuationError(PunctuationErrorDto error, SentencePosition sentence)
     {
+        // Validate error object to prevent null reference exceptions
+        if (error == null || string.IsNullOrEmpty(error.IncorrectPunctuation))
+        {
+            return null;
+        }
+        
         var wordPosition = TextPositionHelper.FindWordPosition(sentence, error.IncorrectPunctuation);
         if (wordPosition == null) return null;
         
@@ -268,21 +286,21 @@ public class GradingResponseMappingService
             {
                 Start = wordPosition.StartPosition,
                 End = wordPosition.EndPosition,
-                Text = error.IncorrectPunctuation
+                Text = error.IncorrectPunctuation ?? "N/A"
             },
             Correction = new CorrectionDto
             {
-                SuggestedText = error.CorrectPunctuation,
-                Explanation = error.Explanation,
-                Rule = error.Rule
+                SuggestedText = error.CorrectPunctuation ?? "N/A",
+                Explanation = error.Explanation ?? "No explanation provided",
+                Rule = error.Rule ?? "No rule specified"
             },
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
                 HighlightColor = "#E6F3FF", // Light blue
-                Category = error.ErrorType,
-                OriginalSentence = error.OriginalSentence,
-                CorrectedSentence = error.CorrectedSentence
+                Category = error.ErrorType ?? "Punctuation Error",
+                OriginalSentence = error.OriginalSentence ?? "N/A",
+                CorrectedSentence = error.CorrectedSentence ?? "N/A"
             }
         };
     }
@@ -292,6 +310,12 @@ public class GradingResponseMappingService
     /// </summary>
     private IssueDto? MapParaphraseIssue(ParaphraseSuggestionDto suggestion, SentencePosition sentence)
     {
+        // Validate suggestion object to prevent null reference exceptions
+        if (suggestion == null || string.IsNullOrEmpty(suggestion.OriginalPhrase))
+        {
+            return null;
+        }
+        
         var wordPosition = TextPositionHelper.FindWordPosition(sentence, suggestion.OriginalPhrase);
         if (wordPosition == null) return null;
         
