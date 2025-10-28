@@ -54,10 +54,15 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   const [listComment, setListComment] = React.useState<Suggestion[]>([]);
   const [currentAnswer, setCurrentAnswer] = React.useState<string>("");
   const [showPrompt, setShowPrompt] = React.useState(false);
-  const [activeTab, setActiveTab] = React.useState("overview");
+  const [activeTab, setActiveTab] = React.useState("lexical");
   const [selectedIssueId, setSelectedIssueId] = React.useState<string | null>(
     null
   );
+  const [hoveredIssue, setHoveredIssue] = React.useState<any | null>(null);
+  const [tooltipPos, setTooltipPos] = React.useState<{ x: number; y: number }>({
+    x: 0,
+    y: 0,
+  });
   const [allIssues, setAllIssues] = React.useState<any[]>([]);
   const [essayIssues, setEssayIssues] = React.useState<any[]>([]);
   const [criteriaIssues, setCriteriaIssues] = React.useState<any[]>([]);
@@ -191,11 +196,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   }, [apiResponse]);
 
   const tabs = [
-    { key: "overview", label: "Overview" },
-    { key: "task", label: "Task" },
-    { key: "coherence", label: "C&C" },
+    // { key: "overview", label: "Overview" },
     { key: "lexical", label: "Lexical" },
     { key: "grammar", label: "Grammar" },
+    { key: "task", label: "Task" },
+    { key: "coherence", label: "C&C" },
   ];
 
   async function handleUpdate(e: React.FormEvent) {
@@ -398,12 +403,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           className={`${severityColor} cursor-pointer ${
             isSelected ? "ring-2 ring-gray-400" : ""
           }`}
-          title={`${issue.metadata?.category || issue.type}: ${
-            issue.correction.explanation
-          }`}
           onClick={() => {
             console.log("Clicked issue:", issue.id, issue.type);
-            setSelectedIssueId(issue.id);
+            setSelectedIssueId((prev) => (prev === issue.id ? null : issue.id));
 
             // Auto switch to appropriate tab based on issue type
             const issueType = issue.type;
@@ -417,6 +419,14 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               setActiveTab("coherence");
             }
           }}
+          onMouseEnter={(e) => {
+            setHoveredIssue(issue);
+            setTooltipPos({ x: e.clientX + 12, y: e.clientY + 12 });
+          }}
+          onMouseMove={(e) => {
+            setTooltipPos({ x: e.clientX + 12, y: e.clientY + 12 });
+          }}
+          onMouseLeave={() => setHoveredIssue(null)}
         >
           {issueText}
         </span>
@@ -561,7 +571,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           ? "bg-blue-100 ring-2 ring-blue-300"
                           : "hover:bg-blue-100"
                       }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
+                      onClick={() =>
+                        setSelectedIssueId((prev) =>
+                          prev === issue.id ? null : issue.id
+                        )
+                      }
                     >
                       <div className="flex justify-between items-center mb-3">
                         <span className="bg-blue-500 text-white px-3 py-1 rounded text-sm font-bold">
@@ -595,7 +609,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                                 )}
                           </div>
                         </div>
-                        <div className="mt-2 text-xs text-gray-500">
+
+                        {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
                             Strikethrough
                           </span>{" "}
@@ -604,19 +619,22 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div>
+                        </div> */}
                       </div>
 
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-1">
-                          Explanation:
+                      {selectedIssueId === issue.id && (
+                        <div className="mb-3">
+                          <div className="text-sm font-semibold text-gray-600 mb-1">
+                            Explanation:
+                          </div>
+                          <div className="text-gray-700 leading-relaxed">
+                            {issue.correction.explanation}
+                          </div>
                         </div>
-                        <div className="text-gray-700 leading-relaxed">
-                          {issue.correction.explanation}
-                        </div>
-                      </div>
+                      )}
 
-                      {issue.correction.examples &&
+                      {selectedIssueId === issue.id &&
+                        issue.correction.examples &&
                         issue.correction.examples.length > 0 && (
                           <div>
                             <div className="text-sm font-semibold text-gray-600 mb-2">
@@ -719,7 +737,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           ? "bg-green-100 ring-2 ring-green-300"
                           : "hover:bg-green-100"
                       }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
+                      onClick={() =>
+                        setSelectedIssueId((prev) =>
+                          prev === issue.id ? null : issue.id
+                        )
+                      }
                     >
                       <div className="flex justify-between items-center mb-3">
                         <span className="bg-green-500 text-white px-3 py-1 rounded text-sm font-bold">
@@ -753,7 +775,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                                 )}
                           </div>
                         </div>
-                        <div className="mt-2 text-xs text-gray-500">
+                        {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
                             Strikethrough
                           </span>{" "}
@@ -762,19 +784,22 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div>
+                        </div> */}
                       </div>
 
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-1">
-                          Explanation:
+                      {selectedIssueId === issue.id && (
+                        <div className="mb-3">
+                          <div className="text-sm font-semibold text-gray-600 mb-1">
+                            Explanation:
+                          </div>
+                          <div className="text-gray-700 leading-relaxed">
+                            {issue.correction.explanation}
+                          </div>
                         </div>
-                        <div className="text-gray-700 leading-relaxed">
-                          {issue.correction.explanation}
-                        </div>
-                      </div>
+                      )}
 
-                      {issue.correction.examples &&
+                      {selectedIssueId === issue.id &&
+                        issue.correction.examples &&
                         issue.correction.examples.length > 0 && (
                           <div>
                             <div className="text-sm font-semibold text-gray-600 mb-2">
@@ -880,7 +905,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           ? "bg-orange-100 ring-2 ring-orange-300"
                           : "hover:bg-orange-100"
                       }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
+                      onClick={() =>
+                        setSelectedIssueId((prev) =>
+                          prev === issue.id ? null : issue.id
+                        )
+                      }
                     >
                       <div className="flex justify-between items-center mb-3">
                         <span className="bg-orange-500 text-white px-3 py-1 rounded text-sm font-bold">
@@ -914,7 +943,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                                 )}
                           </div>
                         </div>
-                        <div className="mt-2 text-xs text-gray-500">
+                        {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
                             Strikethrough
                           </span>{" "}
@@ -923,19 +952,22 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div>
+                        </div> */}
                       </div>
 
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-1">
-                          Explanation:
+                      {selectedIssueId === issue.id && (
+                        <div className="mb-3">
+                          <div className="text-sm font-semibold text-gray-600 mb-1">
+                            Explanation:
+                          </div>
+                          <div className="text-gray-700 leading-relaxed">
+                            {issue.correction.explanation}
+                          </div>
                         </div>
-                        <div className="text-gray-700 leading-relaxed">
-                          {issue.correction.explanation}
-                        </div>
-                      </div>
+                      )}
 
-                      {issue.correction.examples &&
+                      {selectedIssueId === issue.id &&
+                        issue.correction.examples &&
                         issue.correction.examples.length > 0 && (
                           <div>
                             <div className="text-sm font-semibold text-gray-600 mb-2">
@@ -1040,7 +1072,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           ? "bg-red-100 ring-2 ring-red-300"
                           : "hover:bg-red-100"
                       }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
+                      onClick={() =>
+                        setSelectedIssueId((prev) =>
+                          prev === issue.id ? null : issue.id
+                        )
+                      }
                     >
                       <div className="flex justify-between items-center mb-3">
                         <span className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold">
@@ -1074,7 +1110,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                                 )}
                           </div>
                         </div>
-                        <div className="mt-2 text-xs text-gray-500">
+                        {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
                             Strikethrough
                           </span>{" "}
@@ -1083,19 +1119,22 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div>
+                        </div> */}
                       </div>
 
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-1">
-                          Explanation:
+                      {selectedIssueId === issue.id && (
+                        <div className="mb-3">
+                          <div className="text-sm font-semibold text-gray-600 mb-1">
+                            Explanation:
+                          </div>
+                          <div className="text-gray-700 leading-relaxed">
+                            {issue.correction.explanation}
+                          </div>
                         </div>
-                        <div className="text-gray-700 leading-relaxed">
-                          {issue.correction.explanation}
-                        </div>
-                      </div>
+                      )}
 
-                      {issue.correction.examples &&
+                      {selectedIssueId === issue.id &&
+                        issue.correction.examples &&
                         issue.correction.examples.length > 0 && (
                           <div>
                             <div className="text-sm font-semibold text-gray-600 mb-2">
@@ -1547,6 +1586,67 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               </div>
             </div>
           </div>
+          {hoveredIssue && (
+            <div
+              className="fixed z-50 max-w-md pointer-events-none"
+              style={{ left: tooltipPos.x, top: tooltipPos.y }}
+            >
+              <div className="bg-white shadow-lg border border-gray-200 rounded-lg p-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span
+                    className="px-2 py-0.5 rounded text-xs font-bold text-white"
+                    style={{
+                      backgroundColor: hoveredIssue.type?.includes("grammar")
+                        ? "#EF4444"
+                        : hoveredIssue.type?.includes("vocabulary") ||
+                          hoveredIssue.type?.includes("lexical")
+                        ? "#F59E0B"
+                        : hoveredIssue.type?.includes("coherence")
+                        ? "#10B981"
+                        : "#3B82F6",
+                    }}
+                  >
+                    {hoveredIssue.metadata?.category || hoveredIssue.type}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-xs font-bold ${
+                      hoveredIssue.severity === "high"
+                        ? "bg-red-100 text-red-800"
+                        : hoveredIssue.severity === "medium"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-green-100 text-green-800"
+                    }`}
+                  >
+                    {hoveredIssue.severity}
+                  </span>
+                </div>
+                <div className="text-sm text-gray-700 leading-relaxed">
+                  {hoveredIssue.correction?.explanation}
+                </div>
+                {hoveredIssue.correction?.examples &&
+                  hoveredIssue.correction.examples.length > 0 && (
+                    <div className="mt-2">
+                      <div className="text-xs font-semibold text-gray-600 mb-1">
+                        Examples:
+                      </div>
+                      <ul className="space-y-1">
+                        {hoveredIssue.correction.examples
+                          .slice(0, 3)
+                          .map((example: string, exIndex: number) => (
+                            <li
+                              key={exIndex}
+                              className="flex items-start gap-2 text-xs text-gray-600"
+                            >
+                              <span className="text-gray-400 mt-0.5">•</span>
+                              <span>{example}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -1554,3 +1654,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 };
 
 export default WritingResutl;
+
+// Tooltip renderer appended near the root of the component tree
+// Rendered conditionally within the component return above
