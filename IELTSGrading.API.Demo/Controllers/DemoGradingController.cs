@@ -75,7 +75,7 @@ public class DemoGradingController : ControllerBase
             _logger.LogInformation("File content read successfully. Length: {ContentLength} characters", essay.Length);
             
             _logger.LogInformation("Grading essay: {WordCount} words, File: {FileName}", 
-                essay.GetWordCount(), request.EssayFile.FileName);
+                essay.GetWordCount(), request.EssayFile?.FileName ?? "unknown");
             
             var languageName = GetLanguageName(request.Language);
             
@@ -979,7 +979,7 @@ Provide vocabulary suggestions with:
         var chunkResults = await Task.WhenAll(chunkTasks);
         
         // Merge all chunk results
-        var mergedResult = MergeLexicalChunkResults(chunkResults);
+        var mergedResult = MergeLexicalChunkResults(chunkResults, essay);
         
         _logger.LogInformation("Detailed lexical analysis completed. Found {SentenceCount} sentence analyses",
             mergedResult.SentenceAnalysis.Count);
@@ -1060,7 +1060,7 @@ Provide vocabulary suggestions with:
     /// <summary>
     /// Merge multiple chunk analysis results into one comprehensive result
     /// </summary>
-    private LexicalResourceDetailDto MergeLexicalChunkResults(LexicalResourceAnalysisResult[] chunkResults)
+    private LexicalResourceDetailDto MergeLexicalChunkResults(LexicalResourceAnalysisResult[] chunkResults, string essayText)
     {
         var validResults = chunkResults.Where(r => r.BandScore > 0).ToList();
         
@@ -1110,6 +1110,7 @@ Provide vocabulary suggestions with:
             Weaknesses = allWeaknesses,
             SentenceAnalysis = allSentenceAnalyses.Select(s => new SentenceLevelAnalysisDto
             {
+                Position = FindSentencePosition(essayText, s.OriginalSentence),
                 OriginalSentence = s.OriginalSentence,
                 ImprovedSentence = s.ImprovedSentence,
                 Issues = s.Issues,
@@ -1177,7 +1178,7 @@ Provide vocabulary suggestions with:
         var chunkResults = await Task.WhenAll(chunkTasks);
         
         // Merge all chunk results
-        var mergedResult = MergeGrammarChunkResults(chunkResults);
+        var mergedResult = MergeGrammarChunkResults(chunkResults, essay);
         
         _logger.LogInformation("Detailed grammar analysis completed. Found {SentenceCount} sentence analyses",
             mergedResult.SentenceAnalysis.Count());
@@ -1225,7 +1226,7 @@ Provide vocabulary suggestions with:
     /// <summary>
     /// Merge multiple grammar chunk analysis results into one comprehensive result
     /// </summary>
-    private GrammarDetailDto MergeGrammarChunkResults(GrammarAnalysisResult[] chunkResults)
+    private GrammarDetailDto MergeGrammarChunkResults(GrammarAnalysisResult[] chunkResults, string essayText)
     {
         var validResults = chunkResults.Where(r => r.BandScore > 0).ToList();
         
@@ -1270,6 +1271,7 @@ Provide vocabulary suggestions with:
             Weaknesses = allWeaknesses,
             SentenceAnalysis = allSentenceAnalyses.Select(s => new SentenceGrammarAnalysisDto
             {
+                Position = FindSentencePosition(essayText, s.OriginalSentence),
                 OriginalSentence = s.OriginalSentence,
                 CorrectedSentence = s.CorrectedSentence,
                 ErrorsFound = s.ErrorsFound,
@@ -1708,6 +1710,115 @@ Provide vocabulary suggestions with:
         
         // Default to English
         return "English";
+    }
+    
+    /// <summary>
+    /// Find position of sentence in essay text
+    /// </summary>
+    private PositionDto FindSentencePosition(string essayText, string sentence)
+    {
+        if (string.IsNullOrEmpty(essayText) || string.IsNullOrEmpty(sentence))
+        {
+            return new PositionDto
+            {
+                Start = 0,
+                End = sentence?.Length ?? 0,
+                Text = sentence ?? ""
+            };
+        }
+        
+        // Clean both texts for better matching
+        var cleanEssay = CleanTextForMatching(essayText);
+        var cleanSentence = CleanTextForMatching(sentence);
+        
+        // Try exact match first
+        var index = cleanEssay.IndexOf(cleanSentence, StringComparison.OrdinalIgnoreCase);
+        
+        if (index >= 0)
+        {
+            // Map back to original text positions
+            var originalStart = MapCleanPositionToOriginal(essayText, index);
+            var originalEnd = MapCleanPositionToOriginal(essayText, index + cleanSentence.Length);
+            
+            return new PositionDto
+            {
+                Start = originalStart,
+                End = originalEnd,
+                Text = sentence
+            };
+        }
+        
+        // If exact match fails, try similarity matching
+        var sentences = essayText.Split(new[] { '.', '!', '?' }, StringSplitOptions.RemoveEmptyEntries);
+        var bestMatch = sentences
+            .Select((s, i) => new { Sentence = s.Trim(), Index = i, Similarity = CalculateSimilarity(s.Trim(), sentence) })
+            .OrderByDescending(x => x.Similarity)
+            .FirstOrDefault();
+        
+        if (bestMatch != null && bestMatch.Similarity > 0.7)
+        {
+            var sentenceStart = essayText.IndexOf(bestMatch.Sentence, StringComparison.OrdinalIgnoreCase);
+            if (sentenceStart >= 0)
+            {
+                return new PositionDto
+                {
+                    Start = sentenceStart,
+                    End = sentenceStart + bestMatch.Sentence.Length,
+                    Text = sentence
+                };
+            }
+        }
+        
+        // Fallback to default position
+        return new PositionDto
+        {
+            Start = 0,
+            End = sentence.Length,
+            Text = sentence
+        };
+    }
+    
+    /// <summary>
+    /// Clean text for matching by removing punctuation and extra spaces
+    /// </summary>
+    private string CleanTextForMatching(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        
+        // Remove punctuation and normalize spaces
+        var cleaned = System.Text.RegularExpressions.Regex.Replace(text, @"[^\w\s]", "");
+        cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"\s+", " ");
+        
+        return cleaned.Trim().ToLowerInvariant();
+    }
+    
+    /// <summary>
+    /// Map position from cleaned text back to original text
+    /// </summary>
+    private int MapCleanPositionToOriginal(string originalText, int cleanPosition)
+    {
+        if (cleanPosition <= 0) return 0;
+        if (cleanPosition >= originalText.Length) return originalText.Length;
+        
+        // Simple approximation - in real implementation, you'd need more sophisticated mapping
+        var ratio = (double)cleanPosition / CleanTextForMatching(originalText).Length;
+        return Math.Min((int)(ratio * originalText.Length), originalText.Length);
+    }
+    
+    /// <summary>
+    /// Calculate similarity between two strings
+    /// </summary>
+    private double CalculateSimilarity(string text1, string text2)
+    {
+        if (string.IsNullOrEmpty(text1) || string.IsNullOrEmpty(text2)) return 0;
+        
+        var words1 = text1.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var words2 = text2.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        
+        var commonWords = words1.Intersect(words2).Count();
+        var totalWords = Math.Max(words1.Length, words2.Length);
+        
+        return totalWords > 0 ? (double)commonWords / totalWords : 0;
     }
     
     /// <summary>

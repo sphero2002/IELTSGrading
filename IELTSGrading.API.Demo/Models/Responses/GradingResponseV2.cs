@@ -84,14 +84,7 @@ public class LexicalResourceDetailV2Dto
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
-    
-    // Issues với position information
-    public List<IssueDto> Issues { get; set; } = new();
-    
-    // Sentence-level analysis từ AI
     public List<SentenceLevelAnalysisDto> SentenceAnalysis { get; set; } = new();
-    
-    // Statistics
     public VocabularyRangeStatsDto Stats { get; set; } = new();
 }
 
@@ -104,17 +97,7 @@ public class GrammarDetailV2Dto
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
-    
-    // Issues với position information
-    public List<IssueDto> Issues { get; set; } = new();
-    
-    // Sentence-level analysis từ AI
     public List<SentenceGrammarAnalysisDto> SentenceAnalysis { get; set; } = new();
-    
-    // Structure improvements từ AI
-    public List<StructureImprovementDto> StructureImprovements { get; set; } = new();
-    
-    // Statistics
     public GrammarStatsDto Stats { get; set; } = new();
 }
 

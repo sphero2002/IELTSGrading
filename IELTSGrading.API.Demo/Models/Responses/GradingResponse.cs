@@ -73,6 +73,7 @@ public class LexicalResourceDetailDto
 
 public class SentenceLevelAnalysisDto
 {
+    public required PositionDto Position { get; set; }
     public required string OriginalSentence { get; set; }
     public required string ImprovedSentence { get; set; }
     public List<string> Issues { get; set; } = new();
@@ -133,6 +134,7 @@ public class GrammarDetailDto
 
 public class SentenceGrammarAnalysisDto
 {
+    public required PositionDto Position { get; set; }
     public required string OriginalSentence { get; set; }
     public required string CorrectedSentence { get; set; }
     public List<string> ErrorsFound { get; set; } = new();

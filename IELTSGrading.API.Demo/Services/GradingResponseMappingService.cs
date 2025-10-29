@@ -123,6 +123,68 @@ public class GradingResponseMappingService
     {
         var issues = new List<IssueDto>();
         
+        // Extract Grammar Issues
+        if (originalResponse.GrammarDetail?.SentenceAnalysis != null)
+        {
+            foreach (var grammarAnalysis in originalResponse.GrammarDetail.SentenceAnalysis)
+            {
+                if (IsSentenceMatch(sentence.Text, grammarAnalysis.OriginalSentence))
+                {
+                    // Map Grammar Errors
+                    foreach (var error in grammarAnalysis.GrammarErrors)
+                    {
+                        var issue = MapGrammarError(error, sentence);
+                        if (issue != null) issues.Add(issue);
+                    }
+                    
+                    // Map Punctuation Errors
+                    foreach (var punctError in grammarAnalysis.PunctuationErrors)
+                    {
+                        var issue = MapPunctuationError(punctError, sentence);
+                        if (issue != null) issues.Add(issue);
+                    }
+                    
+                    // Map Structure Improvements
+                    foreach (var structure in grammarAnalysis.StructureImprovements)
+                    {
+                        var issue = MapStructureImprovement(structure, sentence);
+                        if (issue != null) issues.Add(issue);
+                    }
+                }
+            }
+        }
+        
+        // Extract Lexical Resource Issues
+        if (originalResponse.LexicalResourceDetail?.SentenceAnalysis != null)
+        {
+            foreach (var lexicalAnalysis in originalResponse.LexicalResourceDetail.SentenceAnalysis)
+            {
+                if (IsSentenceMatch(sentence.Text, lexicalAnalysis.OriginalSentence))
+                {
+                    // Map Word Choice Errors
+                    foreach (var wordError in lexicalAnalysis.WordChoiceErrors)
+                    {
+                        var issue = MapWordChoiceError(wordError, sentence);
+                        if (issue != null) issues.Add(issue);
+                    }
+                    
+                    // Map Paraphrase Suggestions
+                    foreach (var paraphrase in lexicalAnalysis.ParaphraseSuggestions)
+                    {
+                        var issue = MapParaphraseSuggestion(paraphrase, sentence);
+                        if (issue != null) issues.Add(issue);
+                    }
+                    
+                    // Map Collocation Improvements
+                    foreach (var collocation in lexicalAnalysis.CollocationImprovements)
+                    {
+                        var issue = MapCollocationImprovement(collocation, sentence);
+                        if (issue != null) issues.Add(issue);
+                    }
+                }
+            }
+        }
+        
         return issues;
     }
     
@@ -471,8 +533,8 @@ public class GradingResponseMappingService
             {
                 BandScore = 0,
                 OverallFeedback = "Lexical Resource analysis not available",
-                Issues = ExtractIssuesByType(paragraphs),
-                SentenceAnalysis = new List<SentenceLevelAnalysisDto>()
+                SentenceAnalysis = new List<SentenceLevelAnalysisDto>(),
+                Stats = new VocabularyRangeStatsDto()
             };
         }
         
@@ -482,7 +544,6 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
-            Issues = ExtractIssuesByType(paragraphs),
             SentenceAnalysis = original.SentenceAnalysis ?? new List<SentenceLevelAnalysisDto>(),
             Stats = original.VocabularyStats ?? new VocabularyRangeStatsDto()
         };
@@ -499,9 +560,8 @@ public class GradingResponseMappingService
             {
                 BandScore = 0,
                 OverallFeedback = "Grammar analysis not available",
-                Issues = ExtractIssuesByType(paragraphs),
                 SentenceAnalysis = new List<SentenceGrammarAnalysisDto>(),
-                StructureImprovements = new List<StructureImprovementDto>()
+                Stats = new GrammarStatsDto()
             };
         }
         
@@ -511,7 +571,6 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
-            Issues = ExtractIssuesByType(paragraphs),
             SentenceAnalysis = original.SentenceAnalysis ?? new List<SentenceGrammarAnalysisDto>(),
             Stats = original.GrammarStats ?? new GrammarStatsDto()
         };
@@ -907,6 +966,195 @@ public class GradingResponseMappingService
             "unclear" => "high",
             "somewhat clear" => "medium",
             "clear" => "low",
+            _ => "medium"
+        };
+    }
+    
+    /// <summary>
+    /// Map StructureImprovement thành IssueDto với position
+    /// </summary>
+    private IssueDto? MapStructureImprovement(StructureImprovementDto structure, SentencePosition sentence)
+    {
+        if (structure == null || string.IsNullOrEmpty(structure.SimpleStructure))
+        {
+            return null;
+        }
+        
+        return new IssueDto
+        {
+            Id = $"struct_{Guid.NewGuid().ToString()[..8]}",
+            Type = "grammar",
+            Severity = DetermineStructureSeverity(structure.BandLevel),
+            Position = new PositionDto
+            {
+                Start = sentence.StartPosition,
+                End = sentence.EndPosition,
+                Text = structure.SimpleStructure
+            },
+            Correction = new CorrectionDto
+            {
+                SuggestedText = structure.ImprovedStructure,
+                Explanation = structure.Explanation,
+                Alternatives = structure.AlternativeStructures
+            },
+            Metadata = new IssueMetadataDto
+            {
+                CanAutoFix = false, // Structure cần human decision
+                HighlightColor = "#FFF3E0", // Light orange
+                Category = $"Structure Improvement - {structure.ImprovementType}",
+                OriginalSentence = structure.OriginalSentence,
+                CorrectedSentence = structure.ImprovedSentence,
+                BandLevel = structure.BandLevel
+            }
+        };
+    }
+    
+    /// <summary>
+    /// Map WordChoiceError thành IssueDto với position
+    /// </summary>
+    private IssueDto? MapWordChoiceError(WordChoiceErrorDto wordError, SentencePosition sentence)
+    {
+        if (wordError == null || string.IsNullOrEmpty(wordError.IncorrectWord))
+        {
+            return null;
+        }
+        
+        var wordPosition = TextPositionHelper.FindWordPosition(sentence, wordError.IncorrectWord);
+        if (wordPosition == null) return null;
+        
+        return new IssueDto
+        {
+            Id = $"word_{Guid.NewGuid().ToString()[..8]}",
+            Type = "vocabulary",
+            Severity = DetermineWordChoiceSeverity(wordError.ErrorType),
+            Position = new PositionDto
+            {
+                Start = wordPosition.StartPosition,
+                End = wordPosition.EndPosition,
+                Text = wordError.IncorrectWord
+            },
+            Correction = new CorrectionDto
+            {
+                SuggestedText = wordError.CorrectWord,
+                Explanation = wordError.Explanation,
+                Alternatives = wordError.AdditionalOptions
+            },
+            Metadata = new IssueMetadataDto
+            {
+                CanAutoFix = true,
+                HighlightColor = "#E8F5E8", // Light green
+                Category = $"Word Choice - {wordError.ErrorType}",
+                OriginalSentence = sentence.Text,
+                CorrectedSentence = BuildCorrectedSentence(sentence.Text, wordError.IncorrectWord, wordError.CorrectWord)
+            }
+        };
+    }
+    
+    /// <summary>
+    /// Map ParaphraseSuggestion thành IssueDto với position
+    /// </summary>
+    private IssueDto? MapParaphraseSuggestion(ParaphraseSuggestionDto paraphrase, SentencePosition sentence)
+    {
+        if (paraphrase == null || string.IsNullOrEmpty(paraphrase.OriginalPhrase))
+        {
+            return null;
+        }
+        
+        var phrasePosition = TextPositionHelper.FindWordPosition(sentence, paraphrase.OriginalPhrase);
+        if (phrasePosition == null) return null;
+        
+        return new IssueDto
+        {
+            Id = $"para_{Guid.NewGuid().ToString()[..8]}",
+            Type = "paraphrase",
+            Severity = "medium",
+            Position = new PositionDto
+            {
+                Start = phrasePosition.StartPosition,
+                End = phrasePosition.EndPosition,
+                Text = paraphrase.OriginalPhrase
+            },
+            Correction = new CorrectionDto
+            {
+                SuggestedText = paraphrase.SuggestedPhrase,
+                Explanation = paraphrase.Explanation,
+                Alternatives = paraphrase.AlternativeOptions
+            },
+            Metadata = new IssueMetadataDto
+            {
+                CanAutoFix = true,
+                HighlightColor = "#F3E5F5", // Light purple
+                Category = "Paraphrase Suggestion",
+                OriginalSentence = sentence.Text,
+                CorrectedSentence = BuildCorrectedSentence(sentence.Text, paraphrase.OriginalPhrase, paraphrase.SuggestedPhrase)
+            }
+        };
+    }
+    
+    /// <summary>
+    /// Map CollocationImprovement thành IssueDto với position
+    /// </summary>
+    private IssueDto? MapCollocationImprovement(CollocationImprovementDto collocation, SentencePosition sentence)
+    {
+        if (collocation == null || string.IsNullOrEmpty(collocation.WeakCollocation))
+        {
+            return null;
+        }
+        
+        var collocationPosition = TextPositionHelper.FindWordPosition(sentence, collocation.WeakCollocation);
+        if (collocationPosition == null) return null;
+        
+        return new IssueDto
+        {
+            Id = $"coll_{Guid.NewGuid().ToString()[..8]}",
+            Type = "vocabulary",
+            Severity = "medium",
+            Position = new PositionDto
+            {
+                Start = collocationPosition.StartPosition,
+                End = collocationPosition.EndPosition,
+                Text = collocation.WeakCollocation
+            },
+            Correction = new CorrectionDto
+            {
+                SuggestedText = collocation.StrongCollocation,
+                Explanation = collocation.Explanation,
+                Alternatives = collocation.RelatedCollocations
+            },
+            Metadata = new IssueMetadataDto
+            {
+                CanAutoFix = true,
+                HighlightColor = "#E1F5FE", // Light cyan
+                Category = "Collocation Improvement",
+                OriginalSentence = sentence.Text,
+                CorrectedSentence = BuildCorrectedSentence(sentence.Text, collocation.WeakCollocation, collocation.StrongCollocation)
+            }
+        };
+    }
+    
+    /// <summary>
+    /// Determine severity dựa trên structure band level
+    /// </summary>
+    private string DetermineStructureSeverity(string bandLevel)
+    {
+        if (string.IsNullOrEmpty(bandLevel)) return "medium";
+        
+        if (bandLevel.Contains("5") || bandLevel.Contains("6")) return "high";
+        if (bandLevel.Contains("7")) return "medium";
+        return "low";
+    }
+    
+    /// <summary>
+    /// Determine severity dựa trên word choice error type
+    /// </summary>
+    private string DetermineWordChoiceSeverity(string errorType)
+    {
+        return errorType.ToLowerInvariant() switch
+        {
+            "inappropriate word" => "high",
+            "wrong register" => "high",
+            "imprecise meaning" => "medium",
+            "repetitive word" => "low",
             _ => "medium"
         };
     }
