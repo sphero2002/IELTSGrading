@@ -24,7 +24,7 @@ export type WritingPracticeFormProps = {
 export default function WritingPracticeForm({
   defaultPrompt = "",
   defaultEssay = "",
-  maxEssayChars = 2000,
+  maxEssayChars = 20000,
   onSubmit,
   isLoading = false,
 }: WritingPracticeFormProps) {
@@ -37,7 +37,7 @@ export default function WritingPracticeForm({
     defaultValues: {
       prompt: defaultPrompt,
       essay: defaultEssay,
-      language: "Vietnamese",
+      language: "English",
     },
     mode: "onBlur",
   });
