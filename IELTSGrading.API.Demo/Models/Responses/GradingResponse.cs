@@ -68,9 +68,6 @@ public class LexicalResourceDetailDto
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
     public List<SentenceLevelAnalysisDto> SentenceAnalysis { get; set; } = new();
-    public List<ParaphraseSuggestionDto> ParaphraseSuggestions { get; set; } = new();
-    public List<WordChoiceErrorDto> WordChoiceErrors { get; set; } = new();
-    public List<CollocationImprovementDto> CollocationImprovements { get; set; } = new();
     public VocabularyRangeStatsDto? VocabularyStats { get; set; }
 }
 
@@ -82,16 +79,16 @@ public class SentenceLevelAnalysisDto
     public List<string> Improvements { get; set; } = new();
     public required string Explanation { get; set; }
     public decimal QualityScore { get; set; }
+    public List<ParaphraseSuggestionDto> ParaphraseSuggestions { get; set; } = new();
+    public List<WordChoiceErrorDto> WordChoiceErrors { get; set; } = new();
+    public List<CollocationImprovementDto> CollocationImprovements { get; set; } = new();
 }
 
 public class ParaphraseSuggestionDto
 {
     public required string OriginalPhrase { get; set; }
     public required string SuggestedPhrase { get; set; }
-    public required string OriginalContext { get; set; }
-    public required string ImprovedContext { get; set; }
     public required string Explanation { get; set; }
-    public string BandLevel { get; set; } = "7.0";
     public List<string> AlternativeOptions { get; set; } = new();
 }
 
@@ -99,8 +96,6 @@ public class WordChoiceErrorDto
 {
     public required string IncorrectWord { get; set; }
     public required string CorrectWord { get; set; }
-    public required string OriginalSentence { get; set; }
-    public required string CorrectedSentence { get; set; }
     public required string ErrorType { get; set; }
     public required string Explanation { get; set; }
     public List<string> AdditionalOptions { get; set; } = new();
@@ -110,11 +105,8 @@ public class CollocationImprovementDto
 {
     public required string WeakCollocation { get; set; }
     public required string StrongCollocation { get; set; }
-    public required string OriginalSentence { get; set; }
-    public required string ImprovedSentence { get; set; }
     public required string Explanation { get; set; }
     public List<string> RelatedCollocations { get; set; } = new();
-    public string BandLevel { get; set; } = "7.0";
 }
 
 public class VocabularyRangeStatsDto
@@ -136,9 +128,6 @@ public class GrammarDetailDto
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
     public List<SentenceGrammarAnalysisDto> SentenceAnalysis { get; set; } = new();
-    public List<GrammarErrorDto> GrammarErrors { get; set; } = new();
-    public List<StructureImprovementDto> StructureImprovements { get; set; } = new();
-    public List<PunctuationErrorDto> PunctuationErrors { get; set; } = new();
     public GrammarStatsDto? GrammarStats { get; set; }
 }
 
@@ -151,6 +140,9 @@ public class SentenceGrammarAnalysisDto
     public required string Explanation { get; set; }
     public decimal ComplexityScore { get; set; }
     public decimal AccuracyScore { get; set; }
+    public List<GrammarErrorDto> GrammarErrors { get; set; } = new();
+    public List<StructureImprovementDto> StructureImprovements { get; set; } = new();
+    public List<PunctuationErrorDto> PunctuationErrors { get; set; } = new();
 }
 
 public class GrammarErrorDto

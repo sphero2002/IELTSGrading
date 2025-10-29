@@ -123,58 +123,6 @@ public class GradingResponseMappingService
     {
         var issues = new List<IssueDto>();
         
-        // Extract Grammar Issues
-        if (originalResponse.GrammarDetail?.GrammarErrors != null)
-        {
-            foreach (var error in originalResponse.GrammarDetail.GrammarErrors)
-            {
-                if (IsSentenceMatch(sentence.Text, error.OriginalSentence))
-                {
-                    var issue = MapGrammarError(error, sentence);
-                    if (issue != null) issues.Add(issue);
-                }
-            }
-        }
-        
-        // Extract Vocabulary Issues
-        if (originalResponse.LexicalResourceDetail?.WordChoiceErrors != null)
-        {
-            foreach (var error in originalResponse.LexicalResourceDetail.WordChoiceErrors)
-            {
-                if (IsSentenceMatch(sentence.Text, error.OriginalSentence))
-                {
-                    var issue = MapVocabularyError(error, sentence);
-                    if (issue != null) issues.Add(issue);
-                }
-            }
-        }
-        
-        // Extract Punctuation Issues
-        if (originalResponse.GrammarDetail?.PunctuationErrors != null)
-        {
-            foreach (var error in originalResponse.GrammarDetail.PunctuationErrors)
-            {
-                if (IsSentenceMatch(sentence.Text, error.OriginalSentence))
-                {
-                    var issue = MapPunctuationError(error, sentence);
-                    if (issue != null) issues.Add(issue);
-                }
-            }
-        }
-        
-        // Extract Lexical Issues (Paraphrase suggestions)
-        if (originalResponse.LexicalResourceDetail?.ParaphraseSuggestions != null)
-        {
-            foreach (var suggestion in originalResponse.LexicalResourceDetail.ParaphraseSuggestions)
-            {
-                if (IsSentenceMatch(sentence.Text, suggestion.OriginalContext))
-                {
-                    var issue = MapParaphraseIssue(suggestion, sentence);
-                    if (issue != null) issues.Add(issue);
-                }
-            }
-        }
-        
         return issues;
     }
     
@@ -214,48 +162,6 @@ public class GradingResponseMappingService
             {
                 CanAutoFix = true,
                 HighlightColor = "#FFE6E6", // Light red
-                Category = error.ErrorType,
-                OriginalSentence = error.OriginalSentence,
-                CorrectedSentence = error.CorrectedSentence
-            }
-        };
-    }
-    
-    /// <summary>
-    /// Map Vocabulary Error sang IssueDto
-    /// </summary>
-    private IssueDto? MapVocabularyError(WordChoiceErrorDto error, SentencePosition sentence)
-    {
-        // Validate error object to prevent null reference exceptions
-        if (error == null || string.IsNullOrEmpty(error.IncorrectWord))
-        {
-            return null;
-        }
-        
-        var wordPosition = TextPositionHelper.FindWordPosition(sentence, error.IncorrectWord);
-        if (wordPosition == null) return null;
-        
-        return new IssueDto
-        {
-            Id = $"vocab_{Guid.NewGuid().ToString()[..8]}",
-            Type = "vocabulary",
-            Severity = "medium",
-            Position = new PositionDto
-            {
-                Start = wordPosition.StartPosition,
-                End = wordPosition.EndPosition,
-                Text = error.IncorrectWord
-            },
-            Correction = new CorrectionDto
-            {
-                SuggestedText = error.CorrectWord,
-                Alternatives = error.AdditionalOptions,
-                Explanation = error.Explanation
-            },
-            Metadata = new IssueMetadataDto
-            {
-                CanAutoFix = true,
-                HighlightColor = "#FFF3CD", // Light yellow
                 Category = error.ErrorType,
                 OriginalSentence = error.OriginalSentence,
                 CorrectedSentence = error.CorrectedSentence
@@ -305,57 +211,6 @@ public class GradingResponseMappingService
         };
     }
     
-    /// <summary>
-    /// Map Paraphrase Suggestion sang IssueDto
-    /// </summary>
-    private IssueDto? MapParaphraseIssue(ParaphraseSuggestionDto suggestion, SentencePosition sentence)
-    {
-        // Validate suggestion object to prevent null reference exceptions
-        if (suggestion == null || string.IsNullOrEmpty(suggestion.OriginalPhrase))
-        {
-            return null;
-        }
-        
-        var wordPosition = TextPositionHelper.FindWordPosition(sentence, suggestion.OriginalPhrase);
-        if (wordPosition == null) return null;
-        
-        // Xây dựng câu đã được thay thế để trả về metadata rõ ràng cho FE
-        var correctedSentenceText = BuildCorrectedSentence(
-            sentence.Text,
-            suggestion.OriginalPhrase,
-            suggestion.SuggestedPhrase);
-
-        return new IssueDto
-        {
-            Id = $"para_{Guid.NewGuid().ToString()[..8]}",
-            Type = "paraphrase",
-            Severity = "low",
-            Position = new PositionDto
-            {
-                Start = wordPosition.StartPosition,
-                End = wordPosition.EndPosition,
-                Text = suggestion.OriginalPhrase
-            },
-            Correction = new CorrectionDto
-            {
-                SuggestedText = suggestion.SuggestedPhrase,
-                Alternatives = suggestion.AlternativeOptions,
-                Explanation = suggestion.Explanation
-            },
-            Metadata = new IssueMetadataDto
-            {
-                CanAutoFix = false, // Paraphrase cần user decision
-                HighlightColor = "#F0F8FF", // Very light blue
-                Category = "Paraphrase Suggestion",
-                BandLevel = suggestion.BandLevel,
-                OriginalSentence = string.IsNullOrWhiteSpace(suggestion.OriginalContext)
-                    ? sentence.Text
-                    : suggestion.OriginalContext,
-                CorrectedSentence = correctedSentenceText
-            }
-        };
-    }
-
     /// <summary>
     /// Tạo câu corrected bằng cách thay thế cụm từ gốc bằng gợi ý
     /// </summary>
@@ -616,7 +471,8 @@ public class GradingResponseMappingService
             {
                 BandScore = 0,
                 OverallFeedback = "Lexical Resource analysis not available",
-                Issues = ExtractIssuesByType(paragraphs, "vocabulary", "paraphrase")
+                Issues = ExtractIssuesByType(paragraphs),
+                SentenceAnalysis = new List<SentenceLevelAnalysisDto>()
             };
         }
         
@@ -626,7 +482,8 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
-            Issues = ExtractIssuesByType(paragraphs, "vocabulary", "paraphrase"),
+            Issues = ExtractIssuesByType(paragraphs),
+            SentenceAnalysis = original.SentenceAnalysis ?? new List<SentenceLevelAnalysisDto>(),
             Stats = original.VocabularyStats ?? new VocabularyRangeStatsDto()
         };
     }
@@ -642,7 +499,9 @@ public class GradingResponseMappingService
             {
                 BandScore = 0,
                 OverallFeedback = "Grammar analysis not available",
-                Issues = ExtractIssuesByType(paragraphs, "grammar", "punctuation")
+                Issues = ExtractIssuesByType(paragraphs),
+                SentenceAnalysis = new List<SentenceGrammarAnalysisDto>(),
+                StructureImprovements = new List<StructureImprovementDto>()
             };
         }
         
@@ -652,7 +511,8 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
-            Issues = ExtractIssuesByType(paragraphs, "grammar", "punctuation"),
+            Issues = ExtractIssuesByType(paragraphs),
+            SentenceAnalysis = original.SentenceAnalysis ?? new List<SentenceGrammarAnalysisDto>(),
             Stats = original.GrammarStats ?? new GrammarStatsDto()
         };
     }
@@ -660,12 +520,11 @@ public class GradingResponseMappingService
     /// <summary>
     /// Extract issues theo type từ paragraphs
     /// </summary>
-    private List<IssueDto> ExtractIssuesByType(List<ParagraphDto> paragraphs, params string[] types)
+    private List<IssueDto> ExtractIssuesByType(List<ParagraphDto> paragraphs)
     {
         return paragraphs
             .SelectMany(p => p.Sentences)
             .SelectMany(s => s.Issues)
-            .Where(i => types.Contains(i.Type))
             .ToList();
     }
     

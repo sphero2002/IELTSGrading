@@ -10,9 +10,6 @@ public class GrammarAnalysisResult
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
     public List<SentenceGrammarAnalysis> SentenceAnalysis { get; set; } = new();
-    public List<GrammarError> GrammarErrors { get; set; } = new();
-    public List<StructureImprovement> StructureImprovements { get; set; } = new();
-    public List<PunctuationError> PunctuationErrors { get; set; } = new();
     public GrammarStats? GrammarStats { get; set; }
 }
 
@@ -28,6 +25,9 @@ public class SentenceGrammarAnalysis
     public required string Explanation { get; set; }
     public decimal ComplexityScore { get; set; } // 0-10 rating for sentence complexity
     public decimal AccuracyScore { get; set; } // 0-10 rating for grammatical accuracy
+    public List<GrammarError> GrammarErrors { get; set; } = new();
+    public List<StructureImprovement> StructureImprovements { get; set; } = new();
+    public List<PunctuationError> PunctuationErrors { get; set; } = new();
 }
 
 /// <summary>

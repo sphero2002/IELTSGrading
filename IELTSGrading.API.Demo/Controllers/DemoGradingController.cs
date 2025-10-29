@@ -981,10 +981,8 @@ Provide vocabulary suggestions with:
         // Merge all chunk results
         var mergedResult = MergeLexicalChunkResults(chunkResults);
         
-        _logger.LogInformation("Detailed lexical analysis completed. Found {SentenceCount} sentence analyses, {ParaphraseCount} paraphrase suggestions, {ErrorCount} word choice errors",
-            mergedResult.SentenceAnalysis.Count,
-            mergedResult.ParaphraseSuggestions.Count,
-            mergedResult.WordChoiceErrors.Count);
+        _logger.LogInformation("Detailed lexical analysis completed. Found {SentenceCount} sentence analyses",
+            mergedResult.SentenceAnalysis.Count);
         
         return mergedResult;
     }
@@ -1021,12 +1019,42 @@ Provide vocabulary suggestions with:
                 OverallFeedback = "Analysis failed for this chunk",
                 Strengths = new List<string>(),
                 Weaknesses = new List<string>(),
-                SentenceAnalysis = new List<SentenceLevelAnalysis>(),
-                ParaphraseSuggestions = new List<ParaphraseSuggestion>(),
-                WordChoiceErrors = new List<WordChoiceError>(),
-                CollocationImprovements = new List<CollocationImprovement>()
+                SentenceAnalysis = new List<SentenceLevelAnalysis>()
             };
         }
+    }
+    
+    /// <summary>
+    /// Calculate quality score based on number of issues and improvements: Max 7 - (issues × 1) - (improvements × 0.25)
+    /// </summary>
+    private decimal CalculateQualityScore(List<string> issues, List<string> improvements)
+    {
+        var issueCount = issues?.Count ?? 0;
+        var improvementCount = improvements?.Count ?? 0;
+        var calculatedScore = Math.Max(0, 7.0m - (issueCount * 1m) - (improvementCount * 0.25m));
+        return Math.Min(7.0m, calculatedScore);
+    }
+    
+    /// <summary>
+    /// Calculate complexity score based on number of errors and corrections: Max 7 - (errors × 1) - (corrections × 0.25)
+    /// </summary>
+    private decimal CalculateComplexityScore(List<string> errorsFound, List<string> correctionsApplied)
+    {
+        var errorCount = errorsFound?.Count ?? 0;
+        var correctionCount = correctionsApplied?.Count ?? 0;
+        var calculatedScore = Math.Max(0, 7.0m - (errorCount * 1m) - (correctionCount * 0.25m));
+        return Math.Min(7.0m, calculatedScore);
+    }
+    
+    /// <summary>
+    /// Calculate accuracy score based on number of errors and corrections: Max 7 - (errors × 1) - (corrections × 0.25)
+    /// </summary>
+    private decimal CalculateAccuracyScore(List<string> errorsFound, List<string> correctionsApplied)
+    {
+        var errorCount = errorsFound?.Count ?? 0;
+        var correctionCount = correctionsApplied?.Count ?? 0;
+        var calculatedScore = Math.Max(0, 7.0m - (errorCount * 1m) - (correctionCount * 0.25m));
+        return Math.Min(7.0m, calculatedScore);
     }
     
     /// <summary>
@@ -1047,24 +1075,27 @@ Provide vocabulary suggestions with:
             };
         }
         
-        // Calculate average band score
-        var avgBandScore = validResults.Average(r => r.BandScore);
-        
-        // Merge all analyses
+        // Merge all analyses first
         var allSentenceAnalyses = validResults.SelectMany(r => r.SentenceAnalysis).ToList();
-        var allParaphrases = validResults.SelectMany(r => r.ParaphraseSuggestions).ToList();
-        var allWordErrors = validResults.SelectMany(r => r.WordChoiceErrors).ToList();
-        var allCollocations = validResults.SelectMany(r => r.CollocationImprovements).ToList();
+        
+        // Calculate average band score from sentence quality scores
+        var allQualityScores = allSentenceAnalyses.Select(s => CalculateQualityScore(s.Issues, s.Improvements)).ToList();
+        var avgBandScore = allQualityScores.Any() ? allQualityScores.Average() : 0;
+        
         var allStrengths = validResults.SelectMany(r => r.Strengths).Distinct().ToList();
         var allWeaknesses = validResults.SelectMany(r => r.Weaknesses).Distinct().ToList();
         
         // Build overall feedback
+        var totalParaphrases = allSentenceAnalyses.Sum(s => s.ParaphraseSuggestions.Count);
+        var totalWordErrors = allSentenceAnalyses.Sum(s => s.WordChoiceErrors.Count);
+        var totalCollocations = allSentenceAnalyses.Sum(s => s.CollocationImprovements.Count);
+        
         var overallFeedback = $"Detailed analysis completed across {chunkResults.Length} text segments. " +
                              $"Average lexical quality: Band {avgBandScore:F1}. " +
                              $"Found {allSentenceAnalyses.Count} sentences analyzed, " +
-                             $"{allParaphrases.Count} paraphrase opportunities, " +
-                             $"{allWordErrors.Count} word choice issues, " +
-                             $"and {allCollocations.Count} collocation improvements.";
+                             $"{totalParaphrases} paraphrase opportunities, " +
+                             $"{totalWordErrors} word choice issues, " +
+                             $"and {totalCollocations} collocation improvements.";
         
         // Get vocabulary stats from the last chunk that has them
         var vocabStats = validResults
@@ -1084,47 +1115,39 @@ Provide vocabulary suggestions with:
                 Issues = s.Issues,
                 Improvements = s.Improvements,
                 Explanation = s.Explanation,
-                QualityScore = s.QualityScore
-            }).ToList(),
-            ParaphraseSuggestions = allParaphrases.Select(p => new ParaphraseSuggestionDto
-            {
-                OriginalPhrase = p.OriginalPhrase,
-                SuggestedPhrase = p.SuggestedPhrase,
-                OriginalContext = p.OriginalContext,
-                ImprovedContext = p.ImprovedContext,
-                Explanation = p.Explanation,
-                BandLevel = p.BandLevel,
-                AlternativeOptions = p.AlternativeOptions
-            }).ToList(),
-            WordChoiceErrors = allWordErrors.Select(w => new WordChoiceErrorDto
-            {
-                IncorrectWord = w.IncorrectWord,
-                CorrectWord = w.CorrectWord,
-                OriginalSentence = w.OriginalSentence,
-                CorrectedSentence = w.CorrectedSentence,
-                ErrorType = w.ErrorType,
-                Explanation = w.Explanation,
-                AdditionalOptions = w.AdditionalOptions
-            }).ToList(),
-            CollocationImprovements = allCollocations.Select(c => new CollocationImprovementDto
-            {
-                WeakCollocation = c.WeakCollocation,
-                StrongCollocation = c.StrongCollocation,
-                OriginalSentence = c.OriginalSentence,
-                ImprovedSentence = c.ImprovedSentence,
-                Explanation = c.Explanation,
-                RelatedCollocations = c.RelatedCollocations,
-                BandLevel = c.BandLevel
+                    QualityScore = CalculateQualityScore(s.Issues, s.Improvements),
+                    ParaphraseSuggestions = s.ParaphraseSuggestions.Select(p => new ParaphraseSuggestionDto
+                    {
+                        OriginalPhrase = p.OriginalPhrase,
+                        SuggestedPhrase = p.SuggestedPhrase,
+                        Explanation = p.Explanation,
+                        AlternativeOptions = new List<string>()
+                    }).ToList(),
+                    WordChoiceErrors = s.WordChoiceErrors.Select(w => new WordChoiceErrorDto
+                    {
+                        IncorrectWord = w.IncorrectWord,
+                        CorrectWord = w.CorrectWord,
+                        ErrorType = "Word Choice",
+                        Explanation = w.Explanation,
+                        AdditionalOptions = new List<string>()
+                    }).ToList(),
+                    CollocationImprovements = s.CollocationImprovements.Select(c => new CollocationImprovementDto
+                    {
+                        WeakCollocation = c.WeakCollocation,
+                        StrongCollocation = c.StrongCollocation,
+                        Explanation = c.Explanation,
+                        RelatedCollocations = new List<string>()
+                    }).ToList()
             }).ToList(),
             VocabularyStats = vocabStats != null ? new VocabularyRangeStatsDto
             {
                 TotalWords = vocabStats.TotalWords,
                 UniqueWords = vocabStats.UniqueWords,
-                AcademicWords = vocabStats.AcademicWords,
-                LessCommonWords = vocabStats.LessCommonWords,
+                AcademicWords = 0, // Not available in simplified structure
+                LessCommonWords = 0, // Not available in simplified structure
                 LexicalDensity = vocabStats.LexicalDensity,
                 TopicSpecificVocabulary = vocabStats.TopicSpecificVocabulary,
-                HighBandWords = vocabStats.HighBandWords
+                HighBandWords = new List<string>() // Not available in simplified structure
             } : null
         };
     }
@@ -1156,10 +1179,8 @@ Provide vocabulary suggestions with:
         // Merge all chunk results
         var mergedResult = MergeGrammarChunkResults(chunkResults);
         
-        _logger.LogInformation("Detailed grammar analysis completed. Found {SentenceCount} sentence analyses, {ErrorCount} grammar errors, {StructureCount} structure improvements",
-            mergedResult.SentenceAnalysis.Count,
-            mergedResult.GrammarErrors.Count,
-            mergedResult.StructureImprovements.Count);
+        _logger.LogInformation("Detailed grammar analysis completed. Found {SentenceCount} sentence analyses",
+            mergedResult.SentenceAnalysis.Count());
         
         return mergedResult;
     }
@@ -1196,10 +1217,7 @@ Provide vocabulary suggestions with:
                 OverallFeedback = "Grammar analysis failed for this chunk",
                 Strengths = new List<string>(),
                 Weaknesses = new List<string>(),
-                SentenceAnalysis = new List<SentenceGrammarAnalysis>(),
-                GrammarErrors = new List<GrammarError>(),
-                StructureImprovements = new List<StructureImprovement>(),
-                PunctuationErrors = new List<PunctuationError>()
+                SentenceAnalysis = new List<SentenceGrammarAnalysis>()
             };
         }
     }
@@ -1222,24 +1240,22 @@ Provide vocabulary suggestions with:
             };
         }
         
-        // Calculate average band score
-        var avgBandScore = validResults.Average(r => r.BandScore);
-        
-        // Merge all analyses
+        // Merge all analyses first
         var allSentenceAnalyses = validResults.SelectMany(r => r.SentenceAnalysis).ToList();
-        var allGrammarErrors = validResults.SelectMany(r => r.GrammarErrors).ToList();
-        var allStructureImprovements = validResults.SelectMany(r => r.StructureImprovements).ToList();
-        var allPunctuationErrors = validResults.SelectMany(r => r.PunctuationErrors).ToList();
+        
+        // Calculate average band score from sentence accuracy scores
+        var allAccuracyScores = allSentenceAnalyses.Select(s => CalculateAccuracyScore(s.ErrorsFound, s.CorrectionsApplied)).ToList();
+        var avgBandScore = allAccuracyScores.Any() ? allAccuracyScores.Average() : 0;
+        var allGrammarErrors = allSentenceAnalyses.SelectMany(r => r.GrammarErrors).ToList();
+        var allStructureImprovements = allSentenceAnalyses.SelectMany(r => r.StructureImprovements).ToList();
+        var allPunctuationErrors = allSentenceAnalyses.SelectMany(r => r.PunctuationErrors).ToList();
         var allStrengths = validResults.SelectMany(r => r.Strengths).Distinct().ToList();
         var allWeaknesses = validResults.SelectMany(r => r.Weaknesses).Distinct().ToList();
         
         // Build overall feedback
         var overallFeedback = $"Detailed grammar analysis completed across {chunkResults.Length} text segments. " +
                              $"Average grammatical quality: Band {avgBandScore:F1}. " +
-                             $"Found {allSentenceAnalyses.Count} sentences analyzed, " +
-                             $"{allGrammarErrors.Count} grammar errors, " +
-                             $"{allStructureImprovements.Count} structure improvements, " +
-                             $"and {allPunctuationErrors.Count} punctuation errors.";
+                             $"Found {allSentenceAnalyses.Count} sentences analyzed.";
         
         // Get grammar stats from the last chunk that has them
         var grammarStats = validResults
@@ -1259,40 +1275,40 @@ Provide vocabulary suggestions with:
                 ErrorsFound = s.ErrorsFound,
                 CorrectionsApplied = s.CorrectionsApplied,
                 Explanation = s.Explanation,
-                ComplexityScore = s.ComplexityScore,
-                AccuracyScore = s.AccuracyScore
-            }).ToList(),
-            GrammarErrors = allGrammarErrors.Select(g => new GrammarErrorDto
-            {
-                ErrorType = g.ErrorType,
-                IncorrectForm = g.IncorrectForm,
-                CorrectForm = g.CorrectForm,
-                OriginalSentence = g.OriginalSentence,
-                CorrectedSentence = g.CorrectedSentence,
-                Explanation = g.Explanation,
-                Rule = g.Rule,
-                AdditionalExamples = g.AdditionalExamples
-            }).ToList(),
-            StructureImprovements = allStructureImprovements.Select(s => new StructureImprovementDto
-            {
-                SimpleStructure = s.SimpleStructure,
-                ImprovedStructure = s.ImprovedStructure,
-                OriginalSentence = s.OriginalSentence,
-                ImprovedSentence = s.ImprovedSentence,
-                ImprovementType = s.ImprovementType,
-                Explanation = s.Explanation,
-                BandLevel = s.BandLevel,
-                AlternativeStructures = s.AlternativeStructures
-            }).ToList(),
-            PunctuationErrors = allPunctuationErrors.Select(p => new PunctuationErrorDto
-            {
-                ErrorType = p.ErrorType,
-                IncorrectPunctuation = p.IncorrectPunctuation,
-                CorrectPunctuation = p.CorrectPunctuation,
-                OriginalSentence = p.OriginalSentence,
-                CorrectedSentence = p.CorrectedSentence,
-                Explanation = p.Explanation,
-                Rule = p.Rule
+                ComplexityScore = CalculateComplexityScore(s.ErrorsFound, s.CorrectionsApplied),
+                AccuracyScore = CalculateAccuracyScore(s.ErrorsFound, s.CorrectionsApplied),
+                GrammarErrors = s.GrammarErrors.Select(g => new GrammarErrorDto
+                {
+                    ErrorType = g.ErrorType,
+                    IncorrectForm = g.IncorrectForm,
+                    CorrectForm = g.CorrectForm,
+                    OriginalSentence = g.OriginalSentence,
+                    CorrectedSentence = g.CorrectedSentence,
+                    Explanation = g.Explanation,
+                    Rule = g.Rule,
+                    AdditionalExamples = g.AdditionalExamples
+                }).ToList(),
+                PunctuationErrors = s.PunctuationErrors.Select(p => new PunctuationErrorDto
+                {
+                    ErrorType = p.ErrorType,
+                    IncorrectPunctuation = p.IncorrectPunctuation,
+                    CorrectPunctuation = p.CorrectPunctuation,
+                    OriginalSentence = p.OriginalSentence,
+                    CorrectedSentence = p.CorrectedSentence,
+                    Explanation = p.Explanation,
+                    Rule = p.Rule
+                }).ToList(),
+                StructureImprovements = s.StructureImprovements.Select(si => new StructureImprovementDto
+                {
+                    SimpleStructure = si.SimpleStructure,
+                    ImprovedStructure = si.ImprovedStructure,
+                    OriginalSentence = si.OriginalSentence,
+                    ImprovedSentence = si.ImprovedSentence,
+                    ImprovementType = si.ImprovementType,
+                    Explanation = si.Explanation,
+                    BandLevel = si.BandLevel,
+                    AlternativeStructures = si.AlternativeStructures
+                }).ToList()
             }).ToList(),
             GrammarStats = grammarStats != null ? new GrammarStatsDto
             {
