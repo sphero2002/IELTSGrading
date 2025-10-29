@@ -69,6 +69,108 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   const [showAnalysis, setShowAnalysis] = React.useState(true);
   const tabContentRef = React.useRef<HTMLDivElement>(null);
 
+  // Track selected sentence range for left-side focus
+  const [selectedSentenceRange, setSelectedSentenceRange] = React.useState<{
+    start: number;
+    end: number;
+    text: string;
+  } | null>(null);
+
+  const sentenceBoundaryPattern = /[\.\!\?\n]/;
+
+  const getSentenceRangeForIssue = (
+    issue: any,
+    fullText: string
+  ): { start: number; end: number; text: string } | null => {
+    if (!issue) return null;
+    // Prefer API-provided original sentence when available
+    const originalSentence: string | undefined =
+      issue?.metadata?.originalSentence;
+    if (originalSentence && typeof originalSentence === "string") {
+      const idx = fullText.indexOf(originalSentence);
+      if (idx !== -1) {
+        return {
+          start: idx,
+          end: idx + originalSentence.length,
+          text: originalSentence,
+        };
+      }
+    }
+    // Fallback: expand from issue.position using simple punctuation boundaries
+    const startPos = Math.max(0, issue?.position?.start ?? 0);
+    const endPos = Math.min(fullText.length, issue?.position?.end ?? startPos);
+    let s = startPos;
+    while (s > 0 && !sentenceBoundaryPattern.test(fullText[s - 1])) {
+      s--;
+    }
+    let e = endPos;
+    while (e < fullText.length && !sentenceBoundaryPattern.test(fullText[e])) {
+      e++;
+    }
+    const text = fullText.slice(s, e);
+    return { start: s, end: e, text };
+  };
+
+  const selectIssueAndSentence = (issue: any) => {
+    setSelectedIssueId((prev) => {
+      const next = prev === issue?.id ? null : issue?.id;
+      if (next === null) {
+        setSelectedSentenceRange(null);
+      } else {
+        const range = getSentenceRangeForIssue(issue, currentAnswer);
+        setSelectedSentenceRange(range);
+        const issueType = issue?.type;
+        if (issueType === "vocabulary" || issueType === "lexical-resource") {
+          setActiveTab("lexical");
+        } else if (
+          issueType === "grammar" ||
+          issueType === "grammar-accuracy"
+        ) {
+          setActiveTab("grammar");
+        } else if (issueType === "task-response") {
+          setActiveTab("task");
+        } else if (
+          issueType === "coherence-cohesion" ||
+          issueType === "coherence"
+        ) {
+          setActiveTab("coherence");
+        }
+      }
+      return next;
+    });
+  };
+
+  const getSentenceKey = (issue: any, fullText: string): string => {
+    const r = getSentenceRangeForIssue(issue, fullText);
+    if (!r) return issue?.id ?? Math.random().toString(36);
+    return `${r.start}-${r.end}`;
+  };
+
+  const mergeIssuesBySentence = (issues: any[], fullText: string) => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        range: { start: number; end: number; text: string } | null;
+        issues: any[];
+      }
+    >();
+    for (const iss of issues) {
+      const key = getSentenceKey(iss, fullText);
+      const existing = map.get(key);
+      if (existing) {
+        existing.issues.push(iss);
+      } else {
+        map.set(key, {
+          key,
+          range: getSentenceRangeForIssue(iss, fullText),
+          issues: [iss],
+        });
+      }
+    }
+    return Array.from(map.values());
+  };
+
   React.useEffect(() => {
     if (apiResponse) {
       setCurrentAnswer(
@@ -375,24 +477,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       result.push(
         <span
           key={`issue-${issue.id}-${index}`}
-          className={`${severityColor} cursor-pointer ${
+          className={`${severityColor} cursor-pointer transition-colors duration-200 ${
             isSelected ? "ring-2 ring-gray-400" : ""
           }`}
           onClick={() => {
             console.log("Clicked issue:", issue.id, issue.type);
-            setSelectedIssueId((prev) => (prev === issue.id ? null : issue.id));
-
-            // Auto switch to appropriate tab based on issue type
-            const issueType = issue.type;
-            if (issueType === "vocabulary") {
-              setActiveTab("lexical");
-            } else if (issueType === "grammar") {
-              setActiveTab("grammar");
-            } else if (issueType === "task-response") {
-              setActiveTab("task");
-            } else if (issueType === "coherence-cohesion") {
-              setActiveTab("coherence");
-            }
+            selectIssueAndSentence(issue);
           }}
           onMouseEnter={(e) => {
             setHoveredIssue(issue);
@@ -415,6 +505,34 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     }
 
     return result;
+  };
+
+  // Render a subsection of the essay with only issues that intersect the range, adjusting offsets
+  const renderTextWithIssuesWithinRange = (
+    fullText: string,
+    range: { start: number; end: number },
+    issues: any[]
+  ) => {
+    const sliceText = fullText.slice(range.start, range.end);
+    const intersecting = (issues || [])
+      .filter(
+        (iss) =>
+          iss.position &&
+          iss.position.end > range.start &&
+          iss.position.start < range.end
+      )
+      .map((iss) => ({
+        ...iss,
+        position: {
+          ...iss.position,
+          start: Math.max(0, iss.position.start - range.start),
+          end: Math.min(
+            range.end - range.start,
+            iss.position.end - range.start
+          ),
+        },
+      }));
+    return highlightTextWithIssues(sliceText, intersecting);
   };
 
   const renderTabContent = () => {
@@ -537,101 +655,144 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   🔍 Specific Issues
                 </h4>
                 <div className="space-y-4">
-                  {taskData.issues.map((issue: any, index: number) => (
-                    <div
-                      key={index}
-                      data-issue-id={issue.id}
-                      className={`bg-blue-50 border-l-4 border-blue-500 p-4 rounded cursor-pointer transition-colors ${
-                        selectedIssueId === issue.id
-                          ? "bg-blue-100 ring-2 ring-blue-300"
-                          : "hover:bg-blue-100"
-                      }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
-                    >
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="bg-blue-500 text-white px-3 py-1 rounded text-sm font-bold">
-                          {issue.metadata?.category || issue.type}
-                        </span>
-                        <span
-                          className={`px-3 py-1 rounded text-sm font-bold ${
-                            issue.severity === "high"
-                              ? "bg-red-200 text-red-800"
-                              : issue.severity === "medium"
-                              ? "bg-yellow-200 text-yellow-800"
-                              : "bg-green-200 text-green-800"
+                  {mergeIssuesBySentence(taskData.issues, currentAnswer).map(
+                    (group: any, index: number) => {
+                      const first = group.issues[0];
+                      const isSelectedGroup = group.issues.some(
+                        (i: any) => i.id === selectedIssueId
+                      );
+                      return (
+                        <div
+                          key={index}
+                          data-issue-id={first.id}
+                          className={`bg-blue-50 border-l-4 border-blue-500 p-4 rounded cursor-pointer transition-colors transform duration-200 ${
+                            isSelectedGroup
+                              ? "bg-blue-100 ring-2 ring-blue-300 shadow-sm scale-[1.01]"
+                              : "hover:bg-blue-100"
                           }`}
+                          onClick={() => selectIssueAndSentence(first)}
                         >
-                          {issue.severity}
-                        </span>
-                      </div>
+                          <div className="flex flex-wrap gap-2 items-center mb-3">
+                            {group.issues.map((it: any) => (
+                              <span
+                                key={it.id}
+                                className="bg-blue-500 text-white px-3 py-1 rounded text-xs font-bold"
+                              >
+                                {it.metadata?.category || it.type}
+                              </span>
+                            ))}
+                          </div>
 
-                      <div className="mb-3">
-                        {/* <div className="text-sm font-semibold text-gray-600 mb-2">
+                          <div className="mb-3">
+                            {/* <div className="text-sm font-semibold text-gray-600 mb-2">
                           Text Comparison:
                         </div> */}
-                        <div className="bg-gray-50 p-4 rounded border">
-                          <div className="text-gray-800 leading-relaxed">
-                            {issue.metadata?.originalSentence &&
-                            issue.metadata?.correctedSentence
-                              ? renderTextComparison(
-                                  issue.metadata.originalSentence,
-                                  issue.metadata.correctedSentence
-                                )
-                              : renderTextComparison(
-                                  issue.position.text,
-                                  issue.correction.suggestedText
-                                )}
-                          </div>
-                        </div>
-                        {/* <div className="mt-2 text-xs text-gray-500">
+                            <div className="bg-gray-50 p-4 rounded border">
+                              <div className="text-gray-800 leading-relaxed">
+                                {first.metadata?.originalSentence &&
+                                first.metadata?.correctedSentence
+                                  ? renderTextComparison(
+                                      first.metadata.originalSentence,
+                                      first.metadata.correctedSentence
+                                    )
+                                  : renderTextComparison(
+                                      first.position.text,
+                                      first.correction.suggestedText
+                                    )}
+                              </div>
+                            </div>
+                            {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
-                            Strikethrough
+                          Strikethrough
                           </span>{" "}
                           = Original text •
                           <span className="text-green-600 underline bg-green-100">
-                            Underline
+                          Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div> */}
-                      </div>
-
-                      {selectedIssueId === issue.id && (
-                        <div className="mb-3">
-                          <div className="text-sm font-semibold text-gray-600 mb-1">
-                            Explanation:
+                          </div> */}
                           </div>
-                          <div className="text-gray-700 leading-relaxed">
-                            {issue.correction.explanation}
-                          </div>
-                        </div>
-                      )}
 
-                      {selectedIssueId === issue.id &&
-                        issue.correction.examples &&
-                        issue.correction.examples.length > 0 && (
-                          <div>
-                            <div className="text-sm font-semibold text-gray-600 mb-2">
-                              Examples:
-                            </div>
-                            <ul className="space-y-1">
-                              {issue.correction.examples.map(
-                                (example: string, exIndex: number) => (
-                                  <li
-                                    key={exIndex}
-                                    className="flex items-start gap-2 text-sm text-gray-600"
-                                  >
-                                    <span className="text-blue-500 mt-1">
-                                      •
+                          {isSelectedGroup && (
+                            <div className="space-y-4 mt-3 transition-opacity duration-300">
+                              {group.issues.map((it: any) => (
+                                <div key={`detail-${it.id}`}>
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="bg-blue-500 text-white px-2 py-0.5 rounded text-xs font-bold">
+                                      {it.metadata?.category || it.type}
                                     </span>
-                                    <span>{example}</span>
-                                  </li>
-                                )
-                              )}
-                            </ul>
-                          </div>
-                        )}
-                    </div>
-                  ))}
+                                    <span
+                                      className={`px-2 py-0.5 rounded text-xs font-bold ${
+                                        it.severity === "high"
+                                          ? "bg-red-200 text-red-800"
+                                          : it.severity === "medium"
+                                          ? "bg-yellow-200 text-yellow-800"
+                                          : "bg-green-200 text-green-800"
+                                      }`}
+                                    >
+                                      {it.severity}
+                                    </span>
+                                  </div>
+                                  <div className="text-sm font-semibold text-gray-600 mb-1">
+                                    Explanation:
+                                  </div>
+                                  <div className="text-gray-700 leading-relaxed mb-2">
+                                    {it.correction.explanation}
+                                  </div>
+                                  {it.correction.examples &&
+                                    it.correction.examples.length > 0 && (
+                                      <div className="mb-2">
+                                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                                          Examples:
+                                        </div>
+                                        <ul className="space-y-1">
+                                          {it.correction.examples.map(
+                                            (
+                                              example: string,
+                                              exIndex: number
+                                            ) => (
+                                              <li
+                                                key={exIndex}
+                                                className="flex items-start gap-2 text-sm text-gray-600"
+                                              >
+                                                <span className="text-blue-500 mt-1">
+                                                  •
+                                                </span>
+                                                <span>{example}</span>
+                                              </li>
+                                            )
+                                          )}
+                                        </ul>
+                                      </div>
+                                    )}
+                                  {it.correction.alternatives &&
+                                    it.correction.alternatives.length > 0 && (
+                                      <div>
+                                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                                          Alternatives:
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                          {it.correction.alternatives.map(
+                                            (alt: string, aIdx: number) => (
+                                              <span
+                                                key={aIdx}
+                                                className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs"
+                                              >
+                                                {alt}
+                                              </span>
+                                            )
+                                          )}
+                                        </div>
+                                      </div>
+                                    )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+                  )}
                 </div>
               </div>
             )}
@@ -701,101 +862,145 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   🔍 Specific Issues
                 </h4>
                 <div className="space-y-4">
-                  {coherenceData.issues.map((issue: any, index: number) => (
-                    <div
-                      key={index}
-                      data-issue-id={issue.id}
-                      className={`bg-green-50 border-l-4 border-green-500 p-4 rounded cursor-pointer transition-colors ${
-                        selectedIssueId === issue.id
-                          ? "bg-green-100 ring-2 ring-green-300"
-                          : "hover:bg-green-100"
-                      }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
-                    >
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="bg-green-500 text-white px-3 py-1 rounded text-sm font-bold">
-                          {issue.metadata?.category || issue.type}
-                        </span>
-                        <span
-                          className={`px-3 py-1 rounded text-sm font-bold ${
-                            issue.severity === "high"
-                              ? "bg-red-200 text-red-800"
-                              : issue.severity === "medium"
-                              ? "bg-yellow-200 text-yellow-800"
-                              : "bg-green-200 text-green-800"
-                          }`}
-                        >
-                          {issue.severity}
-                        </span>
-                      </div>
+                  {mergeIssuesBySentence(
+                    coherenceData.issues,
+                    currentAnswer
+                  ).map((group: any, index: number) => {
+                    const first = group.issues[0];
+                    const isSelectedGroup = group.issues.some(
+                      (i: any) => i.id === selectedIssueId
+                    );
+                    return (
+                      <div
+                        key={index}
+                        data-issue-id={first.id}
+                        className={`bg-green-50 border-l-4 border-green-500 p-4 rounded cursor-pointer transition-colors transform duration-200 ${
+                          isSelectedGroup
+                            ? "bg-green-100 ring-2 ring-green-300 shadow-sm scale-[1.01]"
+                            : "hover:bg-green-100"
+                        }`}
+                        onClick={() => selectIssueAndSentence(first)}
+                      >
+                        <div className="flex flex-wrap gap-2 items-center mb-3">
+                          {group.issues.map((it: any) => (
+                            <span
+                              key={it.id}
+                              className="bg-green-500 text-white px-3 py-1 rounded text-xs font-bold"
+                            >
+                              {it.metadata?.category || it.type}
+                            </span>
+                          ))}
+                        </div>
 
-                      <div className="mb-3">
-                        {/* <div className="text-sm font-semibold text-gray-600 mb-2">
+                        <div className="mb-3">
+                          {/* <div className="text-sm font-semibold text-gray-600 mb-2">
                           Text Comparison:
                         </div> */}
-                        <div className="bg-gray-50 p-4 rounded border">
-                          <div className="text-gray-800 leading-relaxed">
-                            {issue.metadata?.originalSentence &&
-                            issue.metadata?.correctedSentence
-                              ? renderTextComparison(
-                                  issue.metadata.originalSentence,
-                                  issue.metadata.correctedSentence
-                                )
-                              : renderTextComparison(
-                                  issue.position.text,
-                                  issue.correction.suggestedText
-                                )}
+                          <div className="bg-gray-50 p-4 rounded border">
+                            <div className="text-gray-800 leading-relaxed">
+                              {first.metadata?.originalSentence &&
+                              first.metadata?.correctedSentence
+                                ? renderTextComparison(
+                                    first.metadata.originalSentence,
+                                    first.metadata.correctedSentence
+                                  )
+                                : renderTextComparison(
+                                    first.position.text,
+                                    first.correction.suggestedText
+                                  )}
+                            </div>
                           </div>
-                        </div>
-                        {/* <div className="mt-2 text-xs text-gray-500">
+                          {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
-                            Strikethrough
+                          Strikethrough
                           </span>{" "}
                           = Original text •
                           <span className="text-green-600 underline bg-green-100">
-                            Underline
+                          Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div> */}
-                      </div>
-
-                      {selectedIssueId === issue.id && (
-                        <div className="mb-3">
-                          <div className="text-sm font-semibold text-gray-600 mb-1">
-                            Explanation:
-                          </div>
-                          <div className="text-gray-700 leading-relaxed">
-                            {issue.correction.explanation}
-                          </div>
+                          </div> */}
                         </div>
-                      )}
 
-                      {selectedIssueId === issue.id &&
-                        issue.correction.examples &&
-                        issue.correction.examples.length > 0 && (
-                          <div>
-                            <div className="text-sm font-semibold text-gray-600 mb-2">
-                              Examples:
-                            </div>
-                            <ul className="space-y-1">
-                              {issue.correction.examples.map(
-                                (example: string, exIndex: number) => (
-                                  <li
-                                    key={exIndex}
-                                    className="flex items-start gap-2 text-sm text-gray-600"
+                        {isSelectedGroup && (
+                          <div className="space-y-4 mt-3 transition-opacity duration-300">
+                            {group.issues.map((it: any) => (
+                              <div key={`detail-${it.id}`}>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="bg-green-500 text-white px-2 py-0.5 rounded text-xs font-bold">
+                                    {it.metadata?.category || it.type}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded text-xs font-bold ${
+                                      it.severity === "high"
+                                        ? "bg-red-200 text-red-800"
+                                        : it.severity === "medium"
+                                        ? "bg-yellow-200 text-yellow-800"
+                                        : "bg-green-200 text-green-800"
+                                    }`}
                                   >
-                                    <span className="text-green-500 mt-1">
-                                      •
-                                    </span>
-                                    <span>{example}</span>
-                                  </li>
-                                )
-                              )}
-                            </ul>
+                                    {it.severity}
+                                  </span>
+                                </div>
+                                <div className="text-sm font-semibold text-gray-600 mb-1">
+                                  Explanation:
+                                </div>
+                                <div className="text-gray-700 leading-relaxed mb-2">
+                                  {it.correction.explanation}
+                                </div>
+                                {it.correction.examples &&
+                                  it.correction.examples.length > 0 && (
+                                    <div className="mb-2">
+                                      <div className="text-sm font-semibold text-gray-600 mb-1">
+                                        Examples:
+                                      </div>
+                                      <ul className="space-y-1">
+                                        {it.correction.examples.map(
+                                          (
+                                            example: string,
+                                            exIndex: number
+                                          ) => (
+                                            <li
+                                              key={exIndex}
+                                              className="flex items-start gap-2 text-sm text-gray-600"
+                                            >
+                                              <span className="text-green-500 mt-1">
+                                                •
+                                              </span>
+                                              <span>{example}</span>
+                                            </li>
+                                          )
+                                        )}
+                                      </ul>
+                                    </div>
+                                  )}
+                                {it.correction.alternatives &&
+                                  it.correction.alternatives.length > 0 && (
+                                    <div>
+                                      <div className="text-sm font-semibold text-gray-600 mb-1">
+                                        Alternatives:
+                                      </div>
+                                      <div className="flex flex-wrap gap-2">
+                                        {it.correction.alternatives.map(
+                                          (alt: string, aIdx: number) => (
+                                            <span
+                                              key={aIdx}
+                                              className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs"
+                                            >
+                                              {alt}
+                                            </span>
+                                          )
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+                              </div>
+                            ))}
                           </div>
                         )}
-                    </div>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -868,101 +1073,144 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   🔍 Specific Issues
                 </h4>
                 <div className="space-y-4">
-                  {lexicalData.issues.map((issue: any, index: number) => (
-                    <div
-                      key={index}
-                      data-issue-id={issue.id}
-                      className={`bg-orange-50 border-l-4 border-orange-500 p-4 rounded cursor-pointer transition-colors ${
-                        selectedIssueId === issue.id
-                          ? "bg-orange-100 ring-2 ring-orange-300"
-                          : "hover:bg-orange-100"
-                      }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
-                    >
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="bg-orange-500 text-white px-3 py-1 rounded text-sm font-bold">
-                          {issue.metadata?.category || issue.type}
-                        </span>
-                        <span
-                          className={`px-3 py-1 rounded text-sm font-bold ${
-                            issue.severity === "high"
-                              ? "bg-red-200 text-red-800"
-                              : issue.severity === "medium"
-                              ? "bg-yellow-200 text-yellow-800"
-                              : "bg-green-200 text-green-800"
+                  {mergeIssuesBySentence(lexicalData.issues, currentAnswer).map(
+                    (group: any, index: number) => {
+                      const first = group.issues[0];
+                      const isSelectedGroup = group.issues.some(
+                        (i: any) => i.id === selectedIssueId
+                      );
+                      return (
+                        <div
+                          key={index}
+                          data-issue-id={first.id}
+                          className={`bg-orange-50 border-l-4 border-orange-500 p-4 rounded cursor-pointer transition-colors ${
+                            isSelectedGroup
+                              ? "bg-orange-100 ring-2 ring-orange-300"
+                              : "hover:bg-orange-100"
                           }`}
+                          onClick={() => selectIssueAndSentence(first)}
                         >
-                          {issue.severity}
-                        </span>
-                      </div>
+                          <div className="flex flex-wrap gap-2 items-center mb-3">
+                            {group.issues.map((it: any) => (
+                              <span
+                                key={it.id}
+                                className="bg-orange-500 text-white px-3 py-1 rounded text-xs font-bold"
+                              >
+                                {it.metadata?.category || it.type}
+                              </span>
+                            ))}
+                          </div>
 
-                      <div className="mb-3">
-                        {/* <div className="text-sm font-semibold text-gray-600 mb-2">
+                          <div className="mb-3">
+                            {/* <div className="text-sm font-semibold text-gray-600 mb-2">
                           Text Comparison:
                         </div> */}
-                        <div className="bg-gray-50 p-4 rounded border">
-                          <div className="text-gray-800 leading-relaxed">
-                            {issue.metadata?.originalSentence &&
-                            issue.metadata?.correctedSentence
-                              ? renderTextComparison(
-                                  issue.metadata.originalSentence,
-                                  issue.metadata.correctedSentence
-                                )
-                              : renderTextComparison(
-                                  issue.position.text,
-                                  issue.correction.suggestedText
-                                )}
-                          </div>
-                        </div>
-                        {/* <div className="mt-2 text-xs text-gray-500">
+                            <div className="bg-gray-50 p-4 rounded border">
+                              <div className="text-gray-800 leading-relaxed">
+                                {first.metadata?.originalSentence &&
+                                first.metadata?.correctedSentence
+                                  ? renderTextComparison(
+                                      first.metadata.originalSentence,
+                                      first.metadata.correctedSentence
+                                    )
+                                  : renderTextComparison(
+                                      first.position.text,
+                                      first.correction.suggestedText
+                                    )}
+                              </div>
+                            </div>
+                            {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
-                            Strikethrough
+                          Strikethrough
                           </span>{" "}
                           = Original text •
                           <span className="text-green-600 underline bg-green-100">
-                            Underline
+                          Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div> */}
-                      </div>
-
-                      {selectedIssueId === issue.id && (
-                        <div className="mb-3">
-                          <div className="text-sm font-semibold text-gray-600 mb-1">
-                            Explanation:
+                          </div> */}
                           </div>
-                          <div className="text-gray-700 leading-relaxed">
-                            {issue.correction.explanation}
-                          </div>
-                        </div>
-                      )}
 
-                      {selectedIssueId === issue.id &&
-                        issue.correction.examples &&
-                        issue.correction.examples.length > 0 && (
-                          <div>
-                            <div className="text-sm font-semibold text-gray-600 mb-2">
-                              Examples:
-                            </div>
-                            <ul className="space-y-1">
-                              {issue.correction.examples.map(
-                                (example: string, exIndex: number) => (
-                                  <li
-                                    key={exIndex}
-                                    className="flex items-start gap-2 text-sm text-gray-600"
-                                  >
-                                    <span className="text-orange-500 mt-1">
-                                      •
+                          {isSelectedGroup && (
+                            <div className="space-y-4 mt-3">
+                              {group.issues.map((it: any) => (
+                                <div key={`detail-${it.id}`}>
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="bg-orange-500 text-white px-2 py-0.5 rounded text-xs font-bold">
+                                      {it.metadata?.category || it.type}
                                     </span>
-                                    <span>{example}</span>
-                                  </li>
-                                )
-                              )}
-                            </ul>
-                          </div>
-                        )}
-                    </div>
-                  ))}
+                                    <span
+                                      className={`px-2 py-0.5 rounded text-xs font-bold ${
+                                        it.severity === "high"
+                                          ? "bg-red-200 text-red-800"
+                                          : it.severity === "medium"
+                                          ? "bg-yellow-200 text-yellow-800"
+                                          : "bg-green-200 text-green-800"
+                                      }`}
+                                    >
+                                      {it.severity}
+                                    </span>
+                                  </div>
+                                  <div className="text-sm font-semibold text-gray-600 mb-1">
+                                    Explanation:
+                                  </div>
+                                  <div className="text-gray-700 leading-relaxed mb-2">
+                                    {it.correction.explanation}
+                                  </div>
+                                  {it.correction.examples &&
+                                    it.correction.examples.length > 0 && (
+                                      <div className="mb-2">
+                                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                                          Examples:
+                                        </div>
+                                        <ul className="space-y-1">
+                                          {it.correction.examples.map(
+                                            (
+                                              example: string,
+                                              exIndex: number
+                                            ) => (
+                                              <li
+                                                key={exIndex}
+                                                className="flex items-start gap-2 text-sm text-gray-600"
+                                              >
+                                                <span className="text-orange-500 mt-1">
+                                                  •
+                                                </span>
+                                                <span>{example}</span>
+                                              </li>
+                                            )
+                                          )}
+                                        </ul>
+                                      </div>
+                                    )}
+                                  {it.correction.alternatives &&
+                                    it.correction.alternatives.length > 0 && (
+                                      <div>
+                                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                                          Alternatives:
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                          {it.correction.alternatives.map(
+                                            (alt: string, aIdx: number) => (
+                                              <span
+                                                key={aIdx}
+                                                className="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs"
+                                              >
+                                                {alt}
+                                              </span>
+                                            )
+                                          )}
+                                        </div>
+                                      </div>
+                                    )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+                  )}
                 </div>
               </div>
             )}
@@ -1034,96 +1282,144 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   🔍 Specific Issues
                 </h4>
                 <div className="space-y-4">
-                  {grammarData.issues.map((issue: any, index: number) => (
-                    <div
-                      key={index}
-                      data-issue-id={issue.id}
-                      className={`bg-red-50 border-l-4 border-red-500 p-4 rounded cursor-pointer transition-colors ${
-                        selectedIssueId === issue.id
-                          ? "bg-red-100 ring-2 ring-red-300"
-                          : "hover:bg-red-100"
-                      }`}
-                      onClick={() => setSelectedIssueId(issue.id)}
-                    >
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold">
-                          {issue.metadata?.category || issue.type}
-                        </span>
-                        <span
-                          className={`px-3 py-1 rounded text-sm font-bold ${
-                            issue.severity === "high"
-                              ? "bg-red-200 text-red-800"
-                              : issue.severity === "medium"
-                              ? "bg-yellow-200 text-yellow-800"
-                              : "bg-green-200 text-green-800"
+                  {mergeIssuesBySentence(grammarData.issues, currentAnswer).map(
+                    (group: any, index: number) => {
+                      const first = group.issues[0];
+                      const isSelectedGroup = group.issues.some(
+                        (i: any) => i.id === selectedIssueId
+                      );
+                      return (
+                        <div
+                          key={index}
+                          data-issue-id={first.id}
+                          className={`bg-red-50 border-l-4 border-red-500 p-4 rounded cursor-pointer transition-colors transform duration-200 ${
+                            isSelectedGroup
+                              ? "bg-red-100 ring-2 ring-red-300 shadow-sm scale-[1.01]"
+                              : "hover:bg-red-100"
                           }`}
+                          onClick={() => selectIssueAndSentence(first)}
                         >
-                          {issue.severity}
-                        </span>
-                      </div>
+                          <div className="flex flex-wrap gap-2 items-center mb-3">
+                            {group.issues.map((it: any) => (
+                              <span
+                                key={it.id}
+                                className="bg-red-500 text-white px-3 py-1 rounded text-xs font-bold"
+                              >
+                                {it.metadata?.category || it.type}
+                              </span>
+                            ))}
+                          </div>
 
-                      <div className="mb-3">
-                        {/* <div className="text-sm font-semibold text-gray-600 mb-2">
+                          <div className="mb-3">
+                            {/* <div className="text-sm font-semibold text-gray-600 mb-2">
                           Text Comparison:
                         </div> */}
-                        <div className="bg-gray-50 p-4 rounded border">
-                          <div className="text-gray-800 leading-relaxed">
-                            {issue.metadata?.originalSentence &&
-                            issue.metadata?.correctedSentence
-                              ? renderTextComparison(
-                                  issue.metadata.originalSentence,
-                                  issue.metadata.correctedSentence
-                                )
-                              : renderTextComparison(
-                                  issue.position.text,
-                                  issue.correction.suggestedText
-                                )}
-                          </div>
-                        </div>
-                        <div className="mt-2 text-xs text-gray-500">
+                            <div className="bg-gray-50 p-4 rounded border">
+                              <div className="text-gray-800 leading-relaxed">
+                                {first.metadata?.originalSentence &&
+                                first.metadata?.correctedSentence
+                                  ? renderTextComparison(
+                                      first.metadata.originalSentence,
+                                      first.metadata.correctedSentence
+                                    )
+                                  : renderTextComparison(
+                                      first.position.text,
+                                      first.correction.suggestedText
+                                    )}
+                              </div>
+                            </div>
+                            {/* <div className="mt-2 text-xs text-gray-500">
                           <span className="text-yellow-600 line-through bg-yellow-100">
-                            Strikethrough
+                          Strikethrough
                           </span>{" "}
                           = Original text •
                           <span className="text-green-600 underline bg-green-100">
-                            Underline
+                          Underline
                           </span>{" "}
                           = Suggested improvement
-                        </div>
-                      </div>
-
-                      <div className="mb-3">
-                        <div className="text-sm font-semibold text-gray-600 mb-1">
-                          Explanation:
-                        </div>
-                        <div className="text-gray-700 leading-relaxed">
-                          {issue.correction.explanation}
-                        </div>
-                      </div>
-
-                      {issue.correction.examples &&
-                        issue.correction.examples.length > 0 && (
-                          <div>
-                            <div className="text-sm font-semibold text-gray-600 mb-2">
-                              Examples:
-                            </div>
-                            <ul className="space-y-1">
-                              {issue.correction.examples.map(
-                                (example: string, exIndex: number) => (
-                                  <li
-                                    key={exIndex}
-                                    className="flex items-start gap-2 text-sm text-gray-600"
-                                  >
-                                    <span className="text-red-500 mt-1">•</span>
-                                    <span>{example}</span>
-                                  </li>
-                                )
-                              )}
-                            </ul>
+                          </div> */}
                           </div>
-                        )}
-                    </div>
-                  ))}
+
+                          {isSelectedGroup && (
+                            <div className="space-y-4 mt-3 transition-opacity duration-300">
+                              {group.issues.map((it: any) => (
+                                <div key={`detail-${it.id}`}>
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="bg-red-500 text-white px-2 py-0.5 rounded text-xs font-bold">
+                                      {it.metadata?.category || it.type}
+                                    </span>
+                                    <span
+                                      className={`px-2 py-0.5 rounded text-xs font-bold ${
+                                        it.severity === "high"
+                                          ? "bg-red-200 text-red-800"
+                                          : it.severity === "medium"
+                                          ? "bg-yellow-200 text-yellow-800"
+                                          : "bg-green-200 text-green-800"
+                                      }`}
+                                    >
+                                      {it.severity}
+                                    </span>
+                                  </div>
+                                  <div className="text-sm font-semibold text-gray-600 mb-1">
+                                    Explanation:
+                                  </div>
+                                  <div className="text-gray-700 leading-relaxed mb-2">
+                                    {it.correction.explanation}
+                                  </div>
+                                  {it.correction.examples &&
+                                    it.correction.examples.length > 0 && (
+                                      <div className="mb-2">
+                                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                                          Examples:
+                                        </div>
+                                        <ul className="space-y-1">
+                                          {it.correction.examples.map(
+                                            (
+                                              example: string,
+                                              exIndex: number
+                                            ) => (
+                                              <li
+                                                key={exIndex}
+                                                className="flex items-start gap-2 text-sm text-gray-600"
+                                              >
+                                                <span className="text-red-500 mt-1">
+                                                  •
+                                                </span>
+                                                <span>{example}</span>
+                                              </li>
+                                            )
+                                          )}
+                                        </ul>
+                                      </div>
+                                    )}
+                                  {it.correction.alternatives &&
+                                    it.correction.alternatives.length > 0 && (
+                                      <div>
+                                        <div className="text-sm font-semibold text-gray-600 mb-1">
+                                          Alternatives:
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                          {it.correction.alternatives.map(
+                                            (alt: string, aIdx: number) => (
+                                              <span
+                                                key={aIdx}
+                                                className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs"
+                                              >
+                                                {alt}
+                                              </span>
+                                            )
+                                          )}
+                                        </div>
+                                      </div>
+                                    )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+                  )}
                 </div>
               </div>
             )}
@@ -1364,23 +1660,39 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             <h2 className="text-lg font-semibold text-gray-800">
               Bài làm của bạn
             </h2>
-            <div className="text-sm text-gray-600 mt-1">
-              {apiResponse?.essayStructure?.wordCount || 0} từ •{" "}
-              {apiResponse?.essayStructure?.sentenceCount || 0} câu •{" "}
-              {apiResponse?.essayStructure?.paragraphCount || 0} đoạn
-            </div>
           </div>
 
           {/* Essay Content */}
           <div className="flex-1 overflow-y-auto p-6">
             <div className="prose max-w-none">
               {currentAnswer ? (
-                <div className="text-gray-800 leading-relaxed text-base">
-                  {highlightTextWithIssues(
-                    currentAnswer,
-                    getFilteredIssuesForActiveTab()
-                  )}
-                </div>
+                selectedSentenceRange ? (
+                  <div className="text-base whitespace-pre-wrap">
+                    <span className="bg-gray-50 text-gray-500 transition-colors duration-300">
+                      {currentAnswer.slice(0, selectedSentenceRange.start)}
+                    </span>
+                    <span className="bg-white text-gray-800 transition-colors duration-300">
+                      {renderTextWithIssuesWithinRange(
+                        currentAnswer,
+                        {
+                          start: selectedSentenceRange.start,
+                          end: selectedSentenceRange.end,
+                        },
+                        getFilteredIssuesForActiveTab()
+                      )}
+                    </span>
+                    <span className="bg-gray-50 text-gray-500 transition-colors duration-300">
+                      {currentAnswer.slice(selectedSentenceRange.end)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap transition-colors duration-300">
+                    {highlightTextWithIssues(
+                      currentAnswer,
+                      getFilteredIssuesForActiveTab()
+                    )}
+                  </div>
+                )
               ) : (
                 <div className="text-gray-500">Chưa có bài làm</div>
               )}

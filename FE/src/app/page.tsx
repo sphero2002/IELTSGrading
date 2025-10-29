@@ -113,9 +113,9 @@ export default function Home() {
                 </Button>
               </div>
               <WritingPracticeForm
-                defaultPrompt="Write an essay about the importance of education in modern society."
+                defaultPrompt=""
                 defaultEssay=""
-                maxEssayChars={2000}
+                maxEssayChars={20000}
                 onSubmit={handleFormSubmit}
                 isLoading={isLoading}
               />
