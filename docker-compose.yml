@@ -1,11 +1,7 @@
-version: '3.8'
-
 services:
   # Frontend Service (Next.js)
   frontend:
-    build:
-      context: ./FE
-      dockerfile: Dockerfile
+    image: 103.162.21.46:15000/ielts-frontend:v1.0.0
     ports:
       - "3000:3000"
     environment:
@@ -20,9 +16,7 @@ services:
 
   # API Service (.NET)
   api:
-    build:
-      context: .
-      dockerfile: IELTSGrading.API.Demo/Dockerfile
+    image: 103.162.21.46:15000/ielts-api:v1.0.0
     ports:
       - "5050:5050"
     environment:

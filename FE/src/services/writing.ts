@@ -140,8 +140,9 @@ export async function gradeWritingV2(
   );
   formData.append("SentencesPerChunk", String(body.sentencesPerChunk ?? 5));
 
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5050";
   const response = await fetch(
-    "http://localhost:5050/api/demo/grade-essay-v2",
+    `${apiBaseUrl}/api/demo/grade-essay-v2`,
     {
       method: "POST",
       body: formData,
