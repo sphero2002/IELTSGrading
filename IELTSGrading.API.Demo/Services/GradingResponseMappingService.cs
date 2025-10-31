@@ -1,5 +1,5 @@
-using IELTSGrading.API.Demo.Helpers;
-using IELTSGrading.API.Demo.Models.Responses;
+using IELTSGrading.Core.Models.Responses;
+using IELTSGrading.Shared.Helpers;
 
 namespace IELTSGrading.API.Demo.Services;
 

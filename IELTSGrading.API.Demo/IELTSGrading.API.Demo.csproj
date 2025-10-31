@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\IELTSGrading.AI.Core\IELTSGrading.AI.Core.csproj" />
+    <ProjectReference Include="..\IELTSGrading.Core\IELTSGrading.Core.csproj" />
+    <ProjectReference Include="..\IELTSGrading.Shared\IELTSGrading.Shared.csproj" />
   </ItemGroup>
 
 </Project>

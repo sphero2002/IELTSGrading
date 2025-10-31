@@ -1,17 +1,16 @@
 using System.Diagnostics;
-using System.Text;
 using IELTSGrading.AI.Core.Extensions;
 using IELTSGrading.AI.Core.Services;
 using IELTSGrading.API.Demo.Configuration;
-using IELTSGrading.API.Demo.Helpers;
-using IELTSGrading.API.Demo.Models;
-using IELTSGrading.API.Demo.Models.Enums;
-using IELTSGrading.API.Demo.Models.Requests;
-using IELTSGrading.API.Demo.Models.Responses;
 using IELTSGrading.API.Demo.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
+using IELTSGrading.Core.Models.Responses;
+using IELTSGrading.Core.Models;
+using IELTSGrading.Core.Models.Requests;
+using IELTSGrading.Shared.Helpers;
+using IELTSGrading.Core.Models.Enums;
 
 namespace IELTSGrading.API.Demo.Controllers;
 
