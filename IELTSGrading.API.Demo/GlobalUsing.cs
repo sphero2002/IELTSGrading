@@ -1,0 +1,15 @@
+﻿global using System.Diagnostics;
+global using IELTSGrading.AI.Core.Extensions;
+global using IELTSGrading.AI.Core.Services;
+global using IELTSGrading.API.Demo.Configuration;
+global using IELTSGrading.API.Demo.Services;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.Extensions.Options;
+global using System.Text.Json;
+global using IELTSGrading.Core.Models.Responses;
+global using IELTSGrading.Core.Models;
+global using IELTSGrading.Core.Models.Requests;
+global using IELTSGrading.Shared.Helpers;
+global using IELTSGrading.Core.Utilities;
+global using System.Text;
+global using IELTSGrading.API.Demo.Middleware;

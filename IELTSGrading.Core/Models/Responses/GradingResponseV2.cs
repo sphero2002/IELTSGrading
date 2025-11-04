@@ -81,7 +81,7 @@ public class LexicalResourceDetailV2Dto
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
-    public List<SentenceLevelAnalysisDto> SentenceAnalysis { get; set; } = new();
+    public List<SentenceLexicalAnalysisDto> SentenceAnalysis { get; set; } = new();
     public VocabularyRangeStatsDto Stats { get; set; } = new();
 }
 

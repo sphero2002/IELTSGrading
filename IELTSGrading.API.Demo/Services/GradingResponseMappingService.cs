@@ -1,6 +1,3 @@
-using IELTSGrading.Core.Models.Responses;
-using IELTSGrading.Shared.Helpers;
-
 namespace IELTSGrading.API.Demo.Services;
 
 /// <summary>
@@ -528,7 +525,7 @@ public class GradingResponseMappingService
             return new LexicalResourceDetailV2Dto
             {
                 OverallFeedback = "Lexical Resource analysis not available",
-                SentenceAnalysis = new List<SentenceLevelAnalysisDto>(),
+                SentenceAnalysis = new List<SentenceLexicalAnalysisDto>(),
                 Stats = new VocabularyRangeStatsDto()
             };
         }
@@ -538,7 +535,7 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
-            SentenceAnalysis = original.SentenceAnalysis ?? new List<SentenceLevelAnalysisDto>(),
+            SentenceAnalysis = original.SentenceAnalysis ?? new List<SentenceLexicalAnalysisDto>(),
             Stats = original.VocabularyStats ?? new VocabularyRangeStatsDto()
         };
     }
@@ -566,17 +563,6 @@ public class GradingResponseMappingService
             SentenceAnalysis = original.SentenceAnalysis ?? new List<SentenceGrammarAnalysisDto>(),
             Stats = original.GrammarStats ?? new GrammarStatsDto()
         };
-    }
-    
-    /// <summary>
-    /// Extract issues theo type từ paragraphs
-    /// </summary>
-    private List<IssueDto> ExtractIssuesByType(List<ParagraphDto> paragraphs)
-    {
-        return paragraphs
-            .SelectMany(p => p.Sentences)
-            .SelectMany(s => s.Issues)
-            .ToList();
     }
     
     /// <summary>
@@ -774,32 +760,6 @@ public class GradingResponseMappingService
             "moderate" => "medium",
             "strong" => "low",
             _ => "medium"
-        };
-    }
-    
-    /// <summary>
-    /// Determine severity dựa trên relevance score
-    /// </summary>
-    private string DetermineRelevanceSeverity(decimal relevanceScore)
-    {
-        return relevanceScore switch
-        {
-            < 3 => "high",
-            < 6 => "medium",
-            _ => "low"
-        };
-    }
-    
-    /// <summary>
-    /// Determine severity dựa trên development score
-    /// </summary>
-    private string DetermineDevelopmentSeverity(decimal developmentScore)
-    {
-        return developmentScore switch
-        {
-            < 3 => "high",
-            < 6 => "medium",
-            _ => "low"
         };
     }
     

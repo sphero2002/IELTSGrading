@@ -1,10 +1,3 @@
-using System.Text;
-using IELTSGrading.AI.Core.Extensions;
-using IELTSGrading.API.Demo.Configuration;
-using IELTSGrading.API.Demo.Middleware;
-using IELTSGrading.API.Demo.Services;
-using Microsoft.AspNetCore.Server.IIS;
-
 // Set console output encoding to UTF-8 for Vietnamese characters
 Console.OutputEncoding = Encoding.UTF8;
 

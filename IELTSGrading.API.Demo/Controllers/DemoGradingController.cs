@@ -1,17 +1,3 @@
-using System.Diagnostics;
-using IELTSGrading.AI.Core.Extensions;
-using IELTSGrading.AI.Core.Services;
-using IELTSGrading.API.Demo.Configuration;
-using IELTSGrading.API.Demo.Services;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using System.Text.Json;
-using IELTSGrading.Core.Models.Responses;
-using IELTSGrading.Core.Models;
-using IELTSGrading.Core.Models.Requests;
-using IELTSGrading.Shared.Helpers;
-using IELTSGrading.Core.Models.Enums;
-
 namespace IELTSGrading.API.Demo.Controllers;
 
 [ApiController]
@@ -34,262 +20,6 @@ public class DemoGradingController : ControllerBase
         _logger = logger;
         _prompts = prompts.Value;
         _mappingService = mappingService;
-    }
-
-    /// <summary>
-    /// Grade a full IELTS essay (all 4 criteria) - Upload txt file
-    /// </summary>
-    [HttpPost("grade-essay")]
-    [Consumes("multipart/form-data")]
-    [ProducesResponseType(typeof(GradingResponse), 200)]
-    [ProducesResponseType(typeof(ErrorResponse), 400)]
-    [ProducesResponseType(typeof(ErrorResponse), 500)]
-    public async Task<IActionResult> GradeEssay(
-        [FromForm] GradeEssayRequest request,
-        CancellationToken ct)
-    {
-        var sw = Stopwatch.StartNew();
-
-        try
-        {
-            _logger.LogInformation("Starting essay grading. File: {FileName}, Size: {FileSize} bytes",
-                request.EssayFile?.FileName ?? "null",
-                request.EssayFile?.Length ?? 0);
-
-            // Validate file
-            if (!FileHelper.IsValidTextFile(request.EssayFile, out var errorMessage))
-            {
-                _logger.LogWarning("File validation failed: {Error}", errorMessage);
-                return BadRequest(new ErrorResponse
-                {
-                    Error = "ValidationError",
-                    Message = errorMessage!,
-                    TraceId = HttpContext.TraceIdentifier
-                });
-            }
-
-            // Read essay content from file with additional logging
-            _logger.LogInformation("Reading file content...");
-            var essay = await FileHelper.ReadTextFileAsync(request.EssayFile!, ct);
-            _logger.LogInformation("File content read successfully. Length: {ContentLength} characters", essay.Length);
-
-            _logger.LogInformation("Grading essay: {WordCount} words, File: {FileName}",
-                essay.GetWordCount(), request.EssayFile?.FileName ?? "unknown");
-
-            var languageName = GetLanguageName(request.Language);
-
-            // Build prompts for each criteria from config
-            _logger.LogInformation("Building AI prompts for all criteria...");
-            var trPrompt = BuildPromptFromTemplate(_prompts.TaskResponse, request.Prompt, essay, languageName);
-            var ccPrompt = BuildPromptFromTemplate(_prompts.CoherenceCohesion, request.Prompt, essay, languageName);
-            var lrPrompt = BuildPromptFromTemplate(_prompts.LexicalResource, request.Prompt, essay, languageName);
-            var graPrompt = BuildPromptFromTemplate(_prompts.GrammaticalRangeAccuracy, request.Prompt, essay, languageName);
-
-            // Start ALL AI tasks in parallel - including optional ones
-            _logger.LogInformation("Starting ALL AI analysis tasks in parallel...");
-            var allTasks = new List<Task>();
-
-            // Core 4 criteria (always required)
-            var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, null, ct);
-            var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, null, ct);
-            var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, null, ct);
-            var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, null, ct);
-
-            allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
-
-            // Segment analysis (always)
-            Task<SegmentAnalysisResult>? segmentTask = null;
-            var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
-            segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
-            allTasks.Add(segmentTask);
-
-            // Vocabulary suggestions (always)
-            Task<VocabularyAnalysisResult>? vocabTask = null;
-            var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
-                .Replace("{limit}", "5"); // Default 5 suggestions
-            vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, null, ct);
-            allTasks.Add(vocabTask);
-
-            // Detailed analyses (always)
-            Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
-            lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(lexicalDetailTask);
-
-            Task<GrammarDetailDto>? grammarDetailTask = null;
-            grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(grammarDetailTask);
-
-            Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
-            taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(taskResponseDetailTask);
-
-            Task<CoherenceDetailDto>? coherenceDetailTask = null;
-            coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(coherenceDetailTask);
-
-            // Wait for ALL tasks to complete in parallel
-            _logger.LogInformation("Waiting for {TaskCount} AI analysis tasks to complete in parallel...", allTasks.Count);
-            await Task.WhenAll(allTasks);
-
-            _logger.LogInformation("All AI analysis completed. Getting results...");
-            var trResult = await taskResponse;
-            var ccResult = await coherenceCohesion;
-            var lrResult = await lexicalResource;
-            var graResult = await grammarAccuracy;
-
-            // Calculate overall score
-            var overall = ((trResult.BandScore + ccResult.BandScore +
-                           lrResult.BandScore + graResult.BandScore) / 4).RoundToBandScore();
-
-            // Get segment analysis if requested
-            List<SegmentAnalysisDto> segmentAnalysis = new();
-            if (segmentTask != null)
-            {
-                try
-                {
-                    var segmentResult = await segmentTask;
-                    segmentAnalysis = segmentResult.Segments.Select(s => new SegmentAnalysisDto
-                    {
-                        SegmentType = s.SegmentType,
-                        Content = s.Content,
-                        Quality = s.Quality,
-                        Analysis = s.Analysis,
-                        Strengths = s.Strengths,
-                        Issues = s.Issues,
-                        Suggestions = s.Suggestions
-                    }).ToList();
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get segment analysis");
-                }
-            }
-
-            // Get vocabulary suggestions if requested
-            List<VocabularySuggestionDto> vocabSuggestions = new();
-            if (vocabTask != null)
-            {
-                try
-                {
-                    var vocabResult = await vocabTask;
-                    vocabSuggestions = vocabResult.Suggestions.Select(v => new VocabularySuggestionDto
-                    {
-                        OriginalWord = v.OriginalWord,
-                        Context = v.Context,
-                        Alternatives = v.Alternatives.Select(a => new AlternativeWordDto
-                        {
-                            Word = a.Word,
-                            Meaning = a.Meaning,
-                            Example = a.Example,
-                            BandLevel = a.BandLevel ?? "7.0",
-                            Collocations = a.Collocations ?? new List<string>()
-                        }).ToList(),
-                        Explanation = v.Explanation
-                    }).ToList();
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get vocabulary suggestions");
-                }
-            }
-
-            // Get detailed analyses from completed tasks
-            LexicalResourceDetailDto? lexicalDetail = null;
-            if (lexicalDetailTask != null)
-            {
-                try
-                {
-                    lexicalDetail = await lexicalDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed lexical analysis");
-                }
-            }
-
-            GrammarDetailDto? grammarDetail = null;
-            if (grammarDetailTask != null)
-            {
-                try
-                {
-                    grammarDetail = await grammarDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed grammar analysis");
-                }
-            }
-
-            TaskResponseDetailDto? taskResponseDetail = null;
-            if (taskResponseDetailTask != null)
-            {
-                try
-                {
-                    taskResponseDetail = await taskResponseDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed Task Response analysis");
-                }
-            }
-
-            CoherenceDetailDto? coherenceDetail = null;
-            if (coherenceDetailTask != null)
-            {
-                try
-                {
-                    coherenceDetail = await coherenceDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed Coherence & Cohesion analysis");
-                }
-            }
-
-            // Build response
-            var response = new GradingResponse
-            {
-                Scores = new ScoresDto
-                {
-                    TaskResponse = trResult.BandScore,
-                    CoherenceCohesion = ccResult.BandScore,
-                    LexicalResource = lrResult.BandScore,
-                    GrammarAccuracy = graResult.BandScore,
-                    Overall = overall
-                },
-                Feedbacks = new List<FeedbackDto>
-                {
-                    MapToFeedbackDto(trResult, "task-response", "Task Response"),
-                    MapToFeedbackDto(ccResult, "coherence-cohesion", "Coherence & Cohesion"),
-                    MapToFeedbackDto(lrResult, "lexical-resource", "Lexical Resource"),
-                    MapToFeedbackDto(graResult, "grammar-accuracy", "Grammatical Range & Accuracy")
-                },
-                SegmentAnalysis = segmentAnalysis,
-                VocabularySuggestions = vocabSuggestions,
-                LexicalResourceDetail = lexicalDetail,
-                GrammarDetail = grammarDetail,
-                TaskResponseDetail = taskResponseDetail,
-                CoherenceDetail = coherenceDetail,
-                ProcessingTime = $"{sw.Elapsed.TotalSeconds:F1}s"
-            };
-
-            sw.Stop();
-            _logger.LogInformation("Essay graded successfully in {Time}s. Overall: {Score}",
-                sw.Elapsed.TotalSeconds, overall);
-
-            return Ok(response);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error grading essay");
-            return StatusCode(500, new ErrorResponse
-            {
-                Error = "GradingError",
-                Message = "An error occurred while grading the essay",
-                Details = ex.Message,
-                TraceId = HttpContext.TraceIdentifier
-            });
-        }
     }
 
     /// <summary>
@@ -366,106 +96,6 @@ public class DemoGradingController : ControllerBase
     }
 
     /// <summary>
-    /// Map existing GradingResponse JSON to V2 format - For testing purposes
-    /// </summary>
-    [HttpPost("map-to-v2")]
-    [Consumes("multipart/form-data")]
-    [ProducesResponseType(typeof(GradingResponseV2), 200)]
-    [ProducesResponseType(typeof(ErrorResponse), 400)]
-    [ProducesResponseType(typeof(ErrorResponse), 500)]
-    public async Task<IActionResult> MapToV2(
-        [FromForm] string gradingResponseJson,
-        [FromForm] string essayText,
-        CancellationToken ct)
-    {
-        var sw = Stopwatch.StartNew();
-
-        try
-        {
-            _logger.LogInformation("Starting MapToV2 conversion");
-
-            // Validate input
-            if (string.IsNullOrWhiteSpace(gradingResponseJson))
-            {
-                return BadRequest(new ErrorResponse
-                {
-                    Error = "ValidationError",
-                    Message = "gradingResponseJson is required",
-                    TraceId = HttpContext.TraceIdentifier
-                });
-            }
-
-            if (string.IsNullOrWhiteSpace(essayText))
-            {
-                return BadRequest(new ErrorResponse
-                {
-                    Error = "ValidationError",
-                    Message = "essayText is required",
-                    TraceId = HttpContext.TraceIdentifier
-                });
-            }
-
-            // Parse JSON to GradingResponse
-            GradingResponse? legacyResponse;
-            try
-            {
-                legacyResponse = JsonSerializer.Deserialize<GradingResponse>(
-                    gradingResponseJson,
-                    new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true,
-                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-                    });
-
-                if (legacyResponse == null)
-                {
-                    return BadRequest(new ErrorResponse
-                    {
-                        Error = "ParseError",
-                        Message = "Failed to parse GradingResponse JSON",
-                        TraceId = HttpContext.TraceIdentifier
-                    });
-                }
-            }
-            catch (JsonException ex)
-            {
-                return BadRequest(new ErrorResponse
-                {
-                    Error = "JsonParseError",
-                    Message = "Invalid JSON format for GradingResponse",
-                    Details = ex.Message,
-                    TraceId = HttpContext.TraceIdentifier
-                });
-            }
-
-            _logger.LogInformation("Successfully parsed legacy GradingResponse. Converting to V2...");
-
-            // Map to V2 format
-            var responseV2 = _mappingService.MapToV2(legacyResponse, essayText);
-
-            sw.Stop();
-            responseV2.ProcessingTime = $"{sw.Elapsed.TotalSeconds:F1}s";
-
-            _logger.LogInformation("MapToV2 completed successfully in {Time}s. Total Issues: {Issues}",
-                sw.Elapsed.TotalSeconds,
-                responseV2.Overall.Stats.TotalIssues);
-
-            return Ok(responseV2);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error in MapToV2");
-            return StatusCode(500, new ErrorResponse
-            {
-                Error = "MappingError",
-                Message = "An error occurred while mapping to V2 format",
-                Details = ex.Message,
-                TraceId = HttpContext.TraceIdentifier
-            });
-        }
-    }
-
-    /// <summary>
     /// Analyze a specific IELTS criteria
     /// </summary>
     [HttpPost("analyze-criteria/{criteria}")]
@@ -496,7 +126,7 @@ public class DemoGradingController : ControllerBase
 
             _logger.LogInformation("Analyzing criteria: {Criteria}", criteria);
 
-            var languageName = GetLanguageName(request.Language);
+            var languageName = Util.GetLanguageName(request.Language);
 
             // Get prompt template based on criteria
             var promptTemplate = criteria.ToLower() switch
@@ -508,7 +138,7 @@ public class DemoGradingController : ControllerBase
                 _ => _prompts.TaskResponse // Default
             };
 
-            var prompt = BuildPromptFromTemplate(promptTemplate, request.Prompt, essay, languageName);
+            var prompt = Util.BuildPromptFromTemplate(promptTemplate, request.Prompt, essay, languageName);
 
             // Call Gemini
             var result = await _geminiClient.GenerateContentAsync<CriteriaResult>(prompt, null, null, ct);
@@ -569,7 +199,7 @@ public class DemoGradingController : ControllerBase
             _logger.LogInformation("Analyzing detailed lexical resource for essay with {WordCount} words",
                 essay.GetWordCount());
 
-            var languageName = GetLanguageName(request.Language);
+            var languageName = Util.GetLanguageName(request.Language);
 
             var lexicalDetail = await AnalyzeDetailedLexicalResourceAsync(
                 essay,
@@ -625,7 +255,7 @@ public class DemoGradingController : ControllerBase
             _logger.LogInformation("Analyzing detailed grammar for essay with {WordCount} words",
                 essay.GetWordCount());
 
-            var languageName = GetLanguageName(request.Language);
+            var languageName = Util.GetLanguageName(request.Language);
 
             var grammarDetail = await AnalyzeDetailedGrammarAsync(
                 essay,
@@ -671,7 +301,7 @@ public class DemoGradingController : ControllerBase
         try
         {
             var essayContent = await FileHelper.ReadTextFileAsync(request.EssayFile, ct);
-            var languageName = GetLanguageName(request.Language);
+            var languageName = Util.GetLanguageName(request.Language);
 
             var taskResponseDetail = await AnalyzeDetailedTaskResponseAsync(
                 request.Prompt,
@@ -717,7 +347,7 @@ public class DemoGradingController : ControllerBase
         try
         {
             var essayContent = await FileHelper.ReadTextFileAsync(request.EssayFile, ct);
-            var languageName = GetLanguageName(request.Language);
+            var languageName = Util.GetLanguageName(request.Language);
 
             var coherenceDetail = await AnalyzeDetailedCoherenceAsync(
                 request.Prompt,
@@ -808,15 +438,6 @@ Provide vocabulary suggestions with:
         }
     }
 
-    // Helper methods
-    private string BuildPromptFromTemplate(string template, string essayPrompt, string essay, string language)
-    {
-        return template
-            .Replace("{prompt}", essayPrompt)
-            .Replace("{essay}", essay)
-            .Replace("{language}", language);
-    }
-
     /// <summary>
     /// Aggregate criterion scores from detailed analyses via AI ScoreAggregation prompt
     /// </summary>
@@ -848,106 +469,6 @@ Provide vocabulary suggestions with:
 
         var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-pro", ct);
         return scores;
-    }
-
-    /// <summary>
-    /// Tạo tất cả AI tasks cần thiết và chạy song song
-    /// </summary>
-    private async Task<(CriteriaResult tr, CriteriaResult cc, CriteriaResult lr, CriteriaResult gra,
-                       SegmentAnalysisResult? segment, VocabularyAnalysisResult? vocab,
-                       LexicalResourceDetailDto? lexicalDetail, GrammarDetailDto? grammarDetail,
-                       TaskResponseDetailDto? taskResponseDetail, CoherenceDetailDto? coherenceDetail)>
-        ExecuteAllAITasksInParallel(GradeEssayRequest request, string essay, string languageName, CancellationToken ct)
-    {
-        // Build prompts for core criteria
-        var trPrompt = BuildPromptFromTemplate(_prompts.TaskResponse, request.Prompt, essay, languageName);
-        var ccPrompt = BuildPromptFromTemplate(_prompts.CoherenceCohesion, request.Prompt, essay, languageName);
-        var lrPrompt = BuildPromptFromTemplate(_prompts.LexicalResource, request.Prompt, essay, languageName);
-        var graPrompt = BuildPromptFromTemplate(_prompts.GrammaticalRangeAccuracy, request.Prompt, essay, languageName);
-
-        // Start ALL tasks in parallel
-        var allTasks = new List<Task>();
-
-        // Core 4 criteria (always required)
-        var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, null, ct);
-        var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, null, ct);
-        var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, null, ct);
-        var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, null, ct);
-
-        allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
-
-        // Optional tasks
-        Task<SegmentAnalysisResult>? segmentTask = null;
-        var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
-        segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
-        allTasks.Add(segmentTask);
-
-        Task<VocabularyAnalysisResult>? vocabTask = null;
-        var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
-            .Replace("{limit}", "5");
-        vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, null, ct);
-        allTasks.Add(vocabTask);
-
-        Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
-        lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-        allTasks.Add(lexicalDetailTask);
-
-        Task<GrammarDetailDto>? grammarDetailTask = null;
-        grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-        allTasks.Add(grammarDetailTask);
-
-        Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
-        taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-        allTasks.Add(taskResponseDetailTask);
-
-        Task<CoherenceDetailDto>? coherenceDetailTask = null;
-        coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-        allTasks.Add(coherenceDetailTask);
-
-        // Wait for ALL tasks to complete
-        await Task.WhenAll(allTasks);
-
-        // Return results with null-safe handling
-        return (
-            await taskResponse,
-            await coherenceCohesion,
-            await lexicalResource,
-            await grammarAccuracy,
-            segmentTask != null ? await segmentTask : null,
-            vocabTask != null ? await vocabTask : null,
-            lexicalDetailTask != null ? await lexicalDetailTask : null,
-            grammarDetailTask != null ? await grammarDetailTask : null,
-            taskResponseDetailTask != null ? await taskResponseDetailTask : null,
-            coherenceDetailTask != null ? await coherenceDetailTask : null
-        );
-    }
-
-    private FeedbackDto MapToFeedbackDto(CriteriaResult result, string criteria, string title)
-    {
-        return new FeedbackDto
-        {
-            Criteria = criteria,
-            Title = title,
-            ChainOfThought = result.ChainOfThought,
-            Score = $"Band {result.BandScore}",
-            Feedback = result.Feedback
-        };
-    }
-
-    /// <summary>
-    /// Tối ưu hóa performance bằng cách sử dụng ConfigureAwait(false) cho tất cả async calls
-    /// </summary>
-    private async Task<T> ExecuteWithOptimizedAsync<T>(Func<Task<T>> asyncOperation, string operationName)
-    {
-        try
-        {
-            return await asyncOperation().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error in {OperationName}", operationName);
-            throw;
-        }
     }
 
     /// <summary>
@@ -1020,39 +541,6 @@ Provide vocabulary suggestions with:
     }
 
     /// <summary>
-    /// Calculate quality score based on number of issues and improvements: Max 7 - (issues × 1) - (improvements × 0.25)
-    /// </summary>
-    private decimal CalculateQualityScore(List<string> issues, List<string> improvements)
-    {
-        var issueCount = issues?.Count ?? 0;
-        var improvementCount = improvements?.Count ?? 0;
-        var calculatedScore = Math.Max(0, 9.0m - (issueCount * 1m) - (improvementCount * 0.25m));
-        return Math.Min(9.0m, calculatedScore);
-    }
-
-    /// <summary>
-    /// Calculate complexity score based on number of errors and corrections: Max 7 - (errors × 1) - (corrections × 0.25)
-    /// </summary>
-    private decimal CalculateComplexityScore(List<string> errorsFound, List<string> correctionsApplied)
-    {
-        var errorCount = errorsFound?.Count ?? 0;
-        var correctionCount = correctionsApplied?.Count ?? 0;
-        var calculatedScore = Math.Max(0, 9.0m - (errorCount * 1m) - (correctionCount * 0.25m));
-        return Math.Min(9.0m, calculatedScore);
-    }
-
-    /// <summary>
-    /// Calculate accuracy score based on number of errors and corrections: Max 7 - (errors × 1) - (corrections × 0.25)
-    /// </summary>
-    private decimal CalculateAccuracyScore(List<string> errorsFound, List<string> correctionsApplied)
-    {
-        var errorCount = errorsFound?.Count ?? 0;
-        var correctionCount = correctionsApplied?.Count ?? 0;
-        var calculatedScore = Math.Max(0, 9.0m - (errorCount * 1m) - (correctionCount * 0.25m));
-        return Math.Min(9.0m, calculatedScore);
-    }
-
-    /// <summary>
     /// Merge multiple chunk analysis results into one comprehensive result
     /// </summary>
     private LexicalResourceDetailDto MergeLexicalChunkResults(LexicalResourceAnalysisResult[] chunkResults, string essayText)
@@ -1096,10 +584,10 @@ Provide vocabulary suggestions with:
             OverallFeedback = overallFeedback,
             Strengths = allStrengths,
             Weaknesses = allWeaknesses,
-            SentenceAnalysis = allSentenceAnalyses.Select(s => new SentenceLevelAnalysisDto
+            SentenceAnalysis = allSentenceAnalyses.Select(s => new SentenceLexicalAnalysisDto
             {
                 QualityLevel = s.QualityLevel,
-                Position = FindSentencePosition(essayText, s.OriginalSentence),
+                Position = Util.FindSentencePosition(essayText, s.OriginalSentence),
                 OriginalSentence = s.OriginalSentence,
                 ImprovedSentence = s.ImprovedSentence,
                 Issues = s.Issues,
@@ -1253,7 +741,7 @@ Provide vocabulary suggestions with:
             Weaknesses = allWeaknesses,
             SentenceAnalysis = allSentenceAnalyses.Select(s => new SentenceGrammarAnalysisDto
             {
-                Position = FindSentencePosition(essayText, s.OriginalSentence),
+                Position = Util.FindSentencePosition(essayText, s.OriginalSentence),
                 OriginalSentence = s.OriginalSentence,
                 CorrectedSentence = s.CorrectedSentence,
                 ErrorsFound = s.ErrorsFound,
@@ -1328,7 +816,7 @@ Provide vocabulary suggestions with:
         var validResults = results.Where(r => r != null).Cast<TaskResponseAnalysisResult>().ToList();
         _logger.LogInformation($"Task Response analysis completed. Valid chunks: {validResults.Count}/{results.Length}");
 
-        return MergeTaskResponseChunkResults(validResults);
+        return TaskResponseHelper.MergeTaskResponseChunkResults(validResults);
     }
 
     /// <summary>
@@ -1367,108 +855,6 @@ Provide vocabulary suggestions with:
     }
 
     /// <summary>
-    /// Merge results from multiple Task Response chunks
-    /// </summary>
-    private TaskResponseDetailDto MergeTaskResponseChunkResults(List<TaskResponseAnalysisResult> results)
-    {
-        if (!results.Any())
-        {
-            return new TaskResponseDetailDto();
-        }
-
-        // We do not aggregate band here; leave to final aggregation
-        var avgBandScore = 0m;
-
-        // Combine feedback
-        var overallFeedback = string.Join(" ", results.Select(r => r.OverallFeedback).Where(f => !string.IsNullOrEmpty(f)));
-
-        // Merge all lists
-        var allStrengths = results.SelectMany(r => r.Strengths).Distinct().ToList();
-        var allWeaknesses = results.SelectMany(r => r.Weaknesses).Distinct().ToList();
-        var allTaskAddressing = results.SelectMany(r => r.TaskAddressing).ToList();
-        var allPositionAnalysis = results.SelectMany(r => r.PositionAnalysis).ToList();
-        var allIdeaDevelopment = results.SelectMany(r => r.IdeaDevelopment).ToList();
-        var allExampleSupport = results.SelectMany(r => r.ExampleSupport).ToList();
-        var allArgumentEnhancement = results.SelectMany(r => r.ArgumentEnhancement).ToList();
-
-        // Get task response stats from the last chunk that has them
-        var taskResponseStats = results
-            .Select(r => r.TaskResponseStats)
-            .FirstOrDefault(s => s != null);
-
-        return new TaskResponseDetailDto
-        {
-            BandScore = avgBandScore,
-            OverallFeedback = overallFeedback,
-            Strengths = allStrengths,
-            Weaknesses = allWeaknesses,
-            TaskAddressing = allTaskAddressing.Select(t => new TaskAddressingAnalysisDto
-            {
-                TaskPart = t.TaskPart,
-                StudentResponse = t.StudentResponse,
-                AddressingQuality = t.AddressingQuality,
-                OriginalSentence = t.OriginalSentence,
-                ImprovedSentence = t.ImprovedSentence,
-                Explanation = t.Explanation,
-                SuggestionForImprovement = t.SuggestionForImprovement
-            }).ToList(),
-            PositionAnalysis = allPositionAnalysis.Select(p => new PositionAnalysisDto
-            {
-                PositionStatement = p.PositionStatement,
-                ClarityLevel = p.ClarityLevel,
-                ConsistencyThroughout = p.ConsistencyThroughout,
-                OriginalSentence = p.OriginalSentence,
-                ImprovedSentence = p.ImprovedSentence,
-                Explanation = p.Explanation,
-                ImprovementSuggestions = p.ImprovementSuggestions
-            }).ToList(),
-            IdeaDevelopment = allIdeaDevelopment.Select(i => new IdeaDevelopmentDto
-            {
-                MainIdea = i.MainIdea,
-                DevelopmentLevel = i.DevelopmentLevel,
-                SupportingDetails = i.SupportingDetails,
-                OriginalSentence = i.OriginalSentence,
-                ImprovedSentence = i.ImprovedSentence,
-                Explanation = i.Explanation,
-                SuggestedEnhancements = i.SuggestedEnhancements
-            }).ToList(),
-            ExampleSupport = allExampleSupport.Select(e => new ExampleSupportDto
-            {
-                ExampleType = e.ExampleType,
-                ExampleContent = e.ExampleContent,
-                RelevanceToArgument = e.RelevanceToArgument,
-                OriginalSentence = e.OriginalSentence,
-                ImprovedSentence = e.ImprovedSentence,
-                Explanation = e.Explanation,
-                AlternativeExamples = e.AlternativeExamples
-            }).ToList(),
-            ArgumentEnhancement = allArgumentEnhancement.Select(a => new ArgumentEnhancementDto
-            {
-                EssayPart = a.EssayPart,
-                OriginalContent = a.OriginalContent,
-                EnhancedContent = a.EnhancedContent,
-                ArgumentStrength = a.ArgumentStrength,
-                IssuesIdentified = a.IssuesIdentified,
-                Improvements = a.Improvements,
-                Explanation = a.Explanation,
-                SuggestedTechniques = a.SuggestedTechniques,
-                AlternativeApproaches = a.AlternativeApproaches
-            }).ToList(),
-            TaskResponseStats = taskResponseStats != null ? new TaskResponseStatsDto
-            {
-                TotalTaskParts = taskResponseStats.TotalTaskParts,
-                AddressedTaskParts = taskResponseStats.AddressedTaskParts,
-                TaskCompletionRate = (decimal)taskResponseStats.TaskCompletionRate,
-                MainIdeasCount = taskResponseStats.MainIdeasCount,
-                SupportingExamplesCount = taskResponseStats.SupportingExamplesCount,
-                PositionConsistency = taskResponseStats.PositionConsistency,
-                ArgumentStrength = taskResponseStats.ArgumentStrength,
-                OverallTaskAchievement = taskResponseStats.OverallTaskAchievement
-            } : new TaskResponseStatsDto()
-        };
-    }
-
-    /// <summary>
     /// Analyze detailed Coherence & Cohesion by splitting essay into chunks
     /// </summary>
     private async Task<CoherenceDetailDto> AnalyzeDetailedCoherenceAsync(
@@ -1487,7 +873,7 @@ Provide vocabulary suggestions with:
         var validResults = results.Where(r => r != null).Cast<CoherenceAnalysisResult>().ToList();
         _logger.LogInformation($"Coherence & Cohesion analysis completed. Valid chunks: {validResults.Count}/{results.Length}");
 
-        return MergeCoherenceChunkResults(validResults);
+        return CoherenceHelper.MergeCoherenceChunkResults(validResults);
     }
 
     /// <summary>
@@ -1526,280 +912,13 @@ Provide vocabulary suggestions with:
     }
 
     /// <summary>
-    /// Merge results from multiple Coherence & Cohesion chunks
-    /// </summary>
-    private CoherenceDetailDto MergeCoherenceChunkResults(List<CoherenceAnalysisResult> results)
-    {
-        if (!results.Any())
-        {
-            return new CoherenceDetailDto
-            {
-                BandScore = 0,
-                OverallFeedback = "No valid analysis results found"
-            };
-        }
-
-        var allParagraphStructure = results.SelectMany(r => r.ParagraphStructure).ToList();
-        var allCohesiveDevices = results.SelectMany(r => r.CohesiveDevices).ToList();
-        var allLogicalFlow = results.SelectMany(r => r.LogicalFlow).ToList();
-        var allReferencing = results.SelectMany(r => r.Referencing).ToList();
-        var allStrengths = results.SelectMany(r => r.Strengths).Distinct().ToList();
-        var allWeaknesses = results.SelectMany(r => r.Weaknesses).Distinct().ToList();
-
-        var averageBandScore = 0.0;
-        var combinedFeedback = string.Join(" ", results.Select(r => r.OverallFeedback));
-
-        // Get the most comprehensive stats (usually from the largest chunk)
-        var coherenceStats = results
-            .OrderByDescending(r => r.CoherenceStats.TotalParagraphs)
-            .FirstOrDefault()?.CoherenceStats;
-
-        return new CoherenceDetailDto
-        {
-            BandScore = (decimal)averageBandScore,
-            OverallFeedback = combinedFeedback,
-            Strengths = allStrengths,
-            Weaknesses = allWeaknesses,
-            ParagraphStructure = allParagraphStructure.Select(p => new ParagraphStructureAnalysisDto
-            {
-                ParagraphType = p.ParagraphType,
-                OriginalStructure = p.OriginalStructure,
-                ImprovedStructure = p.ImprovedStructure,
-                StructureQuality = p.StructureQuality,
-                IssuesFound = p.IssuesFound,
-                Improvements = p.Improvements,
-                Explanation = p.Explanation,
-                SuggestedImprovements = p.SuggestedImprovements
-            }).ToList(),
-            CohesiveDevices = allCohesiveDevices.Select(c => new CohesiveDeviceAnalysisDto
-            {
-                DeviceType = c.DeviceType,
-                OriginalUsage = c.OriginalUsage,
-                ImprovedUsage = c.ImprovedUsage,
-                OriginalSentence = c.OriginalSentence,
-                ImprovedSentence = c.ImprovedSentence,
-                EffectivenessLevel = c.EffectivenessLevel,
-                Explanation = c.Explanation,
-                AlternativeDevices = c.AlternativeDevices
-            }).ToList(),
-            LogicalFlow = allLogicalFlow.Select(l => new LogicalFlowAnalysisDto
-            {
-                FlowType = l.FlowType,
-                OriginalFlow = l.OriginalFlow,
-                ImprovedFlow = l.ImprovedFlow,
-                FlowQuality = l.FlowQuality,
-                IssuesIdentified = l.IssuesIdentified,
-                Improvements = l.Improvements,
-                Explanation = l.Explanation,
-                SuggestedTransitions = l.SuggestedTransitions
-            }).ToList(),
-            Referencing = allReferencing.Select(r => new ReferencingAnalysisDto
-            {
-                ReferenceType = r.ReferenceType,
-                OriginalReference = r.OriginalReference,
-                ImprovedReference = r.ImprovedReference,
-                OriginalSentence = r.OriginalSentence,
-                ImprovedSentence = r.ImprovedSentence,
-                ClarityLevel = r.ClarityLevel,
-                Explanation = r.Explanation,
-                AlternativeReferences = r.AlternativeReferences
-            }).ToList(),
-            CoherenceStats = coherenceStats != null ? new CoherenceStatsDto
-            {
-                TotalParagraphs = coherenceStats.TotalParagraphs,
-                CohesiveDevicesCount = coherenceStats.CohesiveDevicesCount,
-                LinkingWordsCount = coherenceStats.LinkingWordsCount,
-                PronounReferencesCount = coherenceStats.PronounReferencesCount,
-                ParagraphTransitionQuality = coherenceStats.ParagraphTransitionQuality,
-                LogicalProgressionQuality = coherenceStats.LogicalProgressionQuality,
-                CohesiveDeviceVariety = coherenceStats.CohesiveDeviceVariety
-            } : new CoherenceStatsDto()
-        };
-    }
-
-    /// <summary>
-    /// Get segment analysis with flexible JSON parsing
-    /// </summary>
-    private async Task<SegmentAnalysisResult> GetSegmentAnalysisAsync(string prompt, CancellationToken ct)
-    {
-        try
-        {
-            // First try to get as SegmentAnalysisResult (expected format: {"segments": [...]})
-            return await _geminiClient.GenerateContentAsync<SegmentAnalysisResult>(prompt, null, null, ct);
-        }
-        catch (JsonException)
-        {
-            try
-            {
-                // If that fails, try to get as array directly and wrap it
-                var segmentItems = await _geminiClient.GenerateContentAsync<List<SegmentItem>>(prompt, null, null, ct);
-                return new SegmentAnalysisResult { Segments = segmentItems };
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to parse segment analysis response in both formats");
-                return new SegmentAnalysisResult { Segments = new List<SegmentItem>() };
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to get segment analysis");
-            return new SegmentAnalysisResult { Segments = new List<SegmentItem>() };
-        }
-    }
-
-    /// <summary>
-    /// Get standardized language name from enum
-    /// </summary>
-    private static string GetLanguageName(FeedbackLanguage language)
-    {
-        return language == FeedbackLanguage.English ? "English" : "Vietnamese";
-    }
-
-    /// <summary>
-    /// Get standardized language name from string (for backward compatibility)
-    /// </summary>
-    private static string GetLanguageName(string language)
-    {
-        var lang = language.ToLowerInvariant().Trim();
-
-        // Check for numeric values first
-        if (lang == "1")
-        {
-            return "English";
-        }
-        if (lang == "2")
-        {
-            return "Vietnamese";
-        }
-
-        // Fallback to text variations for backward compatibility
-        if (lang == "vi" || lang == "vietnamese" || lang == "vn" || lang == "vietnam")
-        {
-            return "Vietnamese";
-        }
-
-        // Default to English
-        return "English";
-    }
-
-    /// <summary>
-    /// Find position of sentence in essay text
-    /// </summary>
-    private PositionDto FindSentencePosition(string essayText, string sentence)
-    {
-        if (string.IsNullOrEmpty(essayText) || string.IsNullOrEmpty(sentence))
-        {
-            return new PositionDto
-            {
-                Start = 0,
-                End = sentence?.Length ?? 0,
-                Text = sentence ?? ""
-            };
-        }
-
-        // Clean both texts for better matching
-        var cleanEssay = CleanTextForMatching(essayText);
-        var cleanSentence = CleanTextForMatching(sentence);
-
-        // Try exact match first
-        var index = cleanEssay.IndexOf(cleanSentence, StringComparison.OrdinalIgnoreCase);
-
-        if (index >= 0)
-        {
-            // Map back to original text positions
-            var originalStart = MapCleanPositionToOriginal(essayText, index);
-            var originalEnd = MapCleanPositionToOriginal(essayText, index + cleanSentence.Length);
-
-            return new PositionDto
-            {
-                Start = originalStart,
-                End = originalEnd,
-                Text = sentence
-            };
-        }
-
-        // If exact match fails, try similarity matching
-        var sentences = essayText.Split(new[] { '.', '!', '?' }, StringSplitOptions.RemoveEmptyEntries);
-        var bestMatch = sentences
-            .Select((s, i) => new { Sentence = s.Trim(), Index = i, Similarity = CalculateSimilarity(s.Trim(), sentence) })
-            .OrderByDescending(x => x.Similarity)
-            .FirstOrDefault();
-
-        if (bestMatch != null && bestMatch.Similarity > 0.7)
-        {
-            var sentenceStart = essayText.IndexOf(bestMatch.Sentence, StringComparison.OrdinalIgnoreCase);
-            if (sentenceStart >= 0)
-            {
-                return new PositionDto
-                {
-                    Start = sentenceStart,
-                    End = sentenceStart + bestMatch.Sentence.Length,
-                    Text = sentence
-                };
-            }
-        }
-
-        // Fallback to default position
-        return new PositionDto
-        {
-            Start = 0,
-            End = sentence.Length,
-            Text = sentence
-        };
-    }
-
-    /// <summary>
-    /// Clean text for matching by removing punctuation and extra spaces
-    /// </summary>
-    private string CleanTextForMatching(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return string.Empty;
-
-        // Remove punctuation and normalize spaces
-        var cleaned = System.Text.RegularExpressions.Regex.Replace(text, @"[^\w\s]", "");
-        cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"\s+", " ");
-
-        return cleaned.Trim().ToLowerInvariant();
-    }
-
-    /// <summary>
-    /// Map position from cleaned text back to original text
-    /// </summary>
-    private int MapCleanPositionToOriginal(string originalText, int cleanPosition)
-    {
-        if (cleanPosition <= 0) return 0;
-        if (cleanPosition >= originalText.Length) return originalText.Length;
-
-        // Simple approximation - in real implementation, you'd need more sophisticated mapping
-        var ratio = (double)cleanPosition / CleanTextForMatching(originalText).Length;
-        return Math.Min((int)(ratio * originalText.Length), originalText.Length);
-    }
-
-    /// <summary>
-    /// Calculate similarity between two strings
-    /// </summary>
-    private double CalculateSimilarity(string text1, string text2)
-    {
-        if (string.IsNullOrEmpty(text1) || string.IsNullOrEmpty(text2)) return 0;
-
-        var words1 = text1.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var words2 = text2.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-        var commonWords = words1.Intersect(words2).Count();
-        var totalWords = Math.Max(words1.Length, words2.Length);
-
-        return totalWords > 0 ? (double)commonWords / totalWords : 0;
-    }
-
-    /// <summary>
     /// Call legacy grading logic với parallel processing tối ưu
     /// </summary>
     private async Task<GradingResponse?> CallLegacyGradingLogic(GradeEssayRequest request, string essayContent, CancellationToken ct)
     {
         try
         {
-            var languageName = GetLanguageName(request.Language);
+            var languageName = Util.GetLanguageName(request.Language);
 
             // Start detailed analyses in parallel (replace direct criteria scoring)
             var allTasks = new List<Task>();
@@ -1875,6 +994,5 @@ Provide vocabulary suggestions with:
             return null;
         }
     }
-
 }
 
