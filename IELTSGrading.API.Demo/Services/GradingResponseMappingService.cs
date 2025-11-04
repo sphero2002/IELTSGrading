@@ -415,7 +415,6 @@ public class GradingResponseMappingService
         {
             return new TaskResponseDetailV2Dto
             {
-                BandScore = 0,
                 OverallFeedback = "Task Response analysis not available",
                 Issues = new List<IssueDto>()
             };
@@ -455,7 +454,6 @@ public class GradingResponseMappingService
         
         return new TaskResponseDetailV2Dto
         {
-            BandScore = original.BandScore,
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
@@ -473,7 +471,6 @@ public class GradingResponseMappingService
         {
             return new CoherenceDetailV2Dto
             {
-                BandScore = 0,
                 OverallFeedback = "Coherence & Cohesion analysis not available",
                 Issues = new List<IssueDto>()
             };
@@ -513,7 +510,6 @@ public class GradingResponseMappingService
         
         return new CoherenceDetailV2Dto
         {
-            BandScore = original.BandScore,
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
@@ -531,7 +527,6 @@ public class GradingResponseMappingService
         {
             return new LexicalResourceDetailV2Dto
             {
-                BandScore = 0,
                 OverallFeedback = "Lexical Resource analysis not available",
                 SentenceAnalysis = new List<SentenceLevelAnalysisDto>(),
                 Stats = new VocabularyRangeStatsDto()
@@ -540,7 +535,6 @@ public class GradingResponseMappingService
         
         return new LexicalResourceDetailV2Dto
         {
-            BandScore = original.BandScore,
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
@@ -558,7 +552,6 @@ public class GradingResponseMappingService
         {
             return new GrammarDetailV2Dto
             {
-                BandScore = 0,
                 OverallFeedback = "Grammar analysis not available",
                 SentenceAnalysis = new List<SentenceGrammarAnalysisDto>(),
                 Stats = new GrammarStatsDto()
@@ -567,7 +560,6 @@ public class GradingResponseMappingService
         
         return new GrammarDetailV2Dto
         {
-            BandScore = original.BandScore,
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
@@ -636,7 +628,7 @@ public class GradingResponseMappingService
         {
             Id = $"addr_{Guid.NewGuid().ToString()[..8]}",
             Type = "task-response",
-            Severity = DetermineRelevanceSeverity(addressing.RelevanceScore),
+            Severity = string.Empty,
             Position = new PositionDto
             {
                 Start = sentence.StartPosition,
@@ -672,7 +664,7 @@ public class GradingResponseMappingService
         {
             Id = $"idea_{Guid.NewGuid().ToString()[..8]}",
             Type = "task-response",
-            Severity = DetermineDevelopmentSeverity(idea.DevelopmentScore),
+            Severity = string.Empty,
             Position = new PositionDto
             {
                 Start = sentence.StartPosition,

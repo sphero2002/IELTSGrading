@@ -1,3 +1,5 @@
+using IELTSGrading.Core.Models.Enums;
+
 namespace IELTSGrading.Core.Models;
 
 /// <summary>
@@ -5,29 +7,30 @@ namespace IELTSGrading.Core.Models;
 /// </summary>
 public class LexicalResourceAnalysisResult
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
-    public List<SentenceLevelAnalysis> SentenceAnalysis { get; set; } = new();
+    public List<SentenceLexicalAnalysis> SentenceAnalysis { get; set; } = new();
     public VocabularyRangeStats? VocabularyStats { get; set; }
 }
 
 /// <summary>
 /// Analysis for each sentence or sentence group
 /// </summary>
-public class SentenceLevelAnalysis
+public class SentenceLexicalAnalysis
 {
     public required string OriginalSentence { get; set; }
     public required string ImprovedSentence { get; set; }
     public List<string> Issues { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public required string Explanation { get; set; }
-    public decimal QualityScore { get; set; } // 0-7 rating
+    public required QualityLevel QualityLevel { get; set; }
     public List<ParaphraseSuggestion> ParaphraseSuggestions { get; set; } = new();
     public List<WordChoiceError> WordChoiceErrors { get; set; } = new();
     public List<CollocationImprovement> CollocationImprovements { get; set; } = new();
 }
+
+
 
 /// <summary>
 /// Paraphrase suggestion - simplified for AI

@@ -11,17 +11,19 @@ public interface IGeminiClient
     /// Generate text content from text prompt (returns raw string)
     /// </summary>
     Task<string> GenerateContentAsync(
-        string prompt, 
+        string prompt,
+        string? model = null,
         CancellationToken cancellationToken = default);
-    
+
     /// <summary>
     /// Generate content with custom config (returns raw string)
     /// </summary>
     Task<string> GenerateContentAsync(
         string prompt,
         GeminiGenerationConfig? config = null,
+        string? model = null,
         CancellationToken cancellationToken = default);
-    
+
     /// <summary>
     /// Generate and parse response to strongly-typed object
     /// Gemini will be instructed to return JSON format
@@ -29,6 +31,7 @@ public interface IGeminiClient
     Task<T> GenerateContentAsync<T>(
         string prompt,
         GeminiGenerationConfig? config = null,
+        string? model = null,
         CancellationToken cancellationToken = default) where T : class;
     
     /// <summary>

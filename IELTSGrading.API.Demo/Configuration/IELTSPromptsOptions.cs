@@ -14,5 +14,6 @@ public class IELTSPromptsOptions
     public string DetailedGrammarAnalysis { get; set; } = string.Empty;
     public string DetailedTaskResponseAnalysis { get; set; } = string.Empty;
     public string DetailedCoherenceAnalysis { get; set; } = string.Empty;
+    public string ScoreAggregation { get; set; } = string.Empty;
 }
 

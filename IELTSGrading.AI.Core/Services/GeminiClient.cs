@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using IELTSGrading.AI.Core.Configuration;
 using IELTSGrading.AI.Core.Models;
 using Microsoft.Extensions.Logging;
@@ -33,25 +34,28 @@ public class GeminiClient : IGeminiClient
     }
     
     public async Task<string> GenerateContentAsync(
-        string prompt, 
+        string prompt,
+        string? model = null,
         CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(prompt);
-        return await CallGeminiApiWithRetryAsync(request, cancellationToken);
+        return await CallGeminiApiWithRetryAsync(request, cancellationToken, model);
     }
     
     public async Task<string> GenerateContentAsync(
         string prompt,
         GeminiGenerationConfig? config = null,
+        string? model = null,
         CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(prompt, config);
-        return await CallGeminiApiWithRetryAsync(request, cancellationToken);
+        return await CallGeminiApiWithRetryAsync(request, cancellationToken, model);
     }
     
     public async Task<T> GenerateContentAsync<T>(
         string prompt,
         GeminiGenerationConfig? config = null,
+        string? model = null,
         CancellationToken cancellationToken = default) where T : class
     {
         // Generate JSON schema from type T
@@ -74,7 +78,7 @@ public class GeminiClient : IGeminiClient
             "- Ensure all required fields are present";
         
         // Get raw JSON string from Gemini
-        var jsonResponse = await GenerateContentAsync(jsonPrompt, config, cancellationToken);
+        var jsonResponse = await GenerateContentAsync(jsonPrompt, config, model, cancellationToken);
         
         // Log FULL raw response để debug
         // _logger.LogInformation("=== FULL RAW GEMINI RESPONSE ===");
@@ -86,6 +90,9 @@ public class GeminiClient : IGeminiClient
         
         // Fix unescaped newlines and other characters in JSON strings
         cleanedJson = FixJsonStringEscaping(cleanedJson);
+
+        // Normalize enum-like values for qualityLevel to strict low|medium|high
+        cleanedJson = NormalizeQualityLevels(cleanedJson);
         
         // _logger.LogInformation("=== CLEANED JSON (first 1000 chars) ===");
         // _logger.LogInformation("{CleanedJson}", cleanedJson.Length > 1000 ? cleanedJson.Substring(0, 1000) + "..." : cleanedJson);
@@ -98,6 +105,8 @@ public class GeminiClient : IGeminiClient
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
                 DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
             };
+            // Keep enum strings as camelCase; quality level normalization is handled pre-deserialization
+            options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: true));
             
             var result = JsonSerializer.Deserialize<T>(cleanedJson, options);
             
@@ -110,7 +119,15 @@ public class GeminiClient : IGeminiClient
         }
         catch (JsonException ex)
         {
-            _logger.LogError(ex, "Failed to parse Gemini JSON response. Cleaned JSON (first 500 chars): {Response}", 
+            var contextSnippet = ExtractErrorContextSnippet(cleanedJson, ex, 260);
+            var fieldSnippet = TryExtractFieldSnippet(cleanedJson, ex.Path);
+            _logger.LogError(ex,
+                "Failed to parse Gemini JSON response. Path: {Path}, Line: {Line}, BytePos: {BytePos}.\nContext around error: {Context}\nField snippet: {Field}\nCleaned JSON (first 500 chars): {Response}",
+                ex.Path,
+                ex.LineNumber,
+                ex.BytePositionInLine,
+                contextSnippet,
+                fieldSnippet,
                 cleanedJson.Length > 500 ? cleanedJson.Substring(0, 500) + "..." : cleanedJson);
             
             // Try aggressive cleaning as fallback
@@ -125,7 +142,11 @@ public class GeminiClient : IGeminiClient
                     PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
                     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
                 };
+                // Keep enum strings as camelCase; quality level normalization is handled pre-deserialization
+                options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: true));
                 
+                // Also normalize after aggressive cleaning
+                aggressivelyCleaned = NormalizeQualityLevels(aggressivelyCleaned);
                 var result = JsonSerializer.Deserialize<T>(aggressivelyCleaned, options);
                 
                 if (result != null)
@@ -136,7 +157,22 @@ public class GeminiClient : IGeminiClient
             }
             catch (Exception fallbackEx)
             {
-                _logger.LogError(fallbackEx, "Aggressive cleaning also failed");
+                if (fallbackEx is JsonException jex)
+                {
+                    var contextSnippet2 = ExtractErrorContextSnippet(cleanedJson, jex, 260);
+                    var fieldSnippet2 = TryExtractFieldSnippet(cleanedJson, jex.Path);
+                    _logger.LogError(fallbackEx,
+                        "Aggressive cleaning also failed. Path: {Path}, Line: {Line}, BytePos: {BytePos}.\nContext around error: {Context}\nField snippet: {Field}",
+                        jex.Path,
+                        jex.LineNumber,
+                        jex.BytePositionInLine,
+                        contextSnippet2,
+                        fieldSnippet2);
+                }
+                else
+                {
+                    _logger.LogError(fallbackEx, "Aggressive cleaning also failed");
+                }
             }
             
             throw new InvalidOperationException($"Failed to parse Gemini response as {typeof(T).Name}: {ex.Message}", ex);
@@ -252,6 +288,16 @@ public class GeminiClient : IGeminiClient
         
         if (underlyingType == typeof(string))
             return "\"example text\"";
+        if (underlyingType.IsEnum)
+        {
+            // Show explicit allowed values array in lowercase to guide the LLM
+            var names = Enum.GetNames(underlyingType)
+                .Select(n => JsonNamingPolicy.CamelCase.ConvertName(n))
+                .Distinct()
+                .ToArray();
+            var values = string.Join(", ", names.Select(n => $"\"{n}\""));
+            return $"[{values}]";
+        }
         if (underlyingType == typeof(int) || underlyingType == typeof(long))
             return "0";
         if (underlyingType == typeof(decimal) || underlyingType == typeof(double) || 
@@ -426,7 +472,7 @@ public class GeminiClient : IGeminiClient
             
             // Fix common issues
             cleanLine = cleanLine
-                .Replace("'", "\\'")  // Escape single quotes
+                .Replace("\\'", "'")  // Remove invalid escaping of single quotes
                 .Replace("\"\"", "\"") // Fix double quotes
                 .Replace("\\n", " ")   // Replace literal \n with space
                 .Replace("\\r", " ")   // Replace literal \r with space
@@ -516,6 +562,163 @@ public class GeminiClient : IGeminiClient
         return result.ToString();
     }
     
+    private static string ExtractErrorContextSnippet(string json, JsonException ex, int radius = 200)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(json)) return string.Empty;
+            var absIndex = GetAbsoluteIndexFromLineInfo(json, ex.LineNumber, ex.BytePositionInLine);
+            if (absIndex < 0) return string.Empty;
+            var start = Math.Max(0, absIndex - radius);
+            var length = Math.Min(json.Length - start, radius * 2);
+            var snippet = json.Substring(start, length);
+            return snippet;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static int GetAbsoluteIndexFromLineInfo(string json, long? lineNumber, long? bytePositionInLine)
+    {
+        if (lineNumber is null || bytePositionInLine is null) return -1;
+        try
+        {
+            var currentLine = 0L;
+            var index = 0;
+            while (index < json.Length && currentLine < lineNumber)
+            {
+                if (json[index] == '\n') currentLine++;
+                index++;
+            }
+            // index is now at the beginning of desired line (or end)
+            var abs = (int)Math.Min(json.Length, index + bytePositionInLine.Value);
+            return abs;
+        }
+        catch
+        {
+            return -1;
+        }
+    }
+
+    private static string TryExtractFieldSnippet(string json, string? path)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(json)) return string.Empty;
+            // If path contains a terminal property, try to extract its value region
+            var field = path?.Split('.', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+            if (string.IsNullOrEmpty(field)) field = "qualityLevel"; // best-effort default
+
+            var patternProperty = "\\\""
+                + System.Text.RegularExpressions.Regex.Escape(field)
+                + "\\\"\\s*:\\s*(\\\".*?\\\"|[0-9]+|\\\\{\\\\}|\\\\[.*?\\\\])";
+            var match = System.Text.RegularExpressions.Regex.Match(json, patternProperty, System.Text.RegularExpressions.RegexOptions.Singleline);
+            if (match.Success)
+            {
+                return match.Value.Length > 500 ? match.Value.Substring(0, 500) + "..." : match.Value;
+            }
+            return string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+    
+    private static string NormalizeQualityLevels(string json)
+    {
+        // Normalize values for keys named "qualityLevel" to low|medium|high
+        // Handles common synonyms and numeric strings
+        try
+        {
+            // First, convert array forms ["medium"] to scalar "medium"
+            string ArrayEvaluator(System.Text.RegularExpressions.Match m)
+            {
+                var inner = m.Groups[1].Value;
+                // If multiple values, take the first token before comma
+                var first = inner.Split(',', 2)[0].Trim();
+                // Strip quotes if any
+                if (first.StartsWith("\"") && first.EndsWith("\""))
+                {
+                    first = first.Substring(1, first.Length - 2);
+                }
+                var v = first.Trim().ToLowerInvariant();
+                string mapped = v switch
+                {
+                    "low" => "low",
+                    "medium" => "medium",
+                    "high" => "high",
+                    _ => "low"
+                };
+                return $"\"qualityLevel\": \"{mapped}\"";
+            }
+
+            json = System.Text.RegularExpressions.Regex.Replace(
+                json,
+                "\\\"qualityLevel\\\"\\s*:\\s*\\[(.*?)\\]",
+                new System.Text.RegularExpressions.MatchEvaluator(ArrayEvaluator),
+                System.Text.RegularExpressions.RegexOptions.Singleline);
+
+            string Evaluator(System.Text.RegularExpressions.Match m)
+            {
+                var original = m.Groups[1].Value;
+                var v = original.Trim().ToLowerInvariant();
+                string mapped = v switch
+                {
+                    // direct
+                    "low" => "low",
+                    "medium" => "medium",
+                    "high" => "high",
+                    // numeric
+                    "0" or "zero" => "low",
+                    "1" or "one" => "medium",
+                    "2" or "two" => "high",
+                    // low synonyms
+                    "minor" or "poor" or "weak" or "limited" or "basic" or "low quality" or "needs improvement" => "low",
+                    // medium synonyms
+                    "moderate" or "fair" or "average" or "adequate" or "acceptable" or "mixed" => "medium",
+                    // high synonyms
+                    "good" or "strong" or "excellent" or "advanced" or "high quality" or "very good" => "high",
+                    _ => "low"
+                };
+                return $"\"qualityLevel\": \"{mapped}\"";
+            }
+
+            // Replace "qualityLevel": "..." cases
+            json = System.Text.RegularExpressions.Regex.Replace(
+                json,
+                "\\\"qualityLevel\\\"\\s*:\\s*\\\"(.*?)\\\"",
+                new System.Text.RegularExpressions.MatchEvaluator(Evaluator));
+
+            // Replace "qualityLevel": number cases (unquoted)
+            string EvaluatorNum(System.Text.RegularExpressions.Match m)
+            {
+                var num = m.Groups[1].Value.Trim();
+                var mapped = num switch
+                {
+                    "2" => "high",
+                    "1" => "medium",
+                    _ => "low"
+                };
+                return $"\"qualityLevel\": \"{mapped}\"";
+            }
+
+            json = System.Text.RegularExpressions.Regex.Replace(
+                json,
+                "\\\"qualityLevel\\\"\\s*:\\s*([0-9]+)",
+                new System.Text.RegularExpressions.MatchEvaluator(EvaluatorNum));
+
+            return json;
+        }
+        catch
+        {
+            // If normalization fails, return original json
+            return json;
+        }
+    }
+    
     public Task<string> GenerateContentWithFilesAsync(
         string prompt,
         IEnumerable<byte[]> files,
@@ -528,7 +731,7 @@ public class GeminiClient : IGeminiClient
     
     private async Task<string> CallGeminiApiWithRetryAsync(
         GeminiRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? model)
     {
         const int maxRetries = 1000;
         int attempt = 0;
@@ -543,7 +746,7 @@ public class GeminiClient : IGeminiClient
                 //     attempt, maxRetries, request.Contents[0].Parts[0].Text?.Length ?? 0);
                 
                 var apiKey = GetCurrentApiKey();
-                var url = $"models/{_options.Model}:generateContent"; // Không có "/" ở đầu để combine đúng với BaseAddress
+                var url = $"models/{model ?? _options.Model}:generateContent"; // Không có "/" ở đầu để combine đúng với BaseAddress
                 
                 // Log để debug
                 // _logger.LogInformation("HttpClient BaseAddress: {BaseAddress}", _httpClient.BaseAddress?.ToString() ?? "NULL");

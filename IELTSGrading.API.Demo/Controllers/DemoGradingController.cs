@@ -90,60 +90,42 @@ public class DemoGradingController : ControllerBase
             var allTasks = new List<Task>();
 
             // Core 4 criteria (always required)
-            var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, ct);
-            var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, ct);
-            var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, ct);
-            var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, ct);
+            var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, null, ct);
+            var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, null, ct);
+            var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, null, ct);
+            var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, null, ct);
 
             allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
 
-            // Optional: Segment analysis
+            // Segment analysis (always)
             Task<SegmentAnalysisResult>? segmentTask = null;
-            if (request.IncludeSegmentAnalysis)
-            {
-                var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
-                segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
-                allTasks.Add(segmentTask);
-            }
+            var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
+            segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
+            allTasks.Add(segmentTask);
 
-            // Optional: Vocabulary suggestions
+            // Vocabulary suggestions (always)
             Task<VocabularyAnalysisResult>? vocabTask = null;
-            if (request.IncludeVocabularySuggestions)
-            {
-                var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
-                    .Replace("{limit}", "5"); // Default 5 suggestions
-                vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, ct);
-                allTasks.Add(vocabTask);
-            }
+            var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
+                .Replace("{limit}", "5"); // Default 5 suggestions
+            vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, null, ct);
+            allTasks.Add(vocabTask);
 
-            // Optional: Detailed analyses (these can also run in parallel with core criteria)
+            // Detailed analyses (always)
             Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
-            if (request.IncludeDetailedLexicalAnalysis)
-            {
-                lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(lexicalDetailTask);
-            }
+            lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(lexicalDetailTask);
 
             Task<GrammarDetailDto>? grammarDetailTask = null;
-            if (request.IncludeDetailedGrammarAnalysis)
-            {
-                grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(grammarDetailTask);
-            }
+            grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(grammarDetailTask);
 
             Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
-            if (request.IncludeDetailedTaskResponseAnalysis)
-            {
-                taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(taskResponseDetailTask);
-            }
+            taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(taskResponseDetailTask);
 
             Task<CoherenceDetailDto>? coherenceDetailTask = null;
-            if (request.IncludeDetailedCoherenceAnalysis)
-            {
-                coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(coherenceDetailTask);
-            }
+            coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(coherenceDetailTask);
 
             // Wait for ALL tasks to complete in parallel
             _logger.LogInformation("Waiting for {TaskCount} AI analysis tasks to complete in parallel...", allTasks.Count);
@@ -529,7 +511,7 @@ public class DemoGradingController : ControllerBase
             var prompt = BuildPromptFromTemplate(promptTemplate, request.Prompt, essay, languageName);
 
             // Call Gemini
-            var result = await _geminiClient.GenerateContentAsync<CriteriaResult>(prompt, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<CriteriaResult>(prompt, null, null, ct);
 
             sw.Stop();
 
@@ -836,6 +818,39 @@ Provide vocabulary suggestions with:
     }
 
     /// <summary>
+    /// Aggregate criterion scores from detailed analyses via AI ScoreAggregation prompt
+    /// </summary>
+    private async Task<ScoresDto> AggregateScoresFromDetailsAsync(
+        string prompt,
+        string language,
+        TaskResponseDetailDto? taskResponseDetail,
+        CoherenceDetailDto? coherenceDetail,
+        LexicalResourceDetailDto? lexicalDetail,
+        GrammarDetailDto? grammarDetail,
+        CancellationToken ct)
+    {
+        var template = _prompts.ScoreAggregation;
+
+        // Serialize details to JSON for injection into the template
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = false };
+        var trJson = JsonSerializer.Serialize(taskResponseDetail ?? new TaskResponseDetailDto(), options);
+        var ccJson = JsonSerializer.Serialize(coherenceDetail ?? new CoherenceDetailDto(), options);
+        var lrJson = JsonSerializer.Serialize(lexicalDetail ?? new LexicalResourceDetailDto { OverallFeedback = string.Empty }, options);
+        var graJson = JsonSerializer.Serialize(grammarDetail ?? new GrammarDetailDto { OverallFeedback = string.Empty }, options);
+
+        var filled = template
+            .Replace("{prompt}", prompt ?? string.Empty)
+            .Replace("{language}", language ?? "English")
+            .Replace("{taskResponseDetail}", trJson)
+            .Replace("{coherenceDetail}", ccJson)
+            .Replace("{lexicalDetail}", lrJson)
+            .Replace("{grammarDetail}", graJson);
+
+        var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-pro", ct);
+        return scores;
+    }
+
+    /// <summary>
     /// Tạo tất cả AI tasks cần thiết và chạy song song
     /// </summary>
     private async Task<(CriteriaResult tr, CriteriaResult cc, CriteriaResult lr, CriteriaResult gra,
@@ -854,58 +869,40 @@ Provide vocabulary suggestions with:
         var allTasks = new List<Task>();
 
         // Core 4 criteria (always required)
-        var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, ct);
-        var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, ct);
-        var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, ct);
-        var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, ct);
+        var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, null, ct);
+        var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, null, ct);
+        var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, null, ct);
+        var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, null, ct);
 
         allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
 
         // Optional tasks
         Task<SegmentAnalysisResult>? segmentTask = null;
-        if (request.IncludeSegmentAnalysis)
-        {
-            var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
-            segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
-            allTasks.Add(segmentTask);
-        }
+        var segmentPrompt = BuildPromptFromTemplate(_prompts.SegmentAnalysis, request.Prompt, essay, languageName);
+        segmentTask = GetSegmentAnalysisAsync(segmentPrompt, ct);
+        allTasks.Add(segmentTask);
 
         Task<VocabularyAnalysisResult>? vocabTask = null;
-        if (request.IncludeVocabularySuggestions)
-        {
-            var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
-                .Replace("{limit}", "5");
-            vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, ct);
-            allTasks.Add(vocabTask);
-        }
+        var vocabPrompt = BuildPromptFromTemplate(_prompts.VocabularySuggestions, request.Prompt, essay, languageName)
+            .Replace("{limit}", "5");
+        vocabTask = _geminiClient.GenerateContentAsync<VocabularyAnalysisResult>(vocabPrompt, null, null, ct);
+        allTasks.Add(vocabTask);
 
         Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
-        if (request.IncludeDetailedLexicalAnalysis)
-        {
-            lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(lexicalDetailTask);
-        }
+        lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+        allTasks.Add(lexicalDetailTask);
 
         Task<GrammarDetailDto>? grammarDetailTask = null;
-        if (request.IncludeDetailedGrammarAnalysis)
-        {
-            grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(grammarDetailTask);
-        }
+        grammarDetailTask = AnalyzeDetailedGrammarAsync(essay, request.Prompt, languageName, request.SentencesPerChunk, ct);
+        allTasks.Add(grammarDetailTask);
 
         Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
-        if (request.IncludeDetailedTaskResponseAnalysis)
-        {
-            taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(taskResponseDetailTask);
-        }
+        taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+        allTasks.Add(taskResponseDetailTask);
 
         Task<CoherenceDetailDto>? coherenceDetailTask = null;
-        if (request.IncludeDetailedCoherenceAnalysis)
-        {
-            coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
-            allTasks.Add(coherenceDetailTask);
-        }
+        coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essay, languageName, request.SentencesPerChunk, ct);
+        allTasks.Add(coherenceDetailTask);
 
         // Wait for ALL tasks to complete
         await Task.WhenAll(allTasks);
@@ -1004,7 +1001,7 @@ Provide vocabulary suggestions with:
 
         try
         {
-            var result = await _geminiClient.GenerateContentAsync<LexicalResourceAnalysisResult>(prompt, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<LexicalResourceAnalysisResult>(prompt, null, null, ct);
             return result;
         }
         catch (Exception ex)
@@ -1014,11 +1011,10 @@ Provide vocabulary suggestions with:
             // Return empty result on failure
             return new LexicalResourceAnalysisResult
             {
-                BandScore = 0,
                 OverallFeedback = "Analysis failed for this chunk",
                 Strengths = new List<string>(),
                 Weaknesses = new List<string>(),
-                SentenceAnalysis = new List<SentenceLevelAnalysis>()
+                SentenceAnalysis = new List<SentenceLexicalAnalysis>()
             };
         }
     }
@@ -1061,13 +1057,12 @@ Provide vocabulary suggestions with:
     /// </summary>
     private LexicalResourceDetailDto MergeLexicalChunkResults(LexicalResourceAnalysisResult[] chunkResults, string essayText)
     {
-        var validResults = chunkResults.Where(r => r.BandScore > 0).ToList();
+        var validResults = chunkResults.ToList();
 
         if (!validResults.Any())
         {
             return new LexicalResourceDetailDto
             {
-                BandScore = 0,
                 OverallFeedback = "Unable to complete detailed lexical analysis",
                 Strengths = new List<string>(),
                 Weaknesses = new List<string>()
@@ -1076,10 +1071,6 @@ Provide vocabulary suggestions with:
 
         // Merge all analyses first
         var allSentenceAnalyses = validResults.SelectMany(r => r.SentenceAnalysis).ToList();
-
-        // Calculate average band score from sentence quality scores
-        var allQualityScores = allSentenceAnalyses.Select(s => CalculateQualityScore(s.Issues, s.Improvements)).ToList();
-        var avgBandScore = allQualityScores.Any() ? allQualityScores.Average() : 0;
 
         var allStrengths = validResults.SelectMany(r => r.Strengths).Distinct().ToList();
         var allWeaknesses = validResults.SelectMany(r => r.Weaknesses).Distinct().ToList();
@@ -1090,7 +1081,6 @@ Provide vocabulary suggestions with:
         var totalCollocations = allSentenceAnalyses.Sum(s => s.CollocationImprovements.Count);
 
         var overallFeedback = $"Detailed analysis completed across {chunkResults.Length} text segments. " +
-                             $"Average lexical quality: Band {avgBandScore:F1}. " +
                              $"Found {allSentenceAnalyses.Count} sentences analyzed, " +
                              $"{totalParaphrases} paraphrase opportunities, " +
                              $"{totalWordErrors} word choice issues, " +
@@ -1103,19 +1093,18 @@ Provide vocabulary suggestions with:
 
         return new LexicalResourceDetailDto
         {
-            BandScore = avgBandScore,
             OverallFeedback = overallFeedback,
             Strengths = allStrengths,
             Weaknesses = allWeaknesses,
             SentenceAnalysis = allSentenceAnalyses.Select(s => new SentenceLevelAnalysisDto
             {
+                QualityLevel = s.QualityLevel,
                 Position = FindSentencePosition(essayText, s.OriginalSentence),
                 OriginalSentence = s.OriginalSentence,
                 ImprovedSentence = s.ImprovedSentence,
                 Issues = s.Issues,
                 Improvements = s.Improvements,
                 Explanation = s.Explanation,
-                QualityScore = CalculateQualityScore(s.Issues, s.Improvements),
                 ParaphraseSuggestions = s.ParaphraseSuggestions.Select(p => new ParaphraseSuggestionDto
                 {
                     OriginalPhrase = p.OriginalPhrase,
@@ -1203,7 +1192,7 @@ Provide vocabulary suggestions with:
 
         try
         {
-            var result = await _geminiClient.GenerateContentAsync<GrammarAnalysisResult>(prompt, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<GrammarAnalysisResult>(prompt, null, null, ct);
             return result;
         }
         catch (Exception ex)
@@ -1213,7 +1202,6 @@ Provide vocabulary suggestions with:
             // Return empty result on failure
             return new GrammarAnalysisResult
             {
-                BandScore = 0,
                 OverallFeedback = "Grammar analysis failed for this chunk",
                 Strengths = new List<string>(),
                 Weaknesses = new List<string>(),
@@ -1227,13 +1215,12 @@ Provide vocabulary suggestions with:
     /// </summary>
     private GrammarDetailDto MergeGrammarChunkResults(GrammarAnalysisResult[] chunkResults, string essayText)
     {
-        var validResults = chunkResults.Where(r => r.BandScore > 0).ToList();
+        var validResults = chunkResults.ToList();
 
         if (!validResults.Any())
         {
             return new GrammarDetailDto
             {
-                BandScore = 0,
                 OverallFeedback = "Unable to complete detailed grammar analysis",
                 Strengths = new List<string>(),
                 Weaknesses = new List<string>()
@@ -1244,8 +1231,6 @@ Provide vocabulary suggestions with:
         var allSentenceAnalyses = validResults.SelectMany(r => r.SentenceAnalysis).ToList();
 
         // Calculate average band score from sentence accuracy scores
-        var allAccuracyScores = allSentenceAnalyses.Select(s => CalculateAccuracyScore(s.ErrorsFound, s.CorrectionsApplied)).ToList();
-        var avgBandScore = allAccuracyScores.Any() ? allAccuracyScores.Average() : 0;
         var allGrammarErrors = allSentenceAnalyses.SelectMany(r => r.GrammarErrors).ToList();
         var allStructureImprovements = allSentenceAnalyses.SelectMany(r => r.StructureImprovements).ToList();
         var allPunctuationErrors = allSentenceAnalyses.SelectMany(r => r.PunctuationErrors).ToList();
@@ -1254,7 +1239,6 @@ Provide vocabulary suggestions with:
 
         // Build overall feedback
         var overallFeedback = $"Detailed grammar analysis completed across {chunkResults.Length} text segments. " +
-                             $"Average grammatical quality: Band {avgBandScore:F1}. " +
                              $"Found {allSentenceAnalyses.Count} sentences analyzed.";
 
         // Get grammar stats from the last chunk that has them
@@ -1264,7 +1248,6 @@ Provide vocabulary suggestions with:
 
         return new GrammarDetailDto
         {
-            BandScore = avgBandScore,
             OverallFeedback = overallFeedback,
             Strengths = allStrengths,
             Weaknesses = allWeaknesses,
@@ -1276,8 +1259,7 @@ Provide vocabulary suggestions with:
                 ErrorsFound = s.ErrorsFound,
                 CorrectionsApplied = s.CorrectionsApplied,
                 Explanation = s.Explanation,
-                ComplexityScore = CalculateComplexityScore(s.ErrorsFound, s.CorrectionsApplied),
-                AccuracyScore = CalculateAccuracyScore(s.ErrorsFound, s.CorrectionsApplied),
+                QualityLevel = s.QualityLevel,
                 GrammarErrors = s.GrammarErrors.Select(g => new GrammarErrorDto
                 {
                     ErrorType = g.ErrorType,
@@ -1367,7 +1349,7 @@ Provide vocabulary suggestions with:
                 .Replace("{essay}", essay)
                 .Replace("{language}", language);
 
-            var result = await _geminiClient.GenerateContentAsync<TaskResponseAnalysisResult>(taskResponsePrompt, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<TaskResponseAnalysisResult>(taskResponsePrompt, null, null, ct);
 
             return result;
         }
@@ -1394,8 +1376,8 @@ Provide vocabulary suggestions with:
             return new TaskResponseDetailDto();
         }
 
-        // Calculate average band score
-        var avgBandScore = (decimal)results.Average(r => r.BandScore);
+        // We do not aggregate band here; leave to final aggregation
+        var avgBandScore = 0m;
 
         // Combine feedback
         var overallFeedback = string.Join(" ", results.Select(r => r.OverallFeedback).Where(f => !string.IsNullOrEmpty(f)));
@@ -1428,7 +1410,6 @@ Provide vocabulary suggestions with:
                 OriginalSentence = t.OriginalSentence,
                 ImprovedSentence = t.ImprovedSentence,
                 Explanation = t.Explanation,
-                RelevanceScore = (decimal)t.RelevanceScore,
                 SuggestionForImprovement = t.SuggestionForImprovement
             }).ToList(),
             PositionAnalysis = allPositionAnalysis.Select(p => new PositionAnalysisDto
@@ -1439,7 +1420,6 @@ Provide vocabulary suggestions with:
                 OriginalSentence = p.OriginalSentence,
                 ImprovedSentence = p.ImprovedSentence,
                 Explanation = p.Explanation,
-                PositionScore = (decimal)p.PositionScore,
                 ImprovementSuggestions = p.ImprovementSuggestions
             }).ToList(),
             IdeaDevelopment = allIdeaDevelopment.Select(i => new IdeaDevelopmentDto
@@ -1450,7 +1430,6 @@ Provide vocabulary suggestions with:
                 OriginalSentence = i.OriginalSentence,
                 ImprovedSentence = i.ImprovedSentence,
                 Explanation = i.Explanation,
-                DevelopmentScore = (decimal)i.DevelopmentScore,
                 SuggestedEnhancements = i.SuggestedEnhancements
             }).ToList(),
             ExampleSupport = allExampleSupport.Select(e => new ExampleSupportDto
@@ -1461,7 +1440,6 @@ Provide vocabulary suggestions with:
                 OriginalSentence = e.OriginalSentence,
                 ImprovedSentence = e.ImprovedSentence,
                 Explanation = e.Explanation,
-                EffectivenessScore = (decimal)e.EffectivenessScore,
                 AlternativeExamples = e.AlternativeExamples
             }).ToList(),
             ArgumentEnhancement = allArgumentEnhancement.Select(a => new ArgumentEnhancementDto
@@ -1473,7 +1451,6 @@ Provide vocabulary suggestions with:
                 IssuesIdentified = a.IssuesIdentified,
                 Improvements = a.Improvements,
                 Explanation = a.Explanation,
-                StrengthScore = (decimal)a.StrengthScore,
                 SuggestedTechniques = a.SuggestedTechniques,
                 AlternativeApproaches = a.AlternativeApproaches
             }).ToList(),
@@ -1531,7 +1508,7 @@ Provide vocabulary suggestions with:
                 .Replace("{essay}", essay)
                 .Replace("{language}", language);
 
-            var result = await _geminiClient.GenerateContentAsync<CoherenceAnalysisResult>(coherencePrompt, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<CoherenceAnalysisResult>(coherencePrompt, null, null, ct);
 
             return result;
         }
@@ -1569,7 +1546,7 @@ Provide vocabulary suggestions with:
         var allStrengths = results.SelectMany(r => r.Strengths).Distinct().ToList();
         var allWeaknesses = results.SelectMany(r => r.Weaknesses).Distinct().ToList();
 
-        var averageBandScore = results.Average(r => r.BandScore);
+        var averageBandScore = 0.0;
         var combinedFeedback = string.Join(" ", results.Select(r => r.OverallFeedback));
 
         // Get the most comprehensive stats (usually from the largest chunk)
@@ -1592,7 +1569,6 @@ Provide vocabulary suggestions with:
                 IssuesFound = p.IssuesFound,
                 Improvements = p.Improvements,
                 Explanation = p.Explanation,
-                StructureScore = (decimal)p.StructureScore,
                 SuggestedImprovements = p.SuggestedImprovements
             }).ToList(),
             CohesiveDevices = allCohesiveDevices.Select(c => new CohesiveDeviceAnalysisDto
@@ -1604,7 +1580,6 @@ Provide vocabulary suggestions with:
                 ImprovedSentence = c.ImprovedSentence,
                 EffectivenessLevel = c.EffectivenessLevel,
                 Explanation = c.Explanation,
-                EffectivenessScore = (decimal)c.EffectivenessScore,
                 AlternativeDevices = c.AlternativeDevices
             }).ToList(),
             LogicalFlow = allLogicalFlow.Select(l => new LogicalFlowAnalysisDto
@@ -1616,7 +1591,6 @@ Provide vocabulary suggestions with:
                 IssuesIdentified = l.IssuesIdentified,
                 Improvements = l.Improvements,
                 Explanation = l.Explanation,
-                FlowScore = (decimal)l.FlowScore,
                 SuggestedTransitions = l.SuggestedTransitions
             }).ToList(),
             Referencing = allReferencing.Select(r => new ReferencingAnalysisDto
@@ -1628,7 +1602,6 @@ Provide vocabulary suggestions with:
                 ImprovedSentence = r.ImprovedSentence,
                 ClarityLevel = r.ClarityLevel,
                 Explanation = r.Explanation,
-                ClarityScore = (decimal)r.ClarityScore,
                 AlternativeReferences = r.AlternativeReferences
             }).ToList(),
             CoherenceStats = coherenceStats != null ? new CoherenceStatsDto
@@ -1637,7 +1610,6 @@ Provide vocabulary suggestions with:
                 CohesiveDevicesCount = coherenceStats.CohesiveDevicesCount,
                 LinkingWordsCount = coherenceStats.LinkingWordsCount,
                 PronounReferencesCount = coherenceStats.PronounReferencesCount,
-                OverallCoherenceScore = (decimal)coherenceStats.OverallCoherenceScore,
                 ParagraphTransitionQuality = coherenceStats.ParagraphTransitionQuality,
                 LogicalProgressionQuality = coherenceStats.LogicalProgressionQuality,
                 CohesiveDeviceVariety = coherenceStats.CohesiveDeviceVariety
@@ -1653,14 +1625,14 @@ Provide vocabulary suggestions with:
         try
         {
             // First try to get as SegmentAnalysisResult (expected format: {"segments": [...]})
-            return await _geminiClient.GenerateContentAsync<SegmentAnalysisResult>(prompt, null, ct);
+            return await _geminiClient.GenerateContentAsync<SegmentAnalysisResult>(prompt, null, null, ct);
         }
         catch (JsonException)
         {
             try
             {
                 // If that fails, try to get as array directly and wrap it
-                var segmentItems = await _geminiClient.GenerateContentAsync<List<SegmentItem>>(prompt, null, ct);
+                var segmentItems = await _geminiClient.GenerateContentAsync<List<SegmentItem>>(prompt, null, null, ct);
                 return new SegmentAnalysisResult { Segments = segmentItems };
             }
             catch (Exception ex)
@@ -1829,134 +1801,66 @@ Provide vocabulary suggestions with:
         {
             var languageName = GetLanguageName(request.Language);
 
-            // Build prompts for each criteria from config
-            var trPrompt = BuildPromptFromTemplate(_prompts.TaskResponse, request.Prompt, essayContent, languageName);
-            var ccPrompt = BuildPromptFromTemplate(_prompts.CoherenceCohesion, request.Prompt, essayContent, languageName);
-            var lrPrompt = BuildPromptFromTemplate(_prompts.LexicalResource, request.Prompt, essayContent, languageName);
-            var graPrompt = BuildPromptFromTemplate(_prompts.GrammaticalRangeAccuracy, request.Prompt, essayContent, languageName);
-
-            // Start ALL tasks in parallel - including detailed analyses
+            // Start detailed analyses in parallel (replace direct criteria scoring)
             var allTasks = new List<Task>();
+            var lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(lexicalDetailTask);
 
-            // Core 4 criteria
-            var taskResponse = _geminiClient.GenerateContentAsync<CriteriaResult>(trPrompt, null, ct);
-            var coherenceCohesion = _geminiClient.GenerateContentAsync<CriteriaResult>(ccPrompt, null, ct);
-            var lexicalResource = _geminiClient.GenerateContentAsync<CriteriaResult>(lrPrompt, null, ct);
-            var grammarAccuracy = _geminiClient.GenerateContentAsync<CriteriaResult>(graPrompt, null, ct);
+            var grammarDetailTask = AnalyzeDetailedGrammarAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(grammarDetailTask);
 
-            allTasks.AddRange(new[] { taskResponse, coherenceCohesion, lexicalResource, grammarAccuracy });
+            var taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(taskResponseDetailTask);
 
-            // Optional detailed analyses - run in parallel with core criteria
-            Task<LexicalResourceDetailDto>? lexicalDetailTask = null;
-            if (request.IncludeDetailedLexicalAnalysis)
-            {
-                lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(lexicalDetailTask);
-            }
-
-            Task<GrammarDetailDto>? grammarDetailTask = null;
-            if (request.IncludeDetailedGrammarAnalysis)
-            {
-                grammarDetailTask = AnalyzeDetailedGrammarAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(grammarDetailTask);
-            }
-
-            Task<TaskResponseDetailDto>? taskResponseDetailTask = null;
-            if (request.IncludeDetailedTaskResponseAnalysis)
-            {
-                taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(taskResponseDetailTask);
-            }
-
-            Task<CoherenceDetailDto>? coherenceDetailTask = null;
-            if (request.IncludeDetailedCoherenceAnalysis)
-            {
-                coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
-                allTasks.Add(coherenceDetailTask);
-            }
+            var coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+            allTasks.Add(coherenceDetailTask);
 
             // Wait for ALL tasks to complete
             await Task.WhenAll(allTasks);
 
-            var trResult = await taskResponse;
-            var ccResult = await coherenceCohesion;
-            var lrResult = await lexicalResource;
-            var graResult = await grammarAccuracy;
-
-            // Calculate overall score
-            var overall = ((trResult.BandScore + ccResult.BandScore +
-                           lrResult.BandScore + graResult.BandScore) / 4).RoundToBandScore();
-
             // Get detailed analyses from completed tasks
             LexicalResourceDetailDto? lexicalDetail = null;
-            if (lexicalDetailTask != null)
-            {
-                try
-                {
-                    lexicalDetail = await lexicalDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed lexical analysis in legacy logic");
-                }
-            }
+            try { lexicalDetail = await lexicalDetailTask; } catch (Exception ex) { _logger.LogWarning(ex, "Failed to get detailed lexical analysis in legacy logic"); }
 
             GrammarDetailDto? grammarDetail = null;
-            if (grammarDetailTask != null)
-            {
-                try
-                {
-                    grammarDetail = await grammarDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed grammar analysis in legacy logic");
-                }
-            }
+            try { grammarDetail = await grammarDetailTask; } catch (Exception ex) { _logger.LogWarning(ex, "Failed to get detailed grammar analysis in legacy logic"); }
 
             TaskResponseDetailDto? taskResponseDetail = null;
-            if (taskResponseDetailTask != null)
-            {
-                try
-                {
-                    taskResponseDetail = await taskResponseDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed Task Response analysis in legacy logic");
-                }
-            }
+            try { taskResponseDetail = await taskResponseDetailTask; } catch (Exception ex) { _logger.LogWarning(ex, "Failed to get detailed Task Response analysis in legacy logic"); }
 
             CoherenceDetailDto? coherenceDetail = null;
-            if (coherenceDetailTask != null)
-            {
-                try
-                {
-                    coherenceDetail = await coherenceDetailTask;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get detailed Coherence analysis in legacy logic");
-                }
-            }
+            try { coherenceDetail = await coherenceDetailTask; } catch (Exception ex) { _logger.LogWarning(ex, "Failed to get detailed Coherence analysis in legacy logic"); }
+
+            // Aggregate criterion scores from details via AI
+            var aggregatedScores = await AggregateScoresFromDetailsAsync(
+                request.Prompt,
+                languageName,
+                taskResponseDetail,
+                coherenceDetail,
+                lexicalDetail,
+                grammarDetail,
+                ct);
+
+            // Calculate overall by IELTS rounding (0.5 step)
+            var overall = ((aggregatedScores.TaskResponse + aggregatedScores.CoherenceCohesion + aggregatedScores.LexicalResource + aggregatedScores.GrammarAccuracy) / 4).RoundToBandScore();
 
             // Build response
             return new GradingResponse
             {
                 Scores = new ScoresDto
                 {
-                    TaskResponse = trResult.BandScore,
-                    CoherenceCohesion = ccResult.BandScore,
-                    LexicalResource = lrResult.BandScore,
-                    GrammarAccuracy = graResult.BandScore,
+                    TaskResponse = aggregatedScores.TaskResponse,
+                    CoherenceCohesion = aggregatedScores.CoherenceCohesion,
+                    LexicalResource = aggregatedScores.LexicalResource,
+                    GrammarAccuracy = aggregatedScores.GrammarAccuracy,
                     Overall = overall
                 },
                 Feedbacks = new List<FeedbackDto>
                 {
-                    MapToFeedbackDto(trResult, "task-response", "Task Response"),
-                    MapToFeedbackDto(ccResult, "coherence-cohesion", "Coherence & Cohesion"),
-                    MapToFeedbackDto(lrResult, "lexical-resource", "Lexical Resource"),
-                    MapToFeedbackDto(graResult, "grammar-accuracy", "Grammatical Range & Accuracy")
+                    new FeedbackDto { Criteria = "task-response", Title = "Task Response", ChainOfThought = taskResponseDetail?.OverallFeedback ?? string.Empty, Score = $"Band {aggregatedScores.TaskResponse}", Feedback = taskResponseDetail?.OverallFeedback ?? string.Empty },
+                    new FeedbackDto { Criteria = "coherence-cohesion", Title = "Coherence & Cohesion", ChainOfThought = coherenceDetail?.OverallFeedback ?? string.Empty, Score = $"Band {aggregatedScores.CoherenceCohesion}", Feedback = coherenceDetail?.OverallFeedback ?? string.Empty },
+                    new FeedbackDto { Criteria = "lexical-resource", Title = "Lexical Resource", ChainOfThought = lexicalDetail?.OverallFeedback ?? string.Empty, Score = $"Band {aggregatedScores.LexicalResource}", Feedback = lexicalDetail?.OverallFeedback ?? string.Empty },
+                    new FeedbackDto { Criteria = "grammar-accuracy", Title = "Grammatical Range & Accuracy", ChainOfThought = grammarDetail?.OverallFeedback ?? string.Empty, Score = $"Band {aggregatedScores.GrammarAccuracy}", Feedback = grammarDetail?.OverallFeedback ?? string.Empty }
                 },
                 LexicalResourceDetail = lexicalDetail,
                 GrammarDetail = grammarDetail,

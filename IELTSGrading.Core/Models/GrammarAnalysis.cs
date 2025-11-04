@@ -1,3 +1,5 @@
+using IELTSGrading.Core.Models.Enums;
+
 namespace IELTSGrading.Core.Models;
 
 /// <summary>
@@ -5,7 +7,6 @@ namespace IELTSGrading.Core.Models;
 /// </summary>
 public class GrammarAnalysisResult
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -23,8 +24,7 @@ public class SentenceGrammarAnalysis
     public List<string> ErrorsFound { get; set; } = new();
     public List<string> CorrectionsApplied { get; set; } = new();
     public required string Explanation { get; set; }
-    public decimal ComplexityScore { get; set; } // 0-10 rating for sentence complexity
-    public decimal AccuracyScore { get; set; } // 0-10 rating for grammatical accuracy
+    public required QualityLevel QualityLevel { get; set; }
     public List<GrammarError> GrammarErrors { get; set; } = new();
     public List<StructureImprovement> StructureImprovements { get; set; } = new();
     public List<PunctuationError> PunctuationErrors { get; set; } = new();

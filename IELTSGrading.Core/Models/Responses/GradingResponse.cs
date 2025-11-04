@@ -1,3 +1,5 @@
+using IELTSGrading.Core.Models.Enums;
+
 namespace IELTSGrading.Core.Models.Responses;
 
 public class GradingResponse
@@ -63,7 +65,6 @@ public class AlternativeWordDto
 // Detailed Lexical Resource Analysis DTOs
 public class LexicalResourceDetailDto
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -79,7 +80,7 @@ public class SentenceLevelAnalysisDto
     public List<string> Issues { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public required string Explanation { get; set; }
-    public decimal QualityScore { get; set; }
+    public required QualityLevel QualityLevel { get; set; }
     public List<ParaphraseSuggestionDto> ParaphraseSuggestions { get; set; } = new();
     public List<WordChoiceErrorDto> WordChoiceErrors { get; set; } = new();
     public List<CollocationImprovementDto> CollocationImprovements { get; set; } = new();
@@ -124,7 +125,6 @@ public class VocabularyRangeStatsDto
 // Detailed Grammar Analysis DTOs
 public class GrammarDetailDto
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -140,8 +140,7 @@ public class SentenceGrammarAnalysisDto
     public List<string> ErrorsFound { get; set; } = new();
     public List<string> CorrectionsApplied { get; set; } = new();
     public required string Explanation { get; set; }
-    public decimal ComplexityScore { get; set; }
-    public decimal AccuracyScore { get; set; }
+    public required QualityLevel QualityLevel { get; set; }
     public List<GrammarErrorDto> GrammarErrors { get; set; } = new();
     public List<StructureImprovementDto> StructureImprovements { get; set; } = new();
     public List<PunctuationErrorDto> PunctuationErrors { get; set; } = new();
@@ -219,7 +218,6 @@ public class TaskAddressingAnalysisDto
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string Explanation { get; set; } = string.Empty;
-    public decimal RelevanceScore { get; set; }
     public List<string> SuggestionForImprovement { get; set; } = new();
 }
 
@@ -231,7 +229,6 @@ public class PositionAnalysisDto
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string Explanation { get; set; } = string.Empty;
-    public decimal PositionScore { get; set; }
     public List<string> ImprovementSuggestions { get; set; } = new();
 }
 
@@ -243,7 +240,6 @@ public class IdeaDevelopmentDto
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string Explanation { get; set; } = string.Empty;
-    public decimal DevelopmentScore { get; set; }
     public List<string> SuggestedEnhancements { get; set; } = new();
 }
 
@@ -255,7 +251,6 @@ public class ExampleSupportDto
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string Explanation { get; set; } = string.Empty;
-    public decimal EffectivenessScore { get; set; }
     public List<string> AlternativeExamples { get; set; } = new();
 }
 
@@ -280,7 +275,6 @@ public class ArgumentEnhancementDto
     public List<string> IssuesIdentified { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public string Explanation { get; set; } = string.Empty;
-    public decimal StrengthScore { get; set; }
     public List<string> SuggestedTechniques { get; set; } = new();
     public List<string> AlternativeApproaches { get; set; } = new();
 }
@@ -308,7 +302,6 @@ public class ParagraphStructureAnalysisDto
     public List<string> IssuesFound { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public string Explanation { get; set; } = string.Empty;
-    public decimal StructureScore { get; set; }
     public List<string> SuggestedImprovements { get; set; } = new();
 }
 
@@ -321,7 +314,6 @@ public class CohesiveDeviceAnalysisDto
     public string ImprovedSentence { get; set; } = string.Empty;
     public string EffectivenessLevel { get; set; } = string.Empty; // Highly Effective, Effective, Ineffective
     public string Explanation { get; set; } = string.Empty;
-    public decimal EffectivenessScore { get; set; }
     public List<string> AlternativeDevices { get; set; } = new();
 }
 
@@ -334,7 +326,6 @@ public class LogicalFlowAnalysisDto
     public List<string> IssuesIdentified { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public string Explanation { get; set; } = string.Empty;
-    public decimal FlowScore { get; set; }
     public List<string> SuggestedTransitions { get; set; } = new();
 }
 
@@ -347,7 +338,6 @@ public class ReferencingAnalysisDto
     public string ImprovedSentence { get; set; } = string.Empty;
     public string ClarityLevel { get; set; } = string.Empty; // Clear, Somewhat Clear, Unclear
     public string Explanation { get; set; } = string.Empty;
-    public decimal ClarityScore { get; set; }
     public List<string> AlternativeReferences { get; set; } = new();
 }
 
@@ -357,7 +347,6 @@ public class CoherenceStatsDto
     public int CohesiveDevicesCount { get; set; }
     public int LinkingWordsCount { get; set; }
     public int PronounReferencesCount { get; set; }
-    public decimal OverallCoherenceScore { get; set; }
     public string ParagraphTransitionQuality { get; set; } = string.Empty;
     public string LogicalProgressionQuality { get; set; } = string.Empty;
     public List<string> CohesiveDeviceVariety { get; set; } = new();

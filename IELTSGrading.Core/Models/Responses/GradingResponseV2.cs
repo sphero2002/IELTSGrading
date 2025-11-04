@@ -46,7 +46,6 @@ public class CriteriaDetailsDto
 /// </summary>
 public class TaskResponseDetailV2Dto
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -63,7 +62,6 @@ public class TaskResponseDetailV2Dto
 /// </summary>
 public class CoherenceDetailV2Dto
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -80,7 +78,6 @@ public class CoherenceDetailV2Dto
 /// </summary>
 public class LexicalResourceDetailV2Dto
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -93,7 +90,6 @@ public class LexicalResourceDetailV2Dto
 /// </summary>
 public class GrammarDetailV2Dto
 {
-    public decimal BandScore { get; set; }
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
