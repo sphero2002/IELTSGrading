@@ -1,0 +1,47 @@
+TỔNG HỢP TOÀN BỘ THAY ĐỔI CHO FRONTEND
+🎯 TÓM TẮT CHÍNH
+Thay thế hardcoded colors/severities bằng QualityLevel enum thống nhất
+Loại bỏ band scores khỏi detailed analysis responses
+Thêm QualityLevel vào tất cả analysis items
+Sửa JSON deserialization issues cho grammar errors
+🔧 1. THAY ĐỔI ENUM & EXTENSIONS
+✅ QualityLevel Enum (không đổi)
+public enum QualityLevel{    Poor = 0,     // Thay thế "high severity", "weak", "ineffective"    Low = 1,      // Thay thế "medium-high severity"     Medium = 2,   // Thay thế "medium severity", "moderate"    High = 3,     // Thay thế "low severity", "good", "effective"    Excellent = 4 // Thay thế "very low severity", "excellent"}
+✅ QualityLevelExtensions - MỚI
+public static class QualityLevelExtensions{    public static string ToHighlightColor(this QualityLevel level)    {        return level switch        {            QualityLevel.Poor => "#FFE6E6",     // Light red            QualityLevel.Low => "#FFF3E0",      // Light orange              QualityLevel.Medium => "#FFF8E1",   // Light amber            QualityLevel.High => "#E8F5E9",     // Light green            QualityLevel.Excellent => "#E3F2FD", // Light blue            _ => "#F5F5F5" // Default light gray        };    }    public static string ToSeverity(this QualityLevel level)    {        return level switch        {            QualityLevel.Poor => "high",            QualityLevel.Low => "medium-high",             QualityLevel.Medium => "medium",            QualityLevel.High => "low",            QualityLevel.Excellent => "very-low",            _ => "medium"        };    }    public static string ToDescription(this QualityLevel level)    {        return level switch        {            QualityLevel.Poor => "Needs significant improvement",            QualityLevel.Low => "Below average, needs improvement",            QualityLevel.Medium => "Average, some improvement needed",             QualityLevel.High => "Good quality, minor improvements",            QualityLevel.Excellent => "Excellent quality",            _ => "Unknown quality"        };    }}
+🔧 2. THAY ĐỔI API RESPONSE STRUCTURE
+✅ Task Response Analysis - THÊM QualityLevel, BỎ Band Scores
+TRƯỚC:
+{  "taskPart": "Main argument",  "studentResponse": "...",  "addressingQuality": "Good",  "relevanceScore": 7.5,  // ❌ BỎ  "originalSentence": "...",  "improvedSentence": "..."}
+SAU:
+{  "taskPart": "Main argument",   "studentResponse": "...",  "addressingQuality": "Good",  "qualityLevel": "high",  // ✅ THÊM  "originalSentence": "...",  "improvedSentence": "..."}
+✅ Coherence Analysis - THÊM QualityLevel, BỎ Band Scores
+TRƯỚC:
+{  "deviceType": "Linking words",  "originalUsage": "However",  "improvedUsage": "Nevertheless",   "effectivenessLevel": "Effective",  "effectivenessScore": 7.0,  // ❌ BỎ  "explanation": "..."}
+SAU:
+{  "deviceType": "Linking words",  "originalUsage": "However",   "improvedUsage": "Nevertheless",  "effectivenessLevel": "Effective",  "qualityLevel": "high",  // ✅ THÊM  "explanation": "..."}
+✅ Grammar & Lexical Analysis - GIỮ NGUYÊN
+{  "errorType": "Subject-Verb Agreement",  "incorrectForm": "he go",  "correctForm": "he goes",   "qualityLevel": "medium",  // ✅ ĐÃ CÓ SẴN  "explanation": "..."}
+🔧 3. THAY ĐỔI HIGHLIGHT COLORS & SEVERITY
+❌ TRƯỚC - Hardcoded Colors:
+// Hardcoded colors scattered everywhereconst colors = {  grammar: "#FFE6E6",  lexical: "#E8F5E9",   taskResponse: "#E8F4FD",  coherence: "#F1F8E9"}// Hardcoded severity logicfunction getSeverity(category, level) {  if (category === "grammar") {    return level === "weak" ? "high" : "medium";  }  // ... more hardcoded logic}
+✅ SAU - Unified QualityLevel:
+// Centralized color mappingconst QUALITY_COLORS = {  poor: "#FFE6E6",      // Light red  low: "#FFF3E0",       // Light orange  medium: "#FFF8E1",    // Light amber    high: "#E8F5E9",      // Light green  excellent: "#E3F2FD"  // Light blue};const QUALITY_SEVERITY = {  poor: "high",  low: "medium-high",  medium: "medium",   high: "low",  excellent: "very-low"};// Usagefunction getHighlightColor(qualityLevel) {  return QUALITY_COLORS[qualityLevel] || "#F5F5F5";}function getSeverity(qualityLevel) {  return QUALITY_SEVERITY[qualityLevel] || "medium";}
+🔧 4. THAY ĐỔI RESPONSE MAPPING
+✅ Issues/Suggestions Mapping
+TRƯỚC:
+{  "id": "task_12345",  "type": "task-response",  "severity": "medium",  // Hardcoded based on category  "metadata": {    "highlightColor": "#E8F4FD",  // Hardcoded    "category": "Task Addressing"  }}
+SAU:
+{  "id": "task_12345",   "type": "task-response",  "severity": "low",  // From qualityLevel.toSeverity()  "metadata": {    "highlightColor": "#E8F5E9",  // From qualityLevel.toHighlightColor()    "category": "Task Addressing"  }}
+🔧 5. CẬP NHẬT FRONTEND CODE
+✅ 1. Thêm QualityLevel Constants
+// constants/qualityLevels.jsexport const QUALITY_LEVELS = {  POOR: 'poor',  LOW: 'low',   MEDIUM: 'medium',  HIGH: 'high',  EXCELLENT: 'excellent'};export const QUALITY_COLORS = {  [QUALITY_LEVELS.POOR]: '#FFE6E6',  [QUALITY_LEVELS.LOW]: '#FFF3E0',  [QUALITY_LEVELS.MEDIUM]: '#FFF8E1',   [QUALITY_LEVELS.HIGH]: '#E8F5E9',  [QUALITY_LEVELS.EXCELLENT]: '#E3F2FD'};export const QUALITY_SEVERITY = {  [QUALITY_LEVELS.POOR]: 'high',  [QUALITY_LEVELS.LOW]: 'medium-high',  [QUALITY_LEVELS.MEDIUM]: 'medium',  [QUALITY_LEVELS.HIGH]: 'low',   [QUALITY_LEVELS.EXCELLENT]: 'very-low'};export const QUALITY_DESCRIPTIONS = {  [QUALITY_LEVELS.POOR]: 'Needs significant improvement',  [QUALITY_LEVELS.LOW]: 'Below average, needs improvement',  [QUALITY_LEVELS.MEDIUM]: 'Average, some improvement needed',  [QUALITY_LEVELS.HIGH]: 'Good quality, minor improvements',  [QUALITY_LEVELS.EXCELLENT]: 'Excellent quality'};
+✅ 2. Update Response Processing
+// utils/responseMapper.jsimport { QUALITY_COLORS, QUALITY_SEVERITY } from '../constants/qualityLevels';export function mapAnalysisItem(item) {  return {    ...item,    highlightColor: QUALITY_COLORS[item.qualityLevel] || '#F5F5F5',    severity: QUALITY_SEVERITY[item.qualityLevel] || 'medium',    // Remove any band score related fields    bandScore: undefined,    relevanceScore: undefined,    effectivenessScore: undefined  };}
+✅ 3. Update Component Props
+// components/AnalysisItem.jsxfunction AnalysisItem({ item }) {  const { qualityLevel, highlightColor, severity } = item;    return (    <div       className={`analysis-item severity-${severity}`}      style={{ backgroundColor: highlightColor }}    >      <QualityBadge level={qualityLevel} />      {/* Remove any band score displays */}    </div>  );}
+🔧 6. LOẠI BỎ BAND SCORE DISPLAYS
+❌ Xóa các components/logic này:
+// ❌ Remove these<BandScoreDisplay score={item.relevanceScore} /><ScoreIndicator value={item.effectivenessScore} /><BandRangeChip range={item.bandRange} />// ❌ Remove these properties from state/propsconst [bandScores, setBandScores] = useState({});const { relevanceScore, effectivenessScore } = analysisItem;
+✅ Thay thế bằng:
+// ✅ Replace with<QualityLevelBadge level={item.qualityLevel} /><QualityIndicator level={item.qualityLevel} />// ✅ Use these propertiesconst { qualityLevel } = analysisItem;const color = QUALITY_COLORS[qualityLevel];const severity = QUALITY_SEVERITY[qualityLevel];
