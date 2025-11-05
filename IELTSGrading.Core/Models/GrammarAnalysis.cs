@@ -85,63 +85,89 @@ public class GrammarErrorJsonConverter : JsonConverter<GrammarError>
         string? rule = null;
         var additionalExamples = new List<string>();
 
-        while (reader.Read())
+        try
         {
-            if (reader.TokenType == JsonTokenType.EndObject)
+            while (reader.Read())
             {
-                break;
-            }
-
-            if (reader.TokenType == JsonTokenType.PropertyName)
-            {
-                var propertyName = reader.GetString();
-                reader.Read();
-
-                switch (propertyName)
+                if (reader.TokenType == JsonTokenType.EndObject)
                 {
-                    case "errorType":
-                        errorType = reader.GetString();
-                        break;
-                    case "incorrectForm":
-                        incorrectForm = reader.GetString();
-                        break;
-                    case "correctForm":
-                        correctForm = reader.GetString();
-                        break;
-                    case "originalSentence":
-                        originalSentence = reader.GetString();
-                        break;
-                    case "correctedSentence":
-                        correctedSentence = reader.GetString();
-                        break;
-                    case "explanation":
-                        explanation = reader.GetString();
-                        break;
-                    case "rule":
-                        rule = reader.GetString();
-                        break;
-                    case "additionalExamples":
-                        if (reader.TokenType == JsonTokenType.StartArray)
-                        {
-                            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                    break;
+                }
+
+                if (reader.TokenType == JsonTokenType.PropertyName)
+                {
+                    var propertyName = reader.GetString();
+                    reader.Read();
+
+                    switch (propertyName)
+                    {
+                        case "errorType":
+                            errorType = reader.GetString();
+                            break;
+                        case "incorrectForm":
+                            incorrectForm = reader.GetString();
+                            break;
+                        case "correctForm":
+                            correctForm = reader.GetString();
+                            break;
+                        case "originalSentence":
+                            originalSentence = reader.GetString();
+                            break;
+                        case "correctedSentence":
+                            correctedSentence = reader.GetString();
+                            break;
+                        case "explanation":
+                            explanation = reader.GetString();
+                            break;
+                        case "rule":
+                            rule = reader.GetString();
+                            break;
+                        case "additionalExamples":
+                            try
                             {
-                                if (reader.TokenType == JsonTokenType.String)
+                                if (reader.TokenType == JsonTokenType.StartArray)
                                 {
-                                    var example = reader.GetString();
-                                    if (!string.IsNullOrEmpty(example))
+                                    while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
                                     {
-                                        additionalExamples.Add(example);
+                                        if (reader.TokenType == JsonTokenType.String)
+                                        {
+                                            var example = reader.GetString();
+                                            if (!string.IsNullOrEmpty(example))
+                                            {
+                                                // Clean up arrow syntax if present
+                                                example = example.Replace(" -> ", " → ");
+                                                additionalExamples.Add(example);
+                                            }
+                                        }
                                     }
                                 }
                             }
-                        }
-                        break;
-                    default:
-                        // Skip unknown properties
-                        reader.Skip();
-                        break;
+                            catch
+                            {
+                                // Skip malformed additionalExamples array
+                                reader.Skip();
+                            }
+                            break;
+                        default:
+                            // Skip unknown properties
+                            try
+                            {
+                                reader.Skip();
+                            }
+                            catch
+                            {
+                                // If skip fails, return null to skip this entire object
+                                return null;
+                            }
+                            break;
+                    }
                 }
             }
+        }
+        catch
+        {
+            // If any parsing fails, return null to skip this object
+            return null;
         }
 
         // Return null if any required field is missing - this will cause the item to be skipped

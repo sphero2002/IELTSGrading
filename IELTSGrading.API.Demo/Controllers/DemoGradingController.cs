@@ -537,7 +537,7 @@ Provide vocabulary suggestions with:
         var chunkResults = await Task.WhenAll(chunkTasks);
 
         // Merge all chunk results
-        var mergedResult = MergeLexicalChunkResults(chunkResults, essay);
+        var mergedResult = await MergeLexicalChunkResultsAsync(chunkResults, essay);
 
         _logger.LogInformation("Detailed lexical analysis completed. Found {SentenceCount} sentence analyses",
             mergedResult.SentenceAnalysis.Count);
@@ -584,7 +584,7 @@ Provide vocabulary suggestions with:
     /// <summary>
     /// Merge multiple chunk analysis results into one comprehensive result
     /// </summary>
-    private LexicalResourceDetailDto MergeLexicalChunkResults(LexicalResourceAnalysisResult[] chunkResults, string essayText)
+    private async Task<LexicalResourceDetailDto> MergeLexicalChunkResultsAsync(LexicalResourceAnalysisResult[] chunkResults, string essayText)
     {
         var validResults = chunkResults.ToList();
 
@@ -604,16 +604,16 @@ Provide vocabulary suggestions with:
         var allStrengths = validResults.SelectMany(r => r.Strengths).Distinct().ToList();
         var allWeaknesses = validResults.SelectMany(r => r.Weaknesses).Distinct().ToList();
 
-        // Build overall feedback
-        var totalParaphrases = allSentenceAnalyses.Sum(s => s.ParaphraseSuggestions.Count);
-        var totalWordErrors = allSentenceAnalyses.Sum(s => s.WordChoiceErrors.Count);
-        var totalCollocations = allSentenceAnalyses.Sum(s => s.CollocationImprovements.Count);
-
-        var overallFeedback = $"Detailed analysis completed across {chunkResults.Length} text segments. " +
-                             $"Found {allSentenceAnalyses.Count} sentences analyzed, " +
-                             $"{totalParaphrases} paraphrase opportunities, " +
-                             $"{totalWordErrors} word choice issues, " +
-                             $"and {totalCollocations} collocation improvements.";
+        // Combine overall feedback from all chunks
+        var allFeedbacks = validResults
+            .Select(r => r.OverallFeedback)
+            .Where(f => !string.IsNullOrEmpty(f))
+            .Distinct()
+            .ToList();
+            
+        var overallFeedback = allFeedbacks.Any() 
+            ? await SynthesizeLexicalFeedbackAsync(allFeedbacks, allStrengths, allWeaknesses, allSentenceAnalyses.Count, CancellationToken.None)
+            : $"Lexical analysis completed across {chunkResults.Length} text segments with {allSentenceAnalyses.Count} sentences analyzed.";
 
         // Get vocabulary stats from the last chunk that has them
         var vocabStats = validResults
@@ -695,7 +695,7 @@ Provide vocabulary suggestions with:
         var chunkResults = await Task.WhenAll(chunkTasks);
 
         // Merge all chunk results
-        var mergedResult = MergeGrammarChunkResults(chunkResults, essay);
+        var mergedResult = await MergeGrammarChunkResultsAsync(chunkResults, essay);
 
         _logger.LogInformation("Detailed grammar analysis completed. Found {SentenceCount} sentence analyses",
             mergedResult.SentenceAnalysis.Count());
@@ -742,7 +742,7 @@ Provide vocabulary suggestions with:
     /// <summary>
     /// Merge multiple grammar chunk analysis results into one comprehensive result
     /// </summary>
-    private GrammarDetailDto MergeGrammarChunkResults(GrammarAnalysisResult[] chunkResults, string essayText)
+    private async Task<GrammarDetailDto> MergeGrammarChunkResultsAsync(GrammarAnalysisResult[] chunkResults, string essayText)
     {
         var validResults = chunkResults.ToList();
 
@@ -756,19 +756,26 @@ Provide vocabulary suggestions with:
             };
         }
 
-        // Merge all analyses first
+        // Merge all analyses from chunks
         var allSentenceAnalyses = validResults.SelectMany(r => r.SentenceAnalysis).ToList();
 
-        // Calculate average band score from sentence accuracy scores
+        // Collect all analysis items for statistics
         var allGrammarErrors = allSentenceAnalyses.SelectMany(r => r.GrammarErrors).ToList();
         var allStructureImprovements = allSentenceAnalyses.SelectMany(r => r.StructureImprovements).ToList();
         var allPunctuationErrors = allSentenceAnalyses.SelectMany(r => r.PunctuationErrors).ToList();
         var allStrengths = validResults.SelectMany(r => r.Strengths).Distinct().ToList();
         var allWeaknesses = validResults.SelectMany(r => r.Weaknesses).Distinct().ToList();
 
-        // Build overall feedback
-        var overallFeedback = $"Detailed grammar analysis completed across {chunkResults.Length} text segments. " +
-                             $"Found {allSentenceAnalyses.Count} sentences analyzed.";
+        // Combine overall feedback from all chunks using AI synthesis
+        var allFeedbacks = validResults
+            .Select(r => r.OverallFeedback)
+            .Where(f => !string.IsNullOrEmpty(f))
+            .Distinct()
+            .ToList();
+            
+        var overallFeedback = allFeedbacks.Any() 
+            ? await SynthesizeGrammarFeedbackAsync(allFeedbacks, allStrengths, allWeaknesses, allSentenceAnalyses.Count, CancellationToken.None)
+            : $"Grammar analysis completed across {chunkResults.Length} text segments with {allSentenceAnalyses.Count} sentences analyzed.";
 
         // Get grammar stats from the last chunk that has them
         var grammarStats = validResults
@@ -835,6 +842,98 @@ Provide vocabulary suggestions with:
                 TenseVariety = grammarStats.TenseVariety
             } : null
         };
+    }
+
+    /// <summary>
+    /// Synthesize lexical feedback from multiple chunks using AI
+    /// </summary>
+    private async Task<string> SynthesizeLexicalFeedbackAsync(
+        List<string> chunkFeedbacks, 
+        List<string> strengths, 
+        List<string> weaknesses, 
+        int totalSentences,
+        CancellationToken ct)
+    {
+        var prompt = $@"You are an IELTS examiner. Synthesize the following lexical resource analysis feedback into ONE comprehensive, coherent summary.
+
+**CHUNK FEEDBACKS:**
+{string.Join("\n\n", chunkFeedbacks.Select((f, i) => $"Chunk {i + 1}: {f}"))}
+
+**STRENGTHS IDENTIFIED:**
+{string.Join("\n", strengths.Select(s => $"• {s}"))}
+
+**WEAKNESSES IDENTIFIED:**
+{string.Join("\n", weaknesses.Select(w => $"• {w}"))}
+
+**STATISTICS:**
+- Total sentences analyzed: {totalSentences}
+
+**TASK:**
+Create ONE cohesive overall feedback that:
+1. Summarizes the key vocabulary and lexical patterns across all chunks
+2. Highlights the most important strengths and areas for improvement
+3. Provides actionable advice for vocabulary enhancement
+4. Maintains professional IELTS examiner tone
+5. Is 2-3 sentences maximum
+
+**OUTPUT:** Return ONLY the synthesized feedback text, no additional formatting.";
+
+        try
+        {
+            var synthesizedFeedback = await _geminiClient.GenerateContentAsync(prompt, null, null, ct);
+            return synthesizedFeedback.Trim();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to synthesize lexical feedback, falling back to simple concatenation");
+            return string.Join(" ", chunkFeedbacks);
+        }
+    }
+
+    /// <summary>
+    /// Synthesize grammar feedback from multiple chunks using AI
+    /// </summary>
+    private async Task<string> SynthesizeGrammarFeedbackAsync(
+        List<string> chunkFeedbacks, 
+        List<string> strengths, 
+        List<string> weaknesses, 
+        int totalSentences,
+        CancellationToken ct)
+    {
+        var prompt = $@"You are an IELTS examiner. Synthesize the following grammar analysis feedback into ONE comprehensive, coherent summary.
+
+**CHUNK FEEDBACKS:**
+{string.Join("\n\n", chunkFeedbacks.Select((f, i) => $"Chunk {i + 1}: {f}"))}
+
+**STRENGTHS IDENTIFIED:**
+{string.Join("\n", strengths.Select(s => $"• {s}"))}
+
+**WEAKNESSES IDENTIFIED:**
+{string.Join("\n", weaknesses.Select(w => $"• {w}"))}
+
+**STATISTICS:**
+- Total sentences analyzed: {totalSentences}
+
+**TASK:**
+Create ONE cohesive overall feedback that:
+1. Summarizes the key grammatical patterns across all chunks
+2. Highlights the most important strengths and areas for improvement
+3. Provides actionable advice for the student
+4. Maintains professional IELTS examiner tone
+5. Is 2-3 sentences maximum
+
+**OUTPUT:** Return ONLY the synthesized feedback text, no additional formatting.";
+
+        try
+        {
+            var synthesizedFeedback = await _geminiClient.GenerateContentAsync(prompt, null, null, ct);
+            return synthesizedFeedback.Trim();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to synthesize grammar feedback, falling back to simple concatenation");
+            return string.Join(" ", chunkFeedbacks);
+        }
     }
 
     /// <summary>

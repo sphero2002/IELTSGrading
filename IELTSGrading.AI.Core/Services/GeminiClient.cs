@@ -364,6 +364,12 @@ public class GeminiClient : IGeminiClient
         // Remove any remaining markdown formatting inside JSON strings
         cleaned = CleanMarkdownInJsonStrings(cleaned);
         
+        // Fix arrow syntax that AI commonly uses
+        cleaned = System.Text.RegularExpressions.Regex.Replace(
+            cleaned, 
+            @"""([^""]*)""\s*->\s*""([^""]*)""", 
+            @"""$1 → $2""");
+        
         return cleaned.Trim();
     }
     
@@ -477,6 +483,12 @@ public class GeminiClient : IGeminiClient
                 .Replace("\\n", " ")   // Replace literal \n with space
                 .Replace("\\r", " ")   // Replace literal \r with space
                 .Replace("\\t", " ");  // Replace literal \t with space
+            
+            // Fix arrow syntax in JSON strings (AI often uses "old" -> "new" format)
+            cleanLine = System.Text.RegularExpressions.Regex.Replace(
+                cleanLine, 
+                @"""([^""]*)""\s*->\s*""([^""]*)""", 
+                @"""$1 → $2""");  // Replace -> with → symbol
             
             // Remove trailing commas before } or ]
             cleanLine = System.Text.RegularExpressions.Regex.Replace(cleanLine, @",\s*([}\]])", "$1");

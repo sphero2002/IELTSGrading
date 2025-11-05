@@ -638,9 +638,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <h3 className="text-lg font-semibold text-gray-800">
                   Task Response
                 </h3>
-                <span className="bg-blue-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  Band {taskData?.bandScore?.toFixed(1) || "6.5"}
-                </span>
               </div>
               <div className="text-gray-700 leading-relaxed">
                 {taskData?.overallFeedback ||
@@ -845,9 +842,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <h3 className="text-lg font-semibold text-gray-800">
                   Coherence & Cohesion
                 </h3>
-                <span className="bg-green-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  Band {coherenceData?.bandScore?.toFixed(1) || "7.5"}
-                </span>
               </div>
               <div className="text-gray-700 leading-relaxed">
                 {coherenceData?.overallFeedback ||
@@ -1056,9 +1050,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <h3 className="text-lg font-semibold text-gray-800">
                   Lexical Resource
                 </h3>
-                <span className="bg-orange-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  Band {lexicalData?.bandScore?.toFixed(1) || "6.5"}
-                </span>
               </div>
               <div className="text-gray-700 leading-relaxed">
                 {lexicalData?.overallFeedback ||
@@ -1308,9 +1299,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <h3 className="text-lg font-semibold text-gray-800">
                   Grammatical Range & Accuracy
                 </h3>
-                <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                  Band {grammarData?.bandScore?.toFixed(1) || "8.0"}
-                </span>
               </div>
               <div className="text-gray-700 leading-relaxed">
                 {grammarData?.overallFeedback ||
