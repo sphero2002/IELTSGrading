@@ -180,7 +180,6 @@ public class IssueMetadataDto
     // Thông tin từ AI response gốc
     public string? OriginalSentence { get; set; }
     public string? CorrectedSentence { get; set; }
-    public string? BandLevel { get; set; }
 }
 
 /// <summary>

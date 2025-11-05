@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using IELTSGrading.Core.Models.Enums;
 
 namespace IELTSGrading.Core.Models
 {
@@ -7,9 +8,6 @@ namespace IELTSGrading.Core.Models
     /// </summary>
     public class TaskResponseAnalysisResult
     {
-        [JsonPropertyName("BandScore")]
-        public double BandScore { get; set; }
-
         [JsonPropertyName("OverallFeedback")]
         public string OverallFeedback { get; set; } = string.Empty;
 
@@ -49,6 +47,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("AddressingQuality")]
         public string AddressingQuality { get; set; } = string.Empty;
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("OriginalSentence")]
         public string OriginalSentence { get; set; } = string.Empty;
 
@@ -57,9 +58,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("RelevanceScore")]
-        public double RelevanceScore { get; set; }
 
         [JsonPropertyName("SuggestionForImprovement")]
         public List<string> SuggestionForImprovement { get; set; } = new();
@@ -76,6 +74,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("ConsistencyThroughout")]
         public string ConsistencyThroughout { get; set; } = string.Empty;
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("OriginalSentence")]
         public string OriginalSentence { get; set; } = string.Empty;
 
@@ -84,9 +85,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("PositionScore")]
-        public double PositionScore { get; set; }
 
         [JsonPropertyName("ImprovementSuggestions")]
         public List<string> ImprovementSuggestions { get; set; } = new();
@@ -100,6 +98,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("DevelopmentLevel")]
         public string DevelopmentLevel { get; set; } = string.Empty;
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("SupportingDetails")]
         public List<string> SupportingDetails { get; set; } = new();
 
@@ -111,9 +112,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("DevelopmentScore")]
-        public double DevelopmentScore { get; set; }
 
         [JsonPropertyName("SuggestedEnhancements")]
         public List<string> SuggestedEnhancements { get; set; } = new();
@@ -130,6 +128,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("RelevanceToArgument")]
         public string RelevanceToArgument { get; set; } = string.Empty;
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("OriginalSentence")]
         public string OriginalSentence { get; set; } = string.Empty;
 
@@ -138,9 +139,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("EffectivenessScore")]
-        public double EffectivenessScore { get; set; }
 
         [JsonPropertyName("AlternativeExamples")]
         public List<string> AlternativeExamples { get; set; } = new();
@@ -187,6 +185,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("ArgumentStrength")]
         public string ArgumentStrength { get; set; } = string.Empty; // Weak, Moderate, Strong
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("IssuesIdentified")]
         public List<string> IssuesIdentified { get; set; } = new();
 
@@ -195,9 +196,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("StrengthScore")]
-        public double StrengthScore { get; set; }
 
         [JsonPropertyName("SuggestedTechniques")]
         public List<string> SuggestedTechniques { get; set; } = new();

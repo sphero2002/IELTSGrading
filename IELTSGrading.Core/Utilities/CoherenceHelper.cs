@@ -14,7 +14,6 @@ namespace IELTSGrading.Core.Utilities
             {
                 return new CoherenceDetailDto
                 {
-                    BandScore = 0,
                     OverallFeedback = "No valid analysis results found"
                 };
             }
@@ -25,8 +24,6 @@ namespace IELTSGrading.Core.Utilities
             var allReferencing = results.SelectMany(r => r.Referencing).ToList();
             var allStrengths = results.SelectMany(r => r.Strengths).Distinct().ToList();
             var allWeaknesses = results.SelectMany(r => r.Weaknesses).Distinct().ToList();
-
-            var averageBandScore = 0.0;
             var combinedFeedback = string.Join(" ", results.Select(r => r.OverallFeedback));
 
             // Get the most comprehensive stats (usually from the largest chunk)
@@ -36,7 +33,6 @@ namespace IELTSGrading.Core.Utilities
 
             return new CoherenceDetailDto
             {
-                BandScore = (decimal)averageBandScore,
                 OverallFeedback = combinedFeedback,
                 Strengths = allStrengths,
                 Weaknesses = allWeaknesses,
@@ -46,6 +42,7 @@ namespace IELTSGrading.Core.Utilities
                     OriginalStructure = p.OriginalStructure,
                     ImprovedStructure = p.ImprovedStructure,
                     StructureQuality = p.StructureQuality,
+                    QualityLevel = p.QualityLevel,
                     IssuesFound = p.IssuesFound,
                     Improvements = p.Improvements,
                     Explanation = p.Explanation,
@@ -59,6 +56,7 @@ namespace IELTSGrading.Core.Utilities
                     OriginalSentence = c.OriginalSentence,
                     ImprovedSentence = c.ImprovedSentence,
                     EffectivenessLevel = c.EffectivenessLevel,
+                    QualityLevel = c.QualityLevel,
                     Explanation = c.Explanation,
                     AlternativeDevices = c.AlternativeDevices
                 }).ToList(),
@@ -68,6 +66,7 @@ namespace IELTSGrading.Core.Utilities
                     OriginalFlow = l.OriginalFlow,
                     ImprovedFlow = l.ImprovedFlow,
                     FlowQuality = l.FlowQuality,
+                    QualityLevel = l.QualityLevel,
                     IssuesIdentified = l.IssuesIdentified,
                     Improvements = l.Improvements,
                     Explanation = l.Explanation,
@@ -81,6 +80,7 @@ namespace IELTSGrading.Core.Utilities
                     OriginalSentence = r.OriginalSentence,
                     ImprovedSentence = r.ImprovedSentence,
                     ClarityLevel = r.ClarityLevel,
+                    QualityLevel = r.QualityLevel,
                     Explanation = r.Explanation,
                     AlternativeReferences = r.AlternativeReferences
                 }).ToList(),

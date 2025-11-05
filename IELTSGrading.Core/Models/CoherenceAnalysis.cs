@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using IELTSGrading.Core.Models.Enums;
 
 namespace IELTSGrading.Core.Models
 {
@@ -7,9 +8,6 @@ namespace IELTSGrading.Core.Models
     /// </summary>
     public class CoherenceAnalysisResult
     {
-        [JsonPropertyName("BandScore")]
-        public double BandScore { get; set; }
-
         [JsonPropertyName("OverallFeedback")]
         public string OverallFeedback { get; set; } = string.Empty;
 
@@ -49,6 +47,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("StructureQuality")]
         public string StructureQuality { get; set; } = string.Empty; // Excellent, Good, Fair, Poor
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("IssuesFound")]
         public List<string> IssuesFound { get; set; } = new();
 
@@ -57,9 +58,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("StructureScore")]
-        public double StructureScore { get; set; }
 
         [JsonPropertyName("SuggestedImprovements")]
         public List<string> SuggestedImprovements { get; set; } = new();
@@ -85,11 +83,11 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("EffectivenessLevel")]
         public string EffectivenessLevel { get; set; } = string.Empty; // Highly Effective, Effective, Ineffective
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("EffectivenessScore")]
-        public double EffectivenessScore { get; set; }
 
         [JsonPropertyName("AlternativeDevices")]
         public List<string> AlternativeDevices { get; set; } = new();
@@ -109,6 +107,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("FlowQuality")]
         public string FlowQuality { get; set; } = string.Empty; // Smooth, Adequate, Choppy
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("IssuesIdentified")]
         public List<string> IssuesIdentified { get; set; } = new();
 
@@ -117,9 +118,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("FlowScore")]
-        public double FlowScore { get; set; }
 
         [JsonPropertyName("SuggestedTransitions")]
         public List<string> SuggestedTransitions { get; set; } = new();
@@ -145,11 +143,11 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("ClarityLevel")]
         public string ClarityLevel { get; set; } = string.Empty; // Clear, Somewhat Clear, Unclear
 
+        [JsonPropertyName("QualityLevel")]
+        public QualityLevel QualityLevel { get; set; }
+
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("ClarityScore")]
-        public double ClarityScore { get; set; }
 
         [JsonPropertyName("AlternativeReferences")]
         public List<string> AlternativeReferences { get; set; } = new();
@@ -168,9 +166,6 @@ namespace IELTSGrading.Core.Models
 
         [JsonPropertyName("PronounReferencesCount")]
         public int PronounReferencesCount { get; set; }
-
-        [JsonPropertyName("OverallCoherenceScore")]
-        public double OverallCoherenceScore { get; set; }
 
         [JsonPropertyName("ParagraphTransitionQuality")]
         public string ParagraphTransitionQuality { get; set; } = string.Empty;

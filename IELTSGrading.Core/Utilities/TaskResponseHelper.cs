@@ -15,9 +15,6 @@ namespace IELTSGrading.Core.Utilities
                 return new TaskResponseDetailDto();
             }
 
-            // We do not aggregate band here; leave to final aggregation
-            var avgBandScore = 0m;
-
             // Combine feedback
             var overallFeedback = string.Join(" ", results.Select(r => r.OverallFeedback).Where(f => !string.IsNullOrEmpty(f)));
 
@@ -37,7 +34,6 @@ namespace IELTSGrading.Core.Utilities
 
             return new TaskResponseDetailDto
             {
-                BandScore = avgBandScore,
                 OverallFeedback = overallFeedback,
                 Strengths = allStrengths,
                 Weaknesses = allWeaknesses,
@@ -46,6 +42,7 @@ namespace IELTSGrading.Core.Utilities
                     TaskPart = t.TaskPart,
                     StudentResponse = t.StudentResponse,
                     AddressingQuality = t.AddressingQuality,
+                    QualityLevel = t.QualityLevel,
                     OriginalSentence = t.OriginalSentence,
                     ImprovedSentence = t.ImprovedSentence,
                     Explanation = t.Explanation,
@@ -65,6 +62,7 @@ namespace IELTSGrading.Core.Utilities
                 {
                     MainIdea = i.MainIdea,
                     DevelopmentLevel = i.DevelopmentLevel,
+                    QualityLevel = i.QualityLevel,
                     SupportingDetails = i.SupportingDetails,
                     OriginalSentence = i.OriginalSentence,
                     ImprovedSentence = i.ImprovedSentence,
@@ -87,6 +85,7 @@ namespace IELTSGrading.Core.Utilities
                     OriginalContent = a.OriginalContent,
                     EnhancedContent = a.EnhancedContent,
                     ArgumentStrength = a.ArgumentStrength,
+                    QualityLevel = a.QualityLevel,
                     IssuesIdentified = a.IssuesIdentified,
                     Improvements = a.Improvements,
                     Explanation = a.Explanation,

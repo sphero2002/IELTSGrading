@@ -102,7 +102,7 @@ public class GeminiClient : IGeminiClient
             var options = new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true,
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                // Remove PropertyNamingPolicy to respect JsonPropertyName attributes
                 DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
             };
             // Keep enum strings as camelCase; quality level normalization is handled pre-deserialization
@@ -139,7 +139,7 @@ public class GeminiClient : IGeminiClient
                 var options = new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true,
-                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                    // Remove PropertyNamingPolicy to respect JsonPropertyName attributes
                     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
                 };
                 // Keep enum strings as camelCase; quality level normalization is handled pre-deserialization

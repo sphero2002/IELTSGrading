@@ -5,7 +5,6 @@ namespace IELTSGrading.Core.Models;
 /// </summary>
 public class CriteriaResult
 {
-    public decimal BandScore { get; set; }
     public string ChainOfThought { get; set; } = string.Empty;
     public string Feedback { get; set; } = string.Empty;
     public List<string> Strengths { get; set; } = new();

@@ -1,3 +1,6 @@
+using IELTSGrading.Core.Extensions;
+using IELTSGrading.Core.Models.Enums;
+
 namespace IELTSGrading.API.Demo.Services;
 
 /// <summary>
@@ -127,24 +130,24 @@ public class GradingResponseMappingService
             {
                 if (IsSentenceMatch(sentence.Text, grammarAnalysis.OriginalSentence))
                 {
-                    // Map Grammar Errors
+                    // Map Grammar Errors with QualityLevel from sentence analysis
                     foreach (var error in grammarAnalysis.GrammarErrors)
                     {
-                        var issue = MapGrammarError(error, sentence);
+                        var issue = MapGrammarError(error, sentence, grammarAnalysis.QualityLevel);
                         if (issue != null) issues.Add(issue);
                     }
                     
-                    // Map Punctuation Errors
+                    // Map Punctuation Errors with QualityLevel
                     foreach (var punctError in grammarAnalysis.PunctuationErrors)
                     {
-                        var issue = MapPunctuationError(punctError, sentence);
+                        var issue = MapPunctuationError(punctError, sentence, grammarAnalysis.QualityLevel);
                         if (issue != null) issues.Add(issue);
                     }
                     
-                    // Map Structure Improvements
+                    // Map Structure Improvements with QualityLevel
                     foreach (var structure in grammarAnalysis.StructureImprovements)
                     {
-                        var issue = MapStructureImprovement(structure, sentence);
+                        var issue = MapStructureImprovement(structure, sentence, grammarAnalysis.QualityLevel);
                         if (issue != null) issues.Add(issue);
                     }
                 }
@@ -158,24 +161,24 @@ public class GradingResponseMappingService
             {
                 if (IsSentenceMatch(sentence.Text, lexicalAnalysis.OriginalSentence))
                 {
-                    // Map Word Choice Errors
+                    // Map Word Choice Errors with QualityLevel from sentence analysis
                     foreach (var wordError in lexicalAnalysis.WordChoiceErrors)
                     {
-                        var issue = MapWordChoiceError(wordError, sentence);
+                        var issue = MapWordChoiceError(wordError, sentence, lexicalAnalysis.QualityLevel);
                         if (issue != null) issues.Add(issue);
                     }
                     
-                    // Map Paraphrase Suggestions
+                    // Map Paraphrase Suggestions with QualityLevel
                     foreach (var paraphrase in lexicalAnalysis.ParaphraseSuggestions)
                     {
-                        var issue = MapParaphraseSuggestion(paraphrase, sentence);
+                        var issue = MapParaphraseSuggestion(paraphrase, sentence, lexicalAnalysis.QualityLevel);
                         if (issue != null) issues.Add(issue);
                     }
                     
-                    // Map Collocation Improvements
+                    // Map Collocation Improvements with QualityLevel
                     foreach (var collocation in lexicalAnalysis.CollocationImprovements)
                     {
-                        var issue = MapCollocationImprovement(collocation, sentence);
+                        var issue = MapCollocationImprovement(collocation, sentence, lexicalAnalysis.QualityLevel);
                         if (issue != null) issues.Add(issue);
                     }
                 }
@@ -188,7 +191,7 @@ public class GradingResponseMappingService
     /// <summary>
     /// Map Grammar Error sang IssueDto
     /// </summary>
-    private IssueDto? MapGrammarError(GrammarErrorDto error, SentencePosition sentence)
+    private IssueDto? MapGrammarError(GrammarErrorDto error, SentencePosition sentence, QualityLevel qualityLevel)
     {
         // Validate error object to prevent null reference exceptions
         if (error == null || string.IsNullOrEmpty(error.IncorrectForm))
@@ -203,7 +206,7 @@ public class GradingResponseMappingService
         {
             Id = $"gram_{Guid.NewGuid().ToString()[..8]}",
             Type = "grammar",
-            Severity = DetermineSeverity(error.ErrorType),
+            Severity = qualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = wordPosition.StartPosition,
@@ -220,7 +223,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
-                HighlightColor = "#FFE6E6", // Light red
+                HighlightColor = qualityLevel.ToHighlightColor(),
                 Category = error.ErrorType,
                 OriginalSentence = error.OriginalSentence,
                 CorrectedSentence = error.CorrectedSentence
@@ -231,7 +234,7 @@ public class GradingResponseMappingService
     /// <summary>
     /// Map Punctuation Error sang IssueDto
     /// </summary>
-    private IssueDto? MapPunctuationError(PunctuationErrorDto error, SentencePosition sentence)
+    private IssueDto? MapPunctuationError(PunctuationErrorDto error, SentencePosition sentence, QualityLevel qualityLevel)
     {
         // Validate error object to prevent null reference exceptions
         if (error == null || string.IsNullOrEmpty(error.IncorrectPunctuation))
@@ -246,7 +249,7 @@ public class GradingResponseMappingService
         {
             Id = $"punct_{Guid.NewGuid().ToString()[..8]}",
             Type = "punctuation",
-            Severity = "low",
+            Severity = qualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = wordPosition.StartPosition,
@@ -262,7 +265,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
-                HighlightColor = "#E6F3FF", // Light blue
+                HighlightColor = qualityLevel.ToHighlightColor(),
                 Category = error.ErrorType ?? "Punctuation Error",
                 OriginalSentence = error.OriginalSentence ?? "N/A",
                 CorrectedSentence = error.CorrectedSentence ?? "N/A"
@@ -578,7 +581,7 @@ public class GradingResponseMappingService
         {
             Id = $"task_{Guid.NewGuid().ToString()[..8]}",
             Type = "task-response",
-            Severity = DetermineTaskResponseSeverity(enhancement.ArgumentStrength),
+            Severity = enhancement.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = sentence.StartPosition,
@@ -594,7 +597,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = false, // Task response cần human decision
-                HighlightColor = "#E8F4FD", // Light blue
+                HighlightColor = enhancement.QualityLevel.ToHighlightColor(),
                 Category = $"Argument Enhancement - {enhancement.EssayPart}",
                 OriginalSentence = enhancement.OriginalContent,
                 CorrectedSentence = enhancement.EnhancedContent
@@ -614,7 +617,7 @@ public class GradingResponseMappingService
         {
             Id = $"addr_{Guid.NewGuid().ToString()[..8]}",
             Type = "task-response",
-            Severity = string.Empty,
+            Severity = addressing.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = sentence.StartPosition,
@@ -630,7 +633,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = false,
-                HighlightColor = "#FFF8E1", // Light amber
+                HighlightColor = addressing.QualityLevel.ToHighlightColor(),
                 Category = $"Task Addressing - {addressing.TaskPart}",
                 OriginalSentence = addressing.OriginalSentence,
                 CorrectedSentence = addressing.ImprovedSentence
@@ -650,7 +653,7 @@ public class GradingResponseMappingService
         {
             Id = $"idea_{Guid.NewGuid().ToString()[..8]}",
             Type = "task-response",
-            Severity = string.Empty,
+            Severity = idea.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = sentence.StartPosition,
@@ -666,7 +669,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = false,
-                HighlightColor = "#F3E5F5", // Light purple
+                HighlightColor = idea.QualityLevel.ToHighlightColor(),
                 Category = $"Idea Development - {idea.MainIdea}",
                 OriginalSentence = idea.OriginalSentence,
                 CorrectedSentence = idea.ImprovedSentence
@@ -750,20 +753,6 @@ public class GradingResponseMappingService
     }
     
     /// <summary>
-    /// Determine severity cho Task Response dựa trên argument strength
-    /// </summary>
-    private string DetermineTaskResponseSeverity(string argumentStrength)
-    {
-        return argumentStrength.ToLowerInvariant() switch
-        {
-            "weak" => "high",
-            "moderate" => "medium",
-            "strong" => "low",
-            _ => "medium"
-        };
-    }
-    
-    /// <summary>
     /// Map CohesiveDevice thành IssueDto với position
     /// </summary>
     private IssueDto? MapCohesiveDeviceToIssue(CohesiveDeviceAnalysisDto device, List<ParagraphDto> paragraphs)
@@ -780,7 +769,7 @@ public class GradingResponseMappingService
         {
             Id = $"coh_{Guid.NewGuid().ToString()[..8]}",
             Type = "coherence",
-            Severity = DetermineCoherenceSeverity(device.EffectivenessLevel),
+            Severity = device.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = wordPosition?.StartPosition ?? sentence.StartPosition,
@@ -796,7 +785,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
-                HighlightColor = "#E1F5FE", // Light cyan
+                HighlightColor = device.QualityLevel.ToHighlightColor(),
                 Category = $"Cohesive Device - {device.DeviceType}",
                 OriginalSentence = device.OriginalSentence,
                 CorrectedSentence = device.ImprovedSentence
@@ -816,7 +805,7 @@ public class GradingResponseMappingService
         {
             Id = $"flow_{Guid.NewGuid().ToString()[..8]}",
             Type = "coherence",
-            Severity = DetermineFlowSeverity(flow.FlowQuality),
+            Severity = flow.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = sentence.StartPosition,
@@ -832,7 +821,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = false, // Flow cần human decision
-                HighlightColor = "#F1F8E9", // Light green
+                HighlightColor = flow.QualityLevel.ToHighlightColor(),
                 Category = $"Logical Flow - {flow.FlowType}",
                 OriginalSentence = flow.OriginalFlow,
                 CorrectedSentence = flow.ImprovedFlow
@@ -856,7 +845,7 @@ public class GradingResponseMappingService
         {
             Id = $"ref_{Guid.NewGuid().ToString()[..8]}",
             Type = "coherence",
-            Severity = DetermineClaritySeverity(reference.ClarityLevel),
+            Severity = reference.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = wordPosition?.StartPosition ?? sentence.StartPosition,
@@ -872,7 +861,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
-                HighlightColor = "#FCE4EC", // Light pink
+                HighlightColor = reference.QualityLevel.ToHighlightColor(),
                 Category = $"Referencing - {reference.ReferenceType}",
                 OriginalSentence = reference.OriginalSentence,
                 CorrectedSentence = reference.ImprovedSentence
@@ -881,51 +870,9 @@ public class GradingResponseMappingService
     }
     
     /// <summary>
-    /// Determine severity cho Coherence dựa trên effectiveness level
-    /// </summary>
-    private string DetermineCoherenceSeverity(string effectivenessLevel)
-    {
-        return effectivenessLevel.ToLowerInvariant() switch
-        {
-            "ineffective" => "high",
-            "effective" => "medium",
-            "highly effective" => "low",
-            _ => "medium"
-        };
-    }
-    
-    /// <summary>
-    /// Determine severity dựa trên flow quality
-    /// </summary>
-    private string DetermineFlowSeverity(string flowQuality)
-    {
-        return flowQuality.ToLowerInvariant() switch
-        {
-            "choppy" => "high",
-            "adequate" => "medium",
-            "smooth" => "low",
-            _ => "medium"
-        };
-    }
-    
-    /// <summary>
-    /// Determine severity dựa trên clarity level
-    /// </summary>
-    private string DetermineClaritySeverity(string clarityLevel)
-    {
-        return clarityLevel.ToLowerInvariant() switch
-        {
-            "unclear" => "high",
-            "somewhat clear" => "medium",
-            "clear" => "low",
-            _ => "medium"
-        };
-    }
-    
-    /// <summary>
     /// Map StructureImprovement thành IssueDto với position
     /// </summary>
-    private IssueDto? MapStructureImprovement(StructureImprovementDto structure, SentencePosition sentence)
+    private IssueDto? MapStructureImprovement(StructureImprovementDto structure, SentencePosition sentence, QualityLevel qualityLevel)
     {
         if (structure == null || string.IsNullOrEmpty(structure.SimpleStructure))
         {
@@ -936,7 +883,7 @@ public class GradingResponseMappingService
         {
             Id = $"struct_{Guid.NewGuid().ToString()[..8]}",
             Type = "grammar",
-            Severity = DetermineStructureSeverity(structure.BandLevel),
+            Severity = qualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = sentence.StartPosition,
@@ -952,11 +899,10 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = false, // Structure cần human decision
-                HighlightColor = "#FFF3E0", // Light orange
+                HighlightColor = qualityLevel.ToHighlightColor(),
                 Category = $"Structure Improvement - {structure.ImprovementType}",
                 OriginalSentence = structure.OriginalSentence,
                 CorrectedSentence = structure.ImprovedSentence,
-                BandLevel = structure.BandLevel
             }
         };
     }
@@ -964,7 +910,7 @@ public class GradingResponseMappingService
     /// <summary>
     /// Map WordChoiceError thành IssueDto với position
     /// </summary>
-    private IssueDto? MapWordChoiceError(WordChoiceErrorDto wordError, SentencePosition sentence)
+    private IssueDto? MapWordChoiceError(WordChoiceErrorDto wordError, SentencePosition sentence, QualityLevel qualityLevel)
     {
         if (wordError == null || string.IsNullOrEmpty(wordError.IncorrectWord))
         {
@@ -978,7 +924,7 @@ public class GradingResponseMappingService
         {
             Id = $"word_{Guid.NewGuid().ToString()[..8]}",
             Type = "vocabulary",
-            Severity = DetermineWordChoiceSeverity(wordError.ErrorType),
+            Severity = qualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = wordPosition.StartPosition,
@@ -994,7 +940,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
-                HighlightColor = "#E8F5E8", // Light green
+                HighlightColor = qualityLevel.ToHighlightColor(),
                 Category = $"Word Choice - {wordError.ErrorType}",
                 OriginalSentence = sentence.Text,
                 CorrectedSentence = BuildCorrectedSentence(sentence.Text, wordError.IncorrectWord, wordError.CorrectWord)
@@ -1005,7 +951,7 @@ public class GradingResponseMappingService
     /// <summary>
     /// Map ParaphraseSuggestion thành IssueDto với position
     /// </summary>
-    private IssueDto? MapParaphraseSuggestion(ParaphraseSuggestionDto paraphrase, SentencePosition sentence)
+    private IssueDto? MapParaphraseSuggestion(ParaphraseSuggestionDto paraphrase, SentencePosition sentence, QualityLevel qualityLevel)
     {
         if (paraphrase == null || string.IsNullOrEmpty(paraphrase.OriginalPhrase))
         {
@@ -1035,7 +981,7 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
-                HighlightColor = "#F3E5F5", // Light purple
+                HighlightColor = qualityLevel.ToHighlightColor(),
                 Category = "Paraphrase Suggestion",
                 OriginalSentence = sentence.Text,
                 CorrectedSentence = BuildCorrectedSentence(sentence.Text, paraphrase.OriginalPhrase, paraphrase.SuggestedPhrase)
@@ -1046,7 +992,7 @@ public class GradingResponseMappingService
     /// <summary>
     /// Map CollocationImprovement thành IssueDto với position
     /// </summary>
-    private IssueDto? MapCollocationImprovement(CollocationImprovementDto collocation, SentencePosition sentence)
+    private IssueDto? MapCollocationImprovement(CollocationImprovementDto collocation, SentencePosition sentence, QualityLevel qualityLevel)
     {
         if (collocation == null || string.IsNullOrEmpty(collocation.WeakCollocation))
         {
@@ -1060,7 +1006,7 @@ public class GradingResponseMappingService
         {
             Id = $"coll_{Guid.NewGuid().ToString()[..8]}",
             Type = "vocabulary",
-            Severity = "medium",
+            Severity = qualityLevel.ToSeverity(),
             Position = new PositionDto
             {
                 Start = collocationPosition.StartPosition,
@@ -1076,38 +1022,11 @@ public class GradingResponseMappingService
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = true,
-                HighlightColor = "#E1F5FE", // Light cyan
+                HighlightColor = qualityLevel.ToHighlightColor(),
                 Category = "Collocation Improvement",
                 OriginalSentence = sentence.Text,
                 CorrectedSentence = BuildCorrectedSentence(sentence.Text, collocation.WeakCollocation, collocation.StrongCollocation)
             }
-        };
-    }
-    
-    /// <summary>
-    /// Determine severity dựa trên structure band level
-    /// </summary>
-    private string DetermineStructureSeverity(string bandLevel)
-    {
-        if (string.IsNullOrEmpty(bandLevel)) return "medium";
-        
-        if (bandLevel.Contains("5") || bandLevel.Contains("6")) return "high";
-        if (bandLevel.Contains("7")) return "medium";
-        return "low";
-    }
-    
-    /// <summary>
-    /// Determine severity dựa trên word choice error type
-    /// </summary>
-    private string DetermineWordChoiceSeverity(string errorType)
-    {
-        return errorType.ToLowerInvariant() switch
-        {
-            "inappropriate word" => "high",
-            "wrong register" => "high",
-            "imprecise meaning" => "medium",
-            "repetitive word" => "low",
-            _ => "medium"
         };
     }
 }

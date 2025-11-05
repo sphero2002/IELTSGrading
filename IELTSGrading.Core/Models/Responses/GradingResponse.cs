@@ -58,7 +58,6 @@ public class AlternativeWordDto
     public required string Word { get; set; }
     public required string Meaning { get; set; }
     public required string Example { get; set; }
-    public string BandLevel { get; set; } = "7.0"; // Can be range like "7-8"
     public List<string>? Collocations { get; set; } // Nullable in case AI format is inconsistent
 }
 
@@ -166,7 +165,6 @@ public class StructureImprovementDto
     public required string ImprovedSentence { get; set; }
     public required string ImprovementType { get; set; }
     public required string Explanation { get; set; }
-    public string BandLevel { get; set; } = "7.0";
     public List<string> AlternativeStructures { get; set; } = new();
 }
 
@@ -198,7 +196,6 @@ public class GrammarStatsDto
 // Task Response Detail DTOs
 public class TaskResponseDetailDto
 {
-    public decimal BandScore { get; set; }
     public string OverallFeedback { get; set; } = string.Empty;
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -215,6 +212,7 @@ public class TaskAddressingAnalysisDto
     public string TaskPart { get; set; } = string.Empty;
     public string StudentResponse { get; set; } = string.Empty;
     public string AddressingQuality { get; set; } = string.Empty;
+    public QualityLevel QualityLevel { get; set; }
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string Explanation { get; set; } = string.Empty;
@@ -236,6 +234,7 @@ public class IdeaDevelopmentDto
 {
     public string MainIdea { get; set; } = string.Empty;
     public string DevelopmentLevel { get; set; } = string.Empty;
+    public QualityLevel QualityLevel { get; set; }
     public List<string> SupportingDetails { get; set; } = new();
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
@@ -272,6 +271,7 @@ public class ArgumentEnhancementDto
     public string OriginalContent { get; set; } = string.Empty;
     public string EnhancedContent { get; set; } = string.Empty;
     public string ArgumentStrength { get; set; } = string.Empty; // Weak, Moderate, Strong
+    public QualityLevel QualityLevel { get; set; }
     public List<string> IssuesIdentified { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public string Explanation { get; set; } = string.Empty;
@@ -282,7 +282,6 @@ public class ArgumentEnhancementDto
 // Coherence & Cohesion Detail DTOs
 public class CoherenceDetailDto
 {
-    public decimal BandScore { get; set; }
     public string OverallFeedback { get; set; } = string.Empty;
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
@@ -299,6 +298,7 @@ public class ParagraphStructureAnalysisDto
     public string OriginalStructure { get; set; } = string.Empty;
     public string ImprovedStructure { get; set; } = string.Empty;
     public string StructureQuality { get; set; } = string.Empty; // Excellent, Good, Fair, Poor
+    public QualityLevel QualityLevel { get; set; }
     public List<string> IssuesFound { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public string Explanation { get; set; } = string.Empty;
@@ -313,6 +313,7 @@ public class CohesiveDeviceAnalysisDto
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string EffectivenessLevel { get; set; } = string.Empty; // Highly Effective, Effective, Ineffective
+    public QualityLevel QualityLevel { get; set; }
     public string Explanation { get; set; } = string.Empty;
     public List<string> AlternativeDevices { get; set; } = new();
 }
@@ -323,6 +324,7 @@ public class LogicalFlowAnalysisDto
     public string OriginalFlow { get; set; } = string.Empty;
     public string ImprovedFlow { get; set; } = string.Empty;
     public string FlowQuality { get; set; } = string.Empty; // Smooth, Adequate, Choppy
+    public QualityLevel QualityLevel { get; set; }
     public List<string> IssuesIdentified { get; set; } = new();
     public List<string> Improvements { get; set; } = new();
     public string Explanation { get; set; } = string.Empty;
@@ -337,6 +339,7 @@ public class ReferencingAnalysisDto
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string ClarityLevel { get; set; } = string.Empty; // Clear, Somewhat Clear, Unclear
+    public QualityLevel QualityLevel { get; set; }
     public string Explanation { get; set; } = string.Empty;
     public List<string> AlternativeReferences { get; set; } = new();
 }

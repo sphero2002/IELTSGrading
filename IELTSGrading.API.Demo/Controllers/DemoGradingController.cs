@@ -148,7 +148,6 @@ public class DemoGradingController : ControllerBase
             return Ok(new CriteriaAnalysisResponse
             {
                 Criteria = criteria,
-                BandScore = result.BandScore,
                 ChainOfThought = result.ChainOfThought,
                 Feedback = result.Feedback,
                 Strengths = result.Strengths,
@@ -439,33 +438,75 @@ Provide vocabulary suggestions with:
     }
 
     /// <summary>
-    /// Aggregate criterion scores from detailed analyses via AI ScoreAggregation prompt
+    /// Grade essay scores only (Quick scoring without detailed analysis)
+    /// </summary>
+    [HttpPost("grade-scores-only")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(ScoresDto), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 400)]
+    [ProducesResponseType(typeof(ErrorResponse), 500)]
+    public async Task<IActionResult> GradeScoresOnly(
+        [FromForm] GradeEssayRequest request,
+        CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+
+        try
+        {
+            // Validate & read file
+            if (!FileHelper.IsValidTextFile(request.EssayFile, out var errorMessage))
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    Error = "ValidationError",
+                    Message = errorMessage!,
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            var essay = await FileHelper.ReadTextFileAsync(request.EssayFile, ct);
+
+            _logger.LogInformation("Grading scores only for essay with {WordCount} words", essay.GetWordCount());
+
+            var languageName = Util.GetLanguageName(request.Language);
+
+            // Call the scoring function directly
+            var scores = await AggregateScoresFromDetailsAsync(
+                request.Prompt,
+                essay,
+                languageName,
+                ct);
+
+            return Ok(scores);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error grading scores only");
+            return StatusCode(500, new ErrorResponse
+            {
+                Error = "GradingError",
+                Message = "An error occurred while grading scores",
+                Details = ex.Message,
+                TraceId = HttpContext.TraceIdentifier
+            });
+        }
+    }
+
+    /// <summary>
+    /// Aggregate criterion scores directly from essay via AI ScoreAggregation prompt
     /// </summary>
     private async Task<ScoresDto> AggregateScoresFromDetailsAsync(
         string prompt,
+        string essay,
         string language,
-        TaskResponseDetailDto? taskResponseDetail,
-        CoherenceDetailDto? coherenceDetail,
-        LexicalResourceDetailDto? lexicalDetail,
-        GrammarDetailDto? grammarDetail,
         CancellationToken ct)
     {
         var template = _prompts.ScoreAggregation;
 
-        // Serialize details to JSON for injection into the template
-        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = false };
-        var trJson = JsonSerializer.Serialize(taskResponseDetail ?? new TaskResponseDetailDto(), options);
-        var ccJson = JsonSerializer.Serialize(coherenceDetail ?? new CoherenceDetailDto(), options);
-        var lrJson = JsonSerializer.Serialize(lexicalDetail ?? new LexicalResourceDetailDto { OverallFeedback = string.Empty }, options);
-        var graJson = JsonSerializer.Serialize(grammarDetail ?? new GrammarDetailDto { OverallFeedback = string.Empty }, options);
-
         var filled = template
             .Replace("{prompt}", prompt ?? string.Empty)
-            .Replace("{language}", language ?? "English")
-            .Replace("{taskResponseDetail}", trJson)
-            .Replace("{coherenceDetail}", ccJson)
-            .Replace("{lexicalDetail}", lrJson)
-            .Replace("{grammarDetail}", graJson);
+            .Replace("{essay}", essay ?? string.Empty)
+            .Replace("{language}", language ?? "English");
 
         var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-pro", ct);
         return scores;
@@ -777,7 +818,6 @@ Provide vocabulary suggestions with:
                     ImprovedSentence = si.ImprovedSentence,
                     ImprovementType = si.ImprovementType,
                     Explanation = si.Explanation,
-                    BandLevel = si.BandLevel,
                     AlternativeStructures = si.AlternativeStructures
                 }).ToList()
             }).ToList(),
@@ -950,14 +990,11 @@ Provide vocabulary suggestions with:
             CoherenceDetailDto? coherenceDetail = null;
             try { coherenceDetail = await coherenceDetailTask; } catch (Exception ex) { _logger.LogWarning(ex, "Failed to get detailed Coherence analysis in legacy logic"); }
 
-            // Aggregate criterion scores from details via AI
+            // Aggregate criterion scores directly from essay via AI
             var aggregatedScores = await AggregateScoresFromDetailsAsync(
                 request.Prompt,
+                essayContent,
                 languageName,
-                taskResponseDetail,
-                coherenceDetail,
-                lexicalDetail,
-                grammarDetail,
                 ct);
 
             // Calculate overall by IELTS rounding (0.5 step)

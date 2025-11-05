@@ -3,7 +3,6 @@ namespace IELTSGrading.Core.Models.Responses;
 public class CriteriaAnalysisResponse
 {
     public required string Criteria { get; set; }
-    public decimal BandScore { get; set; }
     public required string ChainOfThought { get; set; }
     public required string Feedback { get; set; }
     public List<string> Strengths { get; set; } = new();
