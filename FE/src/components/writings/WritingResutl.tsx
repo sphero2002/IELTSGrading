@@ -1,6 +1,15 @@
 "use client";
 
 import React from "react";
+import {
+  getQualityColor,
+  getQualitySeverity,
+  getIssueTypeColor,
+} from "@/constants/qualityLevels";
+import {
+  QualityLevelBadge,
+  SeverityBadge,
+} from "@/components/ui/quality-level-badge";
 
 type Suggestion = {
   id: string;
@@ -277,7 +286,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     { key: "lexical", label: "Lexical" },
     { key: "grammar", label: "Grammar" },
     { key: "task", label: "Task" },
-    { key: "coherence", label: "C&C" },
+    { key: "coherence", label: "Coherence & Cohesion" },
   ];
 
   async function handleUpdate(e: React.FormEvent) {
@@ -297,74 +306,93 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     originalText: string,
     suggestedText: string
   ) => {
-    // Simple word-by-word comparison
-    const originalWords = originalText.split(/\s+/);
-    const suggestedWords = suggestedText.split(/\s+/);
+    // Improved diff algorithm using LCS (Longest Common Subsequence)
+    const originalWords = originalText.split(/\s+/).filter((w) => w.length > 0);
+    const suggestedWords = suggestedText
+      .split(/\s+/)
+      .filter((w) => w.length > 0);
 
-    const result: (string | React.ReactElement)[] = [];
-    let originalIndex = 0;
-    let suggestedIndex = 0;
+    // Build LCS matrix
+    const m = originalWords.length;
+    const n = suggestedWords.length;
+    const lcs: number[][] = Array(m + 1)
+      .fill(null)
+      .map(() => Array(n + 1).fill(0));
 
-    while (
-      originalIndex < originalWords.length ||
-      suggestedIndex < suggestedWords.length
-    ) {
-      const originalWord = originalWords[originalIndex];
-      const suggestedWord = suggestedWords[suggestedIndex];
-
-      if (originalWord === suggestedWord) {
-        // Same word - display normally
-        result.push(originalWord + " ");
-        originalIndex++;
-        suggestedIndex++;
-      } else if (originalWord && !suggestedWords.includes(originalWord)) {
-        // Word only in original - strikethrough
-        result.push(
-          <span
-            key={`removed-${originalIndex}`}
-            className="text-yellow-600 line-through bg-yellow-100"
-          >
-            {originalWord}{" "}
-          </span>
-        );
-        originalIndex++;
-      } else if (suggestedWord && !originalWords.includes(suggestedWord)) {
-        // Word only in suggested - underline
-        result.push(
-          <span
-            key={`added-${suggestedIndex}`}
-            className="text-green-600 underline font-medium bg-green-100"
-          >
-            {suggestedWord}{" "}
-          </span>
-        );
-        suggestedIndex++;
-      } else {
-        // Different words - show both
-        if (originalWord) {
-          result.push(
-            <span
-              key={`removed-${originalIndex}`}
-              className="text-yellow-600 line-through bg-yellow-100"
-            >
-              {originalWord}{" "}
-            </span>
-          );
-          originalIndex++;
-        }
-        if (suggestedWord) {
-          result.push(
-            <span
-              key={`added-${suggestedIndex}`}
-              className="text-green-600 underline font-medium bg-green-100"
-            >
-              {suggestedWord}{" "}
-            </span>
-          );
-          suggestedIndex++;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        if (originalWords[i - 1] === suggestedWords[j - 1]) {
+          lcs[i][j] = lcs[i - 1][j - 1] + 1;
+        } else {
+          lcs[i][j] = Math.max(lcs[i - 1][j], lcs[i][j - 1]);
         }
       }
     }
+
+    // Backtrack to build diff
+    const result: (string | React.ReactElement)[] = [];
+    let i = m;
+    let j = n;
+    let keyCounter = 0;
+
+    const diffs: Array<{
+      type: "same" | "removed" | "added";
+      word: string;
+      index: number;
+    }> = [];
+
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && originalWords[i - 1] === suggestedWords[j - 1]) {
+        diffs.unshift({
+          type: "same",
+          word: originalWords[i - 1],
+          index: i - 1,
+        });
+        i--;
+        j--;
+      } else if (j > 0 && (i === 0 || lcs[i][j - 1] >= lcs[i - 1][j])) {
+        diffs.unshift({
+          type: "added",
+          word: suggestedWords[j - 1],
+          index: j - 1,
+        });
+        j--;
+      } else if (i > 0) {
+        diffs.unshift({
+          type: "removed",
+          word: originalWords[i - 1],
+          index: i - 1,
+        });
+        i--;
+      }
+    }
+
+    // Render diffs
+    diffs.forEach((diff, idx) => {
+      if (diff.type === "same") {
+        result.push(diff.word + " ");
+      } else if (diff.type === "removed") {
+        result.push(
+          <span
+            key={`removed-${keyCounter++}`}
+            className="text-red-600 line-through bg-red-100 px-1 rounded"
+          >
+            {diff.word}
+          </span>
+        );
+        result.push(" ");
+      } else if (diff.type === "added") {
+        result.push(
+          <span
+            key={`added-${keyCounter++}`}
+            className="text-green-600 font-medium bg-green-100 px-1 rounded underline decoration-2"
+          >
+            {diff.word}
+          </span>
+        );
+        result.push(" ");
+      }
+    });
 
     return result;
   };
@@ -464,11 +492,15 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       // Extract the text from the issue position
       const issueText = text.slice(Math.max(start, lastIndex), end);
 
-      // Use underline instead of background color based on severity
+      // Use qualityLevel to determine color
+      const qualityLevel = issue.qualityLevel?.toLowerCase() || "medium";
+      const severity = getQualitySeverity(qualityLevel);
+
+      // Map severity to border color
       const severityColor =
-        issue.severity === "high"
+        severity === "high" || severity === "medium-high"
           ? "border-b-4 border-red-500"
-          : issue.severity === "medium"
+          : severity === "medium"
           ? "border-b-4 border-yellow-500"
           : "border-b-4 border-blue-500";
 
@@ -671,12 +703,22 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         >
                           <div className="flex flex-wrap gap-2 items-center mb-3">
                             {group.issues.map((it: any) => (
-                              <span
-                                key={it.id}
-                                className="bg-blue-500 text-white px-3 py-1 rounded text-xs font-bold"
-                              >
-                                {it.metadata?.category || it.type}
-                              </span>
+                              <React.Fragment key={it.id}>
+                                <span
+                                  className="text-white px-3 py-1 rounded text-xs font-bold"
+                                  style={{
+                                    backgroundColor: getIssueTypeColor(it.type),
+                                  }}
+                                >
+                                  {it.metadata?.category || it.type}
+                                </span>
+                                {it.qualityLevel && (
+                                  <QualityLevelBadge
+                                    level={it.qualityLevel}
+                                    size="sm"
+                                  />
+                                )}
+                              </React.Fragment>
                             ))}
                           </div>
 
@@ -715,20 +757,28 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                               {group.issues.map((it: any) => (
                                 <div key={`detail-${it.id}`}>
                                   <div className="flex items-center gap-2 mb-1">
-                                    <span className="bg-blue-500 text-white px-2 py-0.5 rounded text-xs font-bold">
+                                    <span
+                                      className="text-white px-2 py-0.5 rounded text-xs font-bold"
+                                      style={{
+                                        backgroundColor: getIssueTypeColor(
+                                          it.type
+                                        ),
+                                      }}
+                                    >
                                       {it.metadata?.category || it.type}
                                     </span>
-                                    <span
-                                      className={`px-2 py-0.5 rounded text-xs font-bold ${
-                                        it.severity === "high"
-                                          ? "bg-red-200 text-red-800"
-                                          : it.severity === "medium"
-                                          ? "bg-yellow-200 text-yellow-800"
-                                          : "bg-green-200 text-green-800"
-                                      }`}
-                                    >
-                                      {it.severity}
-                                    </span>
+                                    {it.qualityLevel && (
+                                      <QualityLevelBadge
+                                        level={it.qualityLevel}
+                                        size="sm"
+                                      />
+                                    )}
+                                    {it.severity && (
+                                      <SeverityBadge
+                                        severity={it.severity}
+                                        size="sm"
+                                      />
+                                    )}
                                   </div>
                                   <div className="text-sm font-semibold text-gray-600 mb-1">
                                     Explanation:
@@ -877,12 +927,22 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       >
                         <div className="flex flex-wrap gap-2 items-center mb-3">
                           {group.issues.map((it: any) => (
-                            <span
-                              key={it.id}
-                              className="bg-green-500 text-white px-3 py-1 rounded text-xs font-bold"
-                            >
-                              {it.metadata?.category || it.type}
-                            </span>
+                            <React.Fragment key={it.id}>
+                              <span
+                                className="text-white px-3 py-1 rounded text-xs font-bold"
+                                style={{
+                                  backgroundColor: getIssueTypeColor(it.type),
+                                }}
+                              >
+                                {it.metadata?.category || it.type}
+                              </span>
+                              {it.qualityLevel && (
+                                <QualityLevelBadge
+                                  level={it.qualityLevel}
+                                  size="sm"
+                                />
+                              )}
+                            </React.Fragment>
                           ))}
                         </div>
 
@@ -921,20 +981,28 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             {group.issues.map((it: any) => (
                               <div key={`detail-${it.id}`}>
                                 <div className="flex items-center gap-2 mb-1">
-                                  <span className="bg-green-500 text-white px-2 py-0.5 rounded text-xs font-bold">
+                                  <span
+                                    className="text-white px-2 py-0.5 rounded text-xs font-bold"
+                                    style={{
+                                      backgroundColor: getIssueTypeColor(
+                                        it.type
+                                      ),
+                                    }}
+                                  >
                                     {it.metadata?.category || it.type}
                                   </span>
-                                  <span
-                                    className={`px-2 py-0.5 rounded text-xs font-bold ${
-                                      it.severity === "high"
-                                        ? "bg-red-200 text-red-800"
-                                        : it.severity === "medium"
-                                        ? "bg-yellow-200 text-yellow-800"
-                                        : "bg-green-200 text-green-800"
-                                    }`}
-                                  >
-                                    {it.severity}
-                                  </span>
+                                  {it.qualityLevel && (
+                                    <QualityLevelBadge
+                                      level={it.qualityLevel}
+                                      size="sm"
+                                    />
+                                  )}
+                                  {it.severity && (
+                                    <SeverityBadge
+                                      severity={it.severity}
+                                      size="sm"
+                                    />
+                                  )}
                                 </div>
                                 <div className="text-sm font-semibold text-gray-600 mb-1">
                                   Explanation:
@@ -1945,33 +2013,24 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           style={{ left: tooltipPos.x, top: tooltipPos.y }}
         >
           <div className="bg-white shadow-lg border border-gray-200 rounded-lg p-4">
-            <div className="flex justify-between items-center mb-2">
+            <div className="flex justify-between items-center gap-2 mb-2">
               <span
                 className="px-2 py-0.5 rounded text-xs font-bold text-white"
                 style={{
-                  backgroundColor: hoveredIssue.type?.includes("grammar")
-                    ? "#EF4444"
-                    : hoveredIssue.type?.includes("vocabulary") ||
-                      hoveredIssue.type?.includes("lexical")
-                    ? "#F59E0B"
-                    : hoveredIssue.type?.includes("coherence")
-                    ? "#10B981"
-                    : "#3B82F6",
+                  backgroundColor: getIssueTypeColor(hoveredIssue.type),
                 }}
               >
                 {hoveredIssue.metadata?.category || hoveredIssue.type}
               </span>
-              <span
-                className={`px-2 py-0.5 rounded text-xs font-bold ${
-                  hoveredIssue.severity === "high"
-                    ? "bg-red-100 text-red-800"
-                    : hoveredIssue.severity === "medium"
-                    ? "bg-yellow-100 text-yellow-800"
-                    : "bg-green-100 text-green-800"
-                }`}
-              >
-                {hoveredIssue.severity}
-              </span>
+              {hoveredIssue.qualityLevel && (
+                <QualityLevelBadge
+                  level={hoveredIssue.qualityLevel}
+                  size="sm"
+                />
+              )}
+              {hoveredIssue.severity && (
+                <SeverityBadge severity={hoveredIssue.severity} size="sm" />
+              )}
             </div>
             <div className="text-sm text-gray-700 leading-relaxed">
               {hoveredIssue.correction?.explanation}

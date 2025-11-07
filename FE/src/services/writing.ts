@@ -11,6 +11,106 @@ export type WritingGradeRequest = {
   sentencesPerChunk?: number;
 };
 
+// Issue type with qualityLevel
+export type Issue = {
+  id: string;
+  type: string;
+  severity: string;
+  qualityLevel: string; // ✅ NEW: poor, low, medium, high, excellent
+  position: {
+    start: number;
+    end: number;
+    text: string;
+  };
+  correction: {
+    suggestedText: string;
+    alternatives?: string[];
+    explanation: string;
+    rule?: string;
+    examples?: string[];
+  };
+  metadata: {
+    canAutoFix: boolean;
+    highlightColor: string;
+    category: string;
+    originalSentence?: string;
+    correctedSentence?: string;
+  };
+};
+
+// Task Response Analysis with qualityLevel
+export type TaskResponseAnalysis = {
+  taskPart: string;
+  studentResponse: string;
+  addressingQuality: string;
+  qualityLevel: string; // ✅ NEW: replaces relevanceScore
+  originalSentence: string;
+  improvedSentence: string;
+};
+
+// Coherence Analysis with qualityLevel
+export type CoherenceAnalysis = {
+  deviceType: string;
+  originalUsage: string;
+  improvedUsage: string;
+  effectivenessLevel: string;
+  qualityLevel: string; // ✅ NEW: replaces effectivenessScore
+  explanation: string;
+};
+
+// Sentence Analysis for Lexical/Grammar
+export type SentenceAnalysis = {
+  originalSentence: string;
+  correctedSentence?: string;
+  improvedSentence?: string;
+  position?: {
+    start: number;
+    end: number;
+    text: string;
+  };
+  qualityScore?: number;
+  explanation?: string;
+  paraphraseSuggestions?: Array<{
+    originalPhrase: string;
+    suggestedPhrase: string;
+    explanation?: string;
+    alternativeOptions?: string[];
+  }>;
+  wordChoiceErrors?: Array<{
+    incorrectWord: string;
+    correctWord: string;
+    explanation?: string;
+  }>;
+  collocationImprovements?: Array<{
+    weakCollocation: string;
+    strongCollocation: string;
+    explanation?: string;
+  }>;
+  grammarErrors?: Array<{
+    explanation: string;
+    rule?: string;
+  }>;
+  structureImprovements?: Array<{
+    explanation: string;
+  }>;
+  punctuationErrors?: Array<{
+    explanation: string;
+  }>;
+  correctionsApplied?: string[];
+};
+
+// Criteria Detail type
+export type CriteriaDetail = {
+  bandScore: number;
+  overallFeedback: string;
+  strengths: string[];
+  weaknesses: string[];
+  issues: Issue[];
+  stats?: any;
+  sentenceAnalysis?: SentenceAnalysis[]; // For lexical and grammar
+  detailedAnalysis?: TaskResponseAnalysis[] | CoherenceAnalysis[]; // For task and coherence
+};
+
 // API v2 types (V1 removed)
 export type WritingGradeResult = {
   overall: {
@@ -41,7 +141,7 @@ export type WritingGradeResult = {
       mediumSeverityIssues: number;
       lowSeverityIssues: number;
     };
-    overallFeedback: string;
+    overallFeedback: string; // ✅ AI-synthesized feedback
   };
   essayStructure: {
     originalText: string;
@@ -58,43 +158,15 @@ export type WritingGradeResult = {
         improvedText?: string;
         startPosition: number;
         endPosition: number;
-        issues: Array<any>;
+        issues: Issue[];
       }>;
     }>;
   };
   criteriaDetails: {
-    taskResponse: {
-      bandScore: number;
-      overallFeedback: string;
-      strengths: string[];
-      weaknesses: string[];
-      issues: Array<any>;
-      stats: any;
-    };
-    coherenceCohesion: {
-      bandScore: number;
-      overallFeedback: string;
-      strengths: string[];
-      weaknesses: string[];
-      issues: Array<any>;
-      stats: any;
-    };
-    lexicalResource: {
-      bandScore: number;
-      overallFeedback: string;
-      strengths: string[];
-      weaknesses: string[];
-      issues: Array<any>;
-      stats: any;
-    };
-    grammarAccuracy: {
-      bandScore: number;
-      overallFeedback: string;
-      strengths: string[];
-      weaknesses: string[];
-      issues: Array<any>;
-      stats: any;
-    };
+    taskResponse: CriteriaDetail;
+    coherenceCohesion: CriteriaDetail;
+    lexicalResource: CriteriaDetail;
+    grammarAccuracy: CriteriaDetail;
   };
   processingTime: string;
   timestamp: string;
