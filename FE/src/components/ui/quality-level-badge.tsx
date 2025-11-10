@@ -4,11 +4,16 @@
  */
 
 import React from 'react';
-import { getQualityColor, getQualitySeverity, getQualityDescription } from '@/constants/qualityLevels';
+import {
+  getQualityColor,
+  getQualitySeverity,
+  getQualityDescription,
+  normalizeQualityLevel
+} from '@/constants/qualityLevels';
 import { cn } from '@/lib/utils';
 
 export interface QualityLevelBadgeProps {
-  level: string;
+  level: string | number;
   showDescription?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
@@ -26,9 +31,13 @@ export function QualityLevelBadge({
   size = 'md',
   className
 }: QualityLevelBadgeProps) {
+  const normalizedLevel = normalizeQualityLevel(level) ?? String(level).toLowerCase();
   const color = getQualityColor(level);
   const description = getQualityDescription(level);
   const severity = getQualitySeverity(level);
+  const displayLabel = typeof normalizedLevel === 'string'
+    ? normalizedLevel.replace(/-/g, ' ')
+    : String(normalizedLevel);
 
   // Tính màu text dựa trên background color
   const getTextColor = (bgColor: string) => {
@@ -58,7 +67,7 @@ export function QualityLevelBadge({
           color: textColor
         }}
       >
-        {level}
+        {displayLabel}
       </span>
       {showDescription && (
         <span className="text-sm text-gray-600">
@@ -70,7 +79,7 @@ export function QualityLevelBadge({
 }
 
 export interface QualityIndicatorProps {
-  level: string;
+  level: string | number;
   showLabel?: boolean;
   size?: number;
   className?: string;
@@ -85,6 +94,7 @@ export function QualityIndicator({
   size = 12,
   className
 }: QualityIndicatorProps) {
+  const normalizedLevel = normalizeQualityLevel(level) ?? String(level).toLowerCase();
   const color = getQualityColor(level);
   const description = getQualityDescription(level);
 
@@ -101,7 +111,9 @@ export function QualityIndicator({
       />
       {showLabel && (
         <span className="text-sm text-gray-700 capitalize">
-          {level}
+          {typeof normalizedLevel === 'string'
+            ? normalizedLevel.replace(/-/g, ' ')
+            : String(normalizedLevel)}
         </span>
       )}
     </div>
