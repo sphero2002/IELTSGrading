@@ -46,24 +46,52 @@ export const QUALITY_DESCRIPTIONS: Record<QualityLevel, string> = {
   [QUALITY_LEVELS.EXCELLENT]: "Excellent quality",
 } as const;
 
+const QUALITY_LEVEL_ALIASES: Record<string, QualityLevel> = {
+  [QUALITY_LEVELS.POOR]: QUALITY_LEVELS.POOR,
+  [QUALITY_LEVELS.LOW]: QUALITY_LEVELS.LOW,
+  [QUALITY_LEVELS.MEDIUM]: QUALITY_LEVELS.MEDIUM,
+  [QUALITY_LEVELS.HIGH]: QUALITY_LEVELS.HIGH,
+  [QUALITY_LEVELS.EXCELLENT]: QUALITY_LEVELS.EXCELLENT,
+  "0": QUALITY_LEVELS.POOR,
+  "1": QUALITY_LEVELS.LOW,
+  "2": QUALITY_LEVELS.MEDIUM,
+  "3": QUALITY_LEVELS.HIGH,
+  "4": QUALITY_LEVELS.EXCELLENT,
+};
+
+export function normalizeQualityLevel(
+  qualityLevel?: string | number | null
+): QualityLevel | null {
+  if (qualityLevel === null || qualityLevel === undefined) {
+    return null;
+  }
+
+  const key = String(qualityLevel).trim().toLowerCase();
+  return QUALITY_LEVEL_ALIASES[key] ?? null;
+}
+
 /**
  * Helper functions để lấy thông tin từ quality level
  */
-export function getQualityColor(qualityLevel?: string | null): string {
-  if (!qualityLevel) return "#F5F5F5"; // Default light gray
-  const level = qualityLevel.toLowerCase() as QualityLevel;
+export function getQualityColor(qualityLevel?: string | number | null): string {
+  const level = normalizeQualityLevel(qualityLevel);
+  if (!level) return "#F5F5F5"; // Default light gray
   return QUALITY_COLORS[level] || "#F5F5F5";
 }
 
-export function getQualitySeverity(qualityLevel?: string | null): string {
-  if (!qualityLevel) return "medium";
-  const level = qualityLevel.toLowerCase() as QualityLevel;
+export function getQualitySeverity(
+  qualityLevel?: string | number | null
+): string {
+  const level = normalizeQualityLevel(qualityLevel);
+  if (!level) return "medium";
   return QUALITY_SEVERITY[level] || "medium";
 }
 
-export function getQualityDescription(qualityLevel?: string | null): string {
-  if (!qualityLevel) return "Unknown quality";
-  const level = qualityLevel.toLowerCase() as QualityLevel;
+export function getQualityDescription(
+  qualityLevel?: string | number | null
+): string {
+  const level = normalizeQualityLevel(qualityLevel);
+  if (!level) return "Unknown quality";
   return QUALITY_DESCRIPTIONS[level] || "Unknown quality";
 }
 
