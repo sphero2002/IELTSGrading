@@ -1220,12 +1220,20 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   >
                     Sentence {index + 1}
                   </span>
-                  {options.showQualityScore &&
-                    typeof sa?.qualityScore === "number" && (
-                      <span className="px-3 py-1 rounded text-sm font-bold bg-blue-100 text-blue-800">
-                        Score {sa.qualityScore.toFixed(2)}
-                      </span>
+                  <div className="flex items-center gap-2">
+                    {sa?.qualityLevel != null && (
+                      <SeverityBadge
+                        severity={getQualitySeverity(sa.qualityLevel)}
+                        size="sm"
+                      />
                     )}
+                    {options.showQualityScore &&
+                      typeof sa?.qualityScore === "number" && (
+                        <span className="px-3 py-1 rounded text-sm font-bold bg-blue-100 text-blue-800">
+                          Score {sa.qualityScore.toFixed(2)}
+                        </span>
+                      )}
+                  </div>
                 </div>
                 <div className="mb-3">
                   <div className="bg-gray-50 p-4 rounded border">
@@ -1911,11 +1919,19 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           <span className="bg-orange-500 text-white px-3 py-1 rounded text-sm font-bold">
                             Sentence {index + 1}
                           </span>
-                          {typeof sa?.qualityScore === "number" && (
-                            <span className="px-3 py-1 rounded text-sm font-bold bg-blue-100 text-blue-800">
-                              Score {sa.qualityScore.toFixed(2)}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {sa?.qualityLevel != null && (
+                              <SeverityBadge
+                                severity={getQualitySeverity(sa.qualityLevel)}
+                                size="sm"
+                              />
+                            )}
+                            {typeof sa?.qualityScore === "number" && (
+                              <span className="px-3 py-1 rounded text-sm font-bold bg-blue-100 text-blue-800">
+                                Score {sa.qualityScore.toFixed(2)}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="mb-3">

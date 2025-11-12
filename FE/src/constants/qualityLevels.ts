@@ -40,7 +40,7 @@ export const QUALITY_COLORS: Record<QualityLevel, string> = {
  */
 export const QUALITY_SEVERITY: Record<QualityLevel, string> = {
   [QUALITY_LEVELS.POOR]: "high",
-  [QUALITY_LEVELS.LOW]: "medium-high",
+  [QUALITY_LEVELS.LOW]: "high",
   [QUALITY_LEVELS.MEDIUM]: "medium",
   [QUALITY_LEVELS.HIGH]: "low",
   [QUALITY_LEVELS.EXCELLENT]: "very-low",
