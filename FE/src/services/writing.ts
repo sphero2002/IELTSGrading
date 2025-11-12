@@ -69,6 +69,7 @@ export type SentenceAnalysis = {
     text: string;
   };
   qualityScore?: number;
+  qualityLevel?: string | number; // QualityLevel from BE: "Poor", "Low", "Medium", "High", "Excellent" or 0-4
   explanation?: string;
   paraphraseSuggestions?: Array<{
     originalPhrase: string;
