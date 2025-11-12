@@ -77,6 +77,7 @@ namespace IELTSGrading.Core.Utilities
                     ReferenceType = r.ReferenceType,
                     OriginalReference = r.OriginalReference,
                     ImprovedReference = r.ImprovedReference,
+                    ReferencePhrase = r.ReferencePhrase,
                     OriginalSentence = r.OriginalSentence,
                     ImprovedSentence = r.ImprovedSentence,
                     ClarityLevel = r.ClarityLevel,

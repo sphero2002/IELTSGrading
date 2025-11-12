@@ -508,7 +508,7 @@ Provide vocabulary suggestions with:
             .Replace("{essay}", essay ?? string.Empty)
             .Replace("{language}", language ?? "English");
 
-        var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-pro", ct);
+        var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-flash-lite", ct);
         return scores;
     }
 
@@ -1010,6 +1010,8 @@ Create ONE cohesive overall feedback that:
         var results = await Task.WhenAll(tasks);
 
         var validResults = results.Where(r => r != null).Cast<CoherenceAnalysisResult>().ToList();
+        var validResultsJson = JsonSerializer.Serialize(validResults);
+        _logger.LogInformation($"Coherence & Cohesion analysis results: {validResultsJson}");
         _logger.LogInformation($"Coherence & Cohesion analysis completed. Valid chunks: {validResults.Count}/{results.Length}");
 
         return CoherenceHelper.MergeCoherenceChunkResults(validResults);

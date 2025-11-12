@@ -336,6 +336,7 @@ public class ReferencingAnalysisDto
     public string ReferenceType { get; set; } = string.Empty; // Pronoun, Demonstrative, Substitution
     public string OriginalReference { get; set; } = string.Empty;
     public string ImprovedReference { get; set; } = string.Empty;
+    public string ReferencePhrase { get; set; } = string.Empty; // Cụm từ đầy đủ chứa reference (ví dụ: "it gives people an opportunity")
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string ClarityLevel { get; set; } = string.Empty; // Clear, Somewhat Clear, Unclear

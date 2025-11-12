@@ -326,12 +326,98 @@ export const useFilteredIssues = (
     () => (issues: Issue[], fullText: string) => {
       return (issues || [])
         .map((iss) => {
+          // For coherence issues, prioritize finding position from originalSentence and correctedSentence
+          // This ensures accurate position mapping even if API provides position
+          if (iss.metadata?.originalSentence && iss.metadata?.correctedSentence && iss.position?.text) {
+            const originalSentence = iss.metadata.originalSentence;
+            const phraseToFind = iss.position.text;
+            
+            // Find the phrase in originalSentence using word boundary to avoid substring matches
+            // Example: "its" should match "its" but not "benefits" or "limits"
+            let phraseIndex = -1;
+            
+            // First, try word boundary match (most accurate - avoids substring matches)
+            try {
+              const escapeRegex = (str: string) =>
+                str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              // Use word boundary to match whole words only
+              const pattern = `\\b${escapeRegex(phraseToFind)}\\b`;
+              const regex = new RegExp(pattern, "i");
+              const match = regex.exec(originalSentence);
+              if (match) {
+                phraseIndex = match.index;
+              }
+            } catch (err) {
+              console.warn("Failed to build regex for phrase", err);
+            }
+            
+            // Fallback to exact match if word boundary fails (for phrases with spaces or punctuation)
+            if (phraseIndex === -1) {
+              phraseIndex = originalSentence.indexOf(phraseToFind);
+            }
+            
+            // Fallback to case-insensitive if exact match fails
+            if (phraseIndex === -1) {
+              const lowerOriginal = originalSentence.toLowerCase();
+              const lowerPhrase = phraseToFind.toLowerCase();
+              phraseIndex = lowerOriginal.indexOf(lowerPhrase);
+            }
+            
+            if (phraseIndex !== -1) {
+              // Find the originalSentence in the full essay text
+              let sentenceIndex = fullText.indexOf(originalSentence);
+              
+              // Try case-insensitive match if exact match fails
+              if (sentenceIndex === -1) {
+                const lowerFullText = fullText.toLowerCase();
+                const lowerOriginal = originalSentence.toLowerCase();
+                sentenceIndex = lowerFullText.indexOf(lowerOriginal);
+              }
+              
+              // Try flexible regex match if still not found
+              if (sentenceIndex === -1) {
+                try {
+                  const escapeRegex = (str: string) =>
+                    str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                  const flexiblePattern = originalSentence
+                    .trim()
+                    .split(/\s+/)
+                    .map((segment) => escapeRegex(segment))
+                    .join("\\s+");
+                  if (flexiblePattern.length > 0) {
+                    const regex = new RegExp(flexiblePattern, "i");
+                    const match = regex.exec(fullText);
+                    if (match) {
+                      sentenceIndex = match.index;
+                    }
+                  }
+                } catch (err) {
+                  console.warn("Failed to build regex for originalSentence", err);
+                }
+              }
+              
+              if (sentenceIndex !== -1) {
+                return {
+                  ...iss,
+                  position: {
+                    start: sentenceIndex + phraseIndex,
+                    end: sentenceIndex + phraseIndex + phraseToFind.length,
+                    text: phraseToFind,
+                  },
+                };
+              }
+            }
+          }
+          
+          // Check if existing position is valid (fallback if normalization from originalSentence failed)
           const hasValidPosition =
             iss?.position &&
             typeof iss.position.start === "number" &&
             typeof iss.position.end === "number" &&
             iss.position.end > iss.position.start;
           if (hasValidPosition) return iss;
+          
+          // Fallback to sentence range
           const range = getSentenceRangeForIssue(iss, fullText);
           if (!range) return iss;
           return {
