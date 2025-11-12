@@ -424,10 +424,10 @@ const WritingResutlDemo: React.FC = () => {
                           <div
                             key={index}
                             data-issue-id={first.id}
-                            className={`bg-blue-50 border-l-4 border-blue-500 p-4 rounded cursor-pointer transition-colors transform duration-200 ${
+                            className={`bg-gradient-to-r from-blue-50 to-white border-l-4 border-blue-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
                               isSelectedGroup
-                                ? "bg-blue-100 ring-2 ring-blue-300 shadow-sm scale-[1.01]"
-                                : "hover:bg-blue-100"
+                                ? "bg-gradient-to-r from-blue-100 to-blue-50 ring-2 ring-blue-300 shadow-md"
+                                : "hover:bg-gradient-to-r hover:from-blue-100 hover:to-blue-50 hover:shadow-md"
                             }`}
                             onClick={() => selectIssueAndSentence(first)}
                           >
@@ -453,8 +453,8 @@ const WritingResutlDemo: React.FC = () => {
                                 </React.Fragment>
                               ))}
                             </div>
-                            <div className="bg-gray-50 p-4 rounded border">
-                              <div className="text-gray-800 leading-relaxed">
+                            <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                              <div className="text-gray-700 leading-relaxed text-sm">
                                 {first.metadata?.originalSentence &&
                                 first.metadata?.correctedSentence
                                   ? renderTextComparison(
@@ -622,8 +622,8 @@ const WritingResutlDemo: React.FC = () => {
                                 </React.Fragment>
                               ))}
                             </div>
-                            <div className="bg-gray-50 p-4 rounded border">
-                              <div className="text-gray-800 leading-relaxed">
+                            <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                              <div className="text-gray-700 leading-relaxed text-sm">
                                 {first.metadata?.originalSentence &&
                                 first.metadata?.correctedSentence
                                   ? renderTextComparison(
@@ -755,10 +755,10 @@ const WritingResutlDemo: React.FC = () => {
                       <div
                         key={sid}
                         data-issue-id={sid}
-                        className={`bg-orange-50 border-l-4 border-orange-500 p-4 rounded cursor-pointer transition-colors ${
+                        className={`bg-gradient-to-r from-orange-50 to-white border-l-4 border-orange-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
                           isSelected
-                            ? "bg-orange-100 ring-2 ring-orange-300"
-                            : "hover:bg-orange-100"
+                            ? "bg-gradient-to-r from-orange-100 to-orange-50 ring-2 ring-orange-300 shadow-md"
+                            : "hover:bg-gradient-to-r hover:from-orange-100 hover:to-orange-50 hover:shadow-md"
                         }`}
                         onClick={() => {
                           const next = selectedIssueId === sid ? null : sid;
@@ -775,7 +775,7 @@ const WritingResutlDemo: React.FC = () => {
                         }}
                       >
                         <div className="flex justify-between items-center mb-3">
-                          <span className="bg-orange-500 text-white px-3 py-1 rounded text-sm font-bold">
+                          <span className="bg-gradient-to-r from-orange-500 to-orange-600 text-white px-3 py-1 rounded-md text-xs font-semibold shadow-sm">
                             Sentence {index + 1}
                           </span>
                           <div className="flex items-center gap-2">
@@ -794,8 +794,8 @@ const WritingResutlDemo: React.FC = () => {
                         </div>
 
                         <div className="mb-3">
-                          <div className="bg-gray-50 p-4 rounded border">
-                            <div className="text-gray-800 leading-relaxed">
+                          <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                            <div className="text-gray-700 leading-relaxed text-sm">
                               {sa?.originalSentence && sa?.improvedSentence
                                 ? renderTextComparison(
                                     sa.originalSentence,
@@ -1329,10 +1329,10 @@ const WritingResutlDemo: React.FC = () => {
                 <h2 className="text-lg font-semibold text-gray-800">
                   Phân tích chi tiết
                 </h2>
-                <div className="text-sm text-gray-600 mt-1">
+                {/* <div className="text-sm text-gray-600 mt-1">
                   {apiResponse?.overall?.stats?.totalIssues || 0} lỗi được phát
                   hiện
-                </div>
+                </div> */}
               </div>
               <button
                 onClick={() => setShowAnalysis(!showAnalysis)}
@@ -1362,7 +1362,7 @@ const WritingResutlDemo: React.FC = () => {
             <>
               {/* Score Cards */}
               <div className="px-6 py-4 bg-white border-b border-gray-200">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div className="text-center">
                     <div
                       className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"

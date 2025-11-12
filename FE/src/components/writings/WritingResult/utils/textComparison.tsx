@@ -74,7 +74,7 @@ export const renderTextComparison = (
       result.push(
         <span
           key={`removed-${keyCounter++}`}
-          className="text-red-600 line-through bg-red-100 px-1 rounded"
+          className="text-red-500 line-through bg-red-50 px-1.5 py-0.5 rounded text-sm"
         >
           {diff.word}
         </span>
@@ -84,7 +84,7 @@ export const renderTextComparison = (
       result.push(
         <span
           key={`added-${keyCounter++}`}
-          className="text-green-600 font-medium bg-green-100 px-1 rounded underline decoration-2"
+          className="text-emerald-600 font-medium bg-emerald-50 px-1.5 py-0.5 rounded text-sm border-b-2 border-emerald-300"
         >
           {diff.word}
         </span>
