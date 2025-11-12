@@ -129,6 +129,124 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
   const sentenceBoundaryPattern = React.useMemo(() => /[\.\!\?\n]/, []);
 
+  const escapeRegex = React.useCallback(
+    (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    []
+  );
+
+  const findTextRangeInContent = React.useCallback(
+    (
+      content: string,
+      target: string | null | undefined,
+      preferredStart?: number
+    ): { start: number; end: number } | null => {
+      if (!content || !target) return null;
+      const trimmedTarget = target.trim();
+      if (!trimmedTarget) return null;
+
+      const boundedStart =
+        typeof preferredStart === "number"
+          ? Math.max(0, preferredStart - 5)
+          : 0;
+
+      const directIndex =
+        typeof preferredStart === "number"
+          ? content.indexOf(trimmedTarget, boundedStart)
+          : content.indexOf(trimmedTarget);
+
+      if (directIndex !== -1) {
+        return { start: directIndex, end: directIndex + trimmedTarget.length };
+      }
+
+      // Fallback: search entire content if restricted search failed
+      if (typeof preferredStart === "number") {
+        const fallbackIndex = content.indexOf(trimmedTarget);
+        if (fallbackIndex !== -1) {
+          return {
+            start: fallbackIndex,
+            end: fallbackIndex + trimmedTarget.length,
+          };
+        }
+      }
+
+      const flexiblePattern = trimmedTarget
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((segment) => escapeRegex(segment))
+        .join("\\s+");
+
+      if (!flexiblePattern) return null;
+
+      try {
+        const regex = new RegExp(flexiblePattern, "i");
+        const sliceStart =
+          typeof preferredStart === "number"
+            ? Math.max(0, preferredStart - 20)
+            : 0;
+        const match = regex.exec(content.slice(sliceStart));
+        if (match) {
+          const start = sliceStart + match.index;
+          return { start, end: start + match[0].length };
+        }
+      } catch (err) {
+        console.warn(
+          "Failed to build flexible regex for target:",
+          trimmedTarget,
+          err
+        );
+      }
+
+      return null;
+    },
+    [escapeRegex]
+  );
+
+  const alignIssuePositionWithContent = React.useCallback(
+    (issue: any, fullText: string) => {
+      if (!issue || !fullText) return issue;
+      const candidateText =
+        (typeof issue?.position?.text === "string" && issue.position.text) ||
+        (typeof issue?.metadata?.originalSentence === "string"
+          ? issue.metadata.originalSentence
+          : null);
+
+      const preferredStart =
+        typeof issue?.position?.start === "number"
+          ? issue.position.start
+          : undefined;
+
+      const locatedRange = findTextRangeInContent(
+        fullText,
+        candidateText,
+        preferredStart
+      );
+
+      if (!locatedRange) {
+        return issue;
+      }
+
+      const { start, end } = locatedRange;
+      if (
+        issue?.position &&
+        issue.position.start === start &&
+        issue.position.end === end
+      ) {
+        return issue;
+      }
+
+      return {
+        ...issue,
+        position: {
+          ...(issue.position || {}),
+          start,
+          end,
+          text: fullText.slice(start, end),
+        },
+      };
+    },
+    [findTextRangeInContent]
+  );
+
   const criteriaFeedbackMap = React.useMemo(() => {
     const map = new Map<string, any>();
     (apiResponse?.overall?.feedbacks || []).forEach((feedback: any) => {
@@ -264,22 +382,35 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     (issues: any[], fullText: string) => {
       return (issues || [])
         .map((iss) => {
+          let workingIssue = iss;
+          if (iss?.position || iss?.metadata?.originalSentence) {
+            workingIssue = alignIssuePositionWithContent(iss, fullText);
+          }
+
           const hasValidPosition =
-            iss?.position &&
-            typeof iss.position.start === "number" &&
-            typeof iss.position.end === "number" &&
-            iss.position.end > iss.position.start;
-          if (hasValidPosition) return iss;
-          const range = getSentenceRangeForIssue(iss, fullText);
-          if (!range) return iss;
-          return {
-            ...iss,
-            position: {
-              start: range.start,
-              end: range.end,
-              text: range.text,
+            workingIssue?.position &&
+            typeof workingIssue.position.start === "number" &&
+            typeof workingIssue.position.end === "number" &&
+            workingIssue.position.end > workingIssue.position.start;
+          if (hasValidPosition) return workingIssue;
+
+          const range = getSentenceRangeForIssue(workingIssue, fullText);
+          if (!range) return workingIssue;
+
+          const alignedRangeIssue = alignIssuePositionWithContent(
+            {
+              ...workingIssue,
+              position: {
+                ...(workingIssue.position || {}),
+                start: range.start,
+                end: range.end,
+                text: range.text,
+              },
             },
-          };
+            fullText
+          );
+
+          return alignedRangeIssue;
         })
         .filter(
           (iss) =>
@@ -289,7 +420,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             iss.position.end > iss.position.start
         );
     },
-    [getSentenceRangeForIssue]
+    [alignIssuePositionWithContent, getSentenceRangeForIssue]
   );
 
   React.useEffect(() => {
@@ -667,16 +798,34 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       .filter(Boolean) as any[];
 
     // Combine and remove duplicates by ID
-    const uniqueIssues = new Map();
-    matchingEssayIssues.forEach((issue) => uniqueIssues.set(issue.id, issue));
-    criteriaTabIssues.forEach((issue) => {
-      if (issue.position && !uniqueIssues.has(issue.id)) {
-        uniqueIssues.set(issue.id, issue);
+    const uniqueIssues = new Map<string, any>();
+    const ensureIssueId = (issue: any, fallbackPrefix: string) => {
+      if (issue?.id) return issue.id;
+      const generatedId = `${fallbackPrefix}-${Math.random()
+        .toString(36)
+        .slice(2, 10)}`;
+      issue.id = generatedId;
+      return generatedId;
+    };
+
+    matchingEssayIssues.forEach((issue) => {
+      const issueId = ensureIssueId(issue, "essay");
+      if (!uniqueIssues.has(issueId)) {
+        uniqueIssues.set(issueId, issue);
       }
     });
+
+    criteriaTabIssues.forEach((issue) => {
+      const issueId = ensureIssueId(issue, `criteria-${criteriaKey}`);
+      if (!uniqueIssues.has(issueId)) {
+        uniqueIssues.set(issueId, issue);
+      }
+    });
+
     saIssues.forEach((issue) => {
-      if (issue.position && !uniqueIssues.has(issue.id)) {
-        uniqueIssues.set(issue.id, issue);
+      const issueId = ensureIssueId(issue, `sa-${activeTab}`);
+      if (!uniqueIssues.has(issueId)) {
+        uniqueIssues.set(issueId, issue);
       }
     });
 
@@ -713,6 +862,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     let lastIndex = 0;
 
     sortedIssues.forEach((issue, index) => {
+      const candidateText =
+        typeof issue?.position?.text === "string" ? issue.position.text : null;
       const { start, end } = issue.position;
 
       // Skip if this issue is completely within a previously processed issue
@@ -720,41 +871,77 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         return;
       }
 
-      // Add text before this issue
-      if (start > lastIndex) {
-        result.push(text.slice(lastIndex, start));
+      let highlightStart = Math.max(start, lastIndex);
+      let highlightEnd = Math.min(end, text.length);
+
+      if (highlightEnd <= highlightStart) {
+        return;
       }
 
-      // Extract the text from the issue position
-      const issueText = text.slice(Math.max(start, lastIndex), end);
+      let locatedRange: { start: number; end: number } | null = null;
+      if (candidateText) {
+        locatedRange = findTextRangeInContent(text, candidateText, start);
+        if (!locatedRange) {
+          locatedRange = findTextRangeInContent(text, candidateText, lastIndex);
+        }
+      }
+
+      if (locatedRange) {
+        if (locatedRange.end <= lastIndex) {
+          lastIndex = Math.max(lastIndex, locatedRange.end, end);
+          return;
+        }
+        highlightStart = Math.max(locatedRange.start, lastIndex);
+        highlightEnd = Math.min(locatedRange.end, text.length);
+      }
+
+      if (highlightStart > lastIndex) {
+        result.push(text.slice(lastIndex, highlightStart));
+      }
+
+      if (highlightEnd <= highlightStart) {
+        lastIndex = Math.max(lastIndex, highlightEnd, locatedRange?.end ?? end);
+        return;
+      }
+
+      const rawHighlightSegment = text.slice(highlightStart, highlightEnd);
+      if (!rawHighlightSegment) {
+        lastIndex = Math.max(lastIndex, highlightEnd, end);
+        return;
+      }
+
+      let highlightContent = rawHighlightSegment;
+      let trailingWhitespace = "";
+      const whitespaceMatch = highlightContent.match(/\s+$/);
+      if (whitespaceMatch) {
+        trailingWhitespace = whitespaceMatch[0];
+        highlightContent = highlightContent.slice(
+          0,
+          highlightContent.length - trailingWhitespace.length
+        );
+      }
+
+      if (!highlightContent) {
+        result.push(trailingWhitespace);
+        lastIndex = Math.max(lastIndex, highlightEnd, end);
+        return;
+      }
 
       const qualityLevelValue =
         issue.qualityLevel ?? issue.metadata?.bandLevel ?? "medium";
+      const qualityColorHex = getQualityColor(qualityLevelValue) || "#FDE68A";
       // Prefer explicit severity from issue when present for consistent UX
       const severity = issue.severity || getQualitySeverity(qualityLevelValue);
-      const highlightColor = issue?.metadata?.highlightColor;
-
-      // Map severity to border color fallback when highlight color missing
-      const severityColorClass =
-        severity === "high" || severity === "medium-high"
-          ? "border-red-500"
-          : severity === "medium"
-          ? "border-yellow-500"
-          : "border-blue-500";
-
       const isSelected = selectedIssueId === issue.id;
-      // Only honor highlightColor if severity is not provided; otherwise use severity color for consistency
-      const useHighlightColor = !!highlightColor && !issue.severity;
+      const resolvedBorderColor = qualityColorHex;
 
       result.push(
         <span
           key={`issue-${issue.id}-${index}`}
           className={`border-b-4 border-transparent cursor-pointer transition-colors duration-200 ${
-            useHighlightColor ? "" : severityColorClass
-          } ${isSelected ? "ring-2 ring-gray-400" : ""}`}
-          style={
-            useHighlightColor ? { borderColor: highlightColor } : undefined
-          }
+            isSelected ? "ring-2 ring-gray-400" : ""
+          }`}
+          style={{ borderColor: resolvedBorderColor }}
           onClick={() => {
             console.log("Clicked issue:", issue.id, issue.type);
             selectIssueAndSentence(issue);
@@ -768,11 +955,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           }}
           onMouseLeave={() => setHoveredIssue(null)}
         >
-          {issueText}
+          {candidateText && candidateText.trim() === highlightContent.trim()
+            ? candidateText.trimEnd()
+            : highlightContent}
         </span>
       );
 
-      lastIndex = Math.max(lastIndex, end);
+      if (trailingWhitespace) {
+        result.push(trailingWhitespace);
+      }
+
+      lastIndex = Math.max(lastIndex, highlightEnd, end);
     });
 
     if (lastIndex < text.length) {
@@ -993,13 +1186,14 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         </h4>
         <div className="space-y-4">
           {analysis.map((sa: any, index: number) => {
-            const sid = `${sa?.position?.start ?? index}-${
-              sa?.position?.end ?? index
+            const sid = `${sa?.position?.start ?? "na"}-${
+              sa?.position?.end ?? "na"
             }`;
+            const reactKey = `${sid}-${index}`;
             const isSelected = selectedIssueId === sid;
             return (
               <div
-                key={sid}
+                key={reactKey}
                 data-issue-id={sid}
                 className={`${
                   accentClasses.container
@@ -1345,16 +1539,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                     {additionalFeedback}
                   </div>
                 )}
-                {taskFeedback?.chainOfThought && (
-                  <div className="p-3 bg-gray-50 border border-gray-200 rounded">
-                    <div className="text-sm font-semibold text-gray-600 mb-1">
-                      Giải thích chi tiết
-                    </div>
-                    <p className="text-sm text-gray-700 whitespace-pre-line">
-                      {taskFeedback.chainOfThought}
-                    </p>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -1517,16 +1701,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 {additionalFeedback && (
                   <div className="p-3 bg-blue-50 border border-blue-100 rounded text-sm">
                     {additionalFeedback}
-                  </div>
-                )}
-                {coherenceFeedback?.chainOfThought && (
-                  <div className="p-3 bg-gray-50 border border-gray-200 rounded">
-                    <div className="text-sm font-semibold text-gray-600 mb-1">
-                      Giải thích chi tiết
-                    </div>
-                    <p className="text-sm text-gray-700 whitespace-pre-line">
-                      {coherenceFeedback.chainOfThought}
-                    </p>
                   </div>
                 )}
               </div>
@@ -1694,16 +1868,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                     {additionalFeedback}
                   </div>
                 )}
-                {lexicalFeedback?.chainOfThought && (
-                  <div className="p-3 bg-gray-50 border border-gray-200 rounded">
-                    <div className="text-sm font-semibold text-gray-600 mb-1">
-                      Giải thích chi tiết
-                    </div>
-                    <p className="text-sm text-gray-700 whitespace-pre-line">
-                      {lexicalFeedback.chainOfThought}
-                    </p>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -1715,13 +1879,14 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               <div className="space-y-4">
                 {(lexicalData?.sentenceAnalysis || []).map(
                   (sa: any, index: number) => {
-                    const sid = `${sa?.position?.start ?? index}-${
-                      sa?.position?.end ?? index
+                    const sid = `${sa?.position?.start ?? "na"}-${
+                      sa?.position?.end ?? "na"
                     }`;
+                    const reactKey = `${sid}-${index}`;
                     const isSelected = selectedIssueId === sid;
                     return (
                       <div
-                        key={sid}
+                        key={reactKey}
                         data-issue-id={sid}
                         className={`bg-orange-50 border-l-4 border-orange-500 p-4 rounded cursor-pointer transition-colors ${
                           isSelected
@@ -1988,16 +2153,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 {additionalFeedback && (
                   <div className="p-3 bg-blue-50 border border-blue-100 rounded text-sm">
                     {additionalFeedback}
-                  </div>
-                )}
-                {grammarFeedback?.chainOfThought && (
-                  <div className="p-3 bg-gray-50 border border-gray-200 rounded">
-                    <div className="text-sm font-semibold text-gray-600 mb-1">
-                      Giải thích chi tiết
-                    </div>
-                    <p className="text-sm text-gray-700 whitespace-pre-line">
-                      {grammarFeedback.chainOfThought}
-                    </p>
                   </div>
                 )}
               </div>
