@@ -56,13 +56,13 @@ export default function WritingEditPractice({
       noValidate
     >
       <div className="space-y-2">
-        <Label htmlFor="prompt">Đề bài</Label>
+        <Label htmlFor="prompt">Writing Prompt</Label>
         <Input
           id="prompt"
-          placeholder="Nhập đề bài viết..."
+          placeholder="Enter writing prompt..."
           {...register("prompt", {
-            required: "Vui lòng nhập đề bài.",
-            minLength: { value: 3, message: "Đề bài quá ngắn." },
+            required: "Please enter a prompt.",
+            minLength: { value: 3, message: "Prompt is too short." },
           })}
         />
         {errors.prompt && (
@@ -71,23 +71,23 @@ export default function WritingEditPractice({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="essay">Bài làm</Label>
+        <Label htmlFor="essay">Essay</Label>
         <Textarea
           id="essay"
-          placeholder="Nhập bài làm tiếng Anh của học sinh..."
+          placeholder="Enter student's English essay..."
           className="min-h-[240px]"
           maxLength={maxEssayChars}
           {...register("essay", {
-            required: "Vui lòng nhập bài làm.",
-            minLength: { value: 10, message: "Bài làm quá ngắn." },
+            required: "Please enter an essay.",
+            minLength: { value: 10, message: "Essay is too short." },
             validate: (value) =>
               value.trim().length <= maxEssayChars ||
-              `Bài làm không được vượt quá ${maxEssayChars} ký tự`,
+              `Essay must not exceed ${maxEssayChars} characters`,
           })}
         />
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
-            Ký tự: {essayValue.trim().length}/{maxEssayChars}
+            Characters: {essayValue.trim().length}/{maxEssayChars}
           </span>
           {errors.essay && (
             <p className="text-red-600">{errors.essay.message as string}</p>
@@ -97,14 +97,14 @@ export default function WritingEditPractice({
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Đang chấm..." : "Chấm điểm"}
+          {isSubmitting ? "Grading..." : "Grade"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => window?.history?.back?.()}
         >
-          Quay lại
+          Back
         </Button>
       </div>
     </form>
