@@ -44,13 +44,13 @@ export const IssueDetails: React.FC<IssueDetailsProps> = ({ issue }) => {
       </div>
 
       {issue.correction?.explanation && (
-        <div className="text-sm text-gray-700 leading-relaxed">
+        <div className="text-base text-gray-800 leading-relaxed">
           {issue.correction.explanation}
         </div>
       )}
 
       {hasRule && (
-        <div className="text-xs text-gray-500">
+        <div className="text-sm text-gray-600">
           {issue.correction?.rule && <div>Rule: {issue.correction.rule}</div>}
           {issue.metadata?.rule && (
             <div>Guideline: {issue.metadata.rule}</div>
@@ -60,14 +60,14 @@ export const IssueDetails: React.FC<IssueDetailsProps> = ({ issue }) => {
 
       {hasExamples && (
         <div>
-          <div className="text-sm font-semibold text-gray-600">Examples:</div>
-          <ul className="mt-1 space-y-1">
+          <div className="text-sm font-semibold text-gray-700 mb-2">Examples:</div>
+          <ul className="space-y-2">
             {issue.correction?.examples?.map((example: string, idx: number) => (
               <li
                 key={`example-${issue.id}-${idx}`}
-                className="flex items-start gap-2 text-sm text-gray-600"
+                className="flex items-start gap-2 text-base text-gray-700"
               >
-                <span className="text-blue-500 mt-1">•</span>
+                <span className="text-gray-400 mt-1.5">•</span>
                 <span>{example}</span>
               </li>
             ))}
@@ -77,16 +77,16 @@ export const IssueDetails: React.FC<IssueDetailsProps> = ({ issue }) => {
 
       {hasMetadataExamples && (
         <div>
-          <div className="text-sm font-semibold text-gray-600">
+          <div className="text-sm font-semibold text-gray-700 mb-2">
             Reference Examples:
           </div>
-          <ul className="mt-1 space-y-1">
+          <ul className="space-y-2">
             {issue.metadata?.examples?.map((example: string, idx: number) => (
               <li
                 key={`meta-example-${issue.id}-${idx}`}
-                className="flex items-start gap-2 text-sm text-gray-600"
+                className="flex items-start gap-2 text-base text-gray-700"
               >
-                <span className="text-blue-500 mt-1">•</span>
+                <span className="text-gray-400 mt-1.5">•</span>
                 <span>{example}</span>
               </li>
             ))}
@@ -96,14 +96,14 @@ export const IssueDetails: React.FC<IssueDetailsProps> = ({ issue }) => {
 
       {hasAlternatives && (
         <div>
-          <div className="text-sm font-semibold text-gray-600">
+          <div className="text-sm font-semibold text-gray-700 mb-2">
             Alternatives:
           </div>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {issue.correction?.alternatives?.map((alt: string, idx: number) => (
               <span
                 key={`alt-${issue.id}-${idx}`}
-                className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs"
+                className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm"
               >
                 {alt}
               </span>

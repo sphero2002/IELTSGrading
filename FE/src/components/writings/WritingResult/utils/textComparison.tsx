@@ -66,32 +66,48 @@ export const renderTextComparison = (
     }
   }
 
-  // Render diffs
-  diffs.forEach((diff) => {
+  // Render diffs - group consecutive same-type diffs together
+  let diffIndex = 0;
+  while (diffIndex < diffs.length) {
+    const diff = diffs[diffIndex];
+    
     if (diff.type === "same") {
       result.push(diff.word + " ");
+      diffIndex++;
     } else if (diff.type === "removed") {
+      // Group consecutive removed words
+      const removedWords: string[] = [];
+      while (diffIndex < diffs.length && diffs[diffIndex].type === "removed") {
+        removedWords.push(diffs[diffIndex].word);
+        diffIndex++;
+      }
       result.push(
         <span
           key={`removed-${keyCounter++}`}
-          className="text-red-500 line-through bg-red-50 px-1.5 py-0.5 rounded text-sm"
+          className="text-red-500 line-through text-base font-normal"
         >
-          {diff.word}
+          {removedWords.join(" ")}
         </span>
       );
       result.push(" ");
     } else if (diff.type === "added") {
+      // Group consecutive added words
+      const addedWords: string[] = [];
+      while (diffIndex < diffs.length && diffs[diffIndex].type === "added") {
+        addedWords.push(diffs[diffIndex].word);
+        diffIndex++;
+      }
       result.push(
         <span
           key={`added-${keyCounter++}`}
-          className="text-emerald-600 font-medium bg-emerald-50 px-1.5 py-0.5 rounded text-sm border-b-2 border-emerald-300"
+          className="text-emerald-600 font-normal text-base"
         >
-          {diff.word}
+          {addedWords.join(" ")}
         </span>
       );
       result.push(" ");
     }
-  });
+  }
 
   return result;
 };

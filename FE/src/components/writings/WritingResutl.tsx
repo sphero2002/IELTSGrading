@@ -638,10 +638,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           <div className="space-y-4">
             {/* Overall Feedback */}
             <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">
                 Overall Feedback
               </h3>
-              <div className="text-gray-700 leading-relaxed text-base">
+              <div className="text-gray-800 leading-relaxed text-base">
                 {apiResponse?.overall?.overallFeedback ||
                   "No overall feedback available"}
               </div>
@@ -649,7 +649,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Issues Summary */}
             <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">
                 Issues Summary
               </h3>
               <div className="grid grid-cols-3 gap-4">
@@ -685,7 +685,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Issue Categories */}
             <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">
                 Issue Categories
               </h3>
               <div className="grid grid-cols-3 gap-4">
@@ -743,7 +743,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
               <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">
                     Task Response
                   </h3>
                   {taskFeedback?.score && (
@@ -774,7 +774,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               taskData.sentenceAnalysis.length === 0) &&
               taskIssues.length > 0 && (
                 <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <h4 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
                     <span className="text-xl">🔍</span>
                     Specific Issues
                   </h4>
@@ -875,7 +875,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Strengths */}
             {taskData?.strengths && taskData.strengths.length > 0 && (
               <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                <h4 className="text-lg font-semibold mb-4 text-emerald-700 flex items-center gap-2">
                   <span className="text-2xl">✅</span>
                   Strengths
                 </h4>
@@ -893,7 +893,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Weaknesses */}
             {taskData?.weaknesses && taskData.weaknesses.length > 0 && (
               <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                <h4 className="text-lg font-semibold mb-4 text-red-700 flex items-center gap-2">
                   <span className="text-2xl">❌</span>
                   Weaknesses
                 </h4>
@@ -940,7 +940,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
               <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">
                     Coherence & Cohesion
                   </h3>
                   {coherenceFeedback?.score && (
@@ -971,7 +971,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               coherenceData.sentenceAnalysis.length === 0) &&
               coherenceIssues.length > 0 && (
                 <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <h4 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
                     <span className="text-xl">🔍</span>
                     Specific Issues
                   </h4>
@@ -1072,7 +1072,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Strengths */}
             {coherenceData?.strengths && coherenceData.strengths.length > 0 && (
               <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                <h4 className="text-lg font-semibold mb-4 text-emerald-700 flex items-center gap-2">
                   <span className="text-2xl">✅</span>
                   Strengths
                 </h4>
@@ -1093,7 +1093,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {coherenceData?.weaknesses &&
               coherenceData.weaknesses.length > 0 && (
                 <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                  <h4 className="text-lg font-semibold mb-4 text-red-700 flex items-center gap-2">
                     <span className="text-2xl">❌</span>
                     Weaknesses
                   </h4>
@@ -1138,7 +1138,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
               <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">
                     Lexical Resource
                   </h3>
                   {lexicalFeedback?.score && (
@@ -1370,7 +1370,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Strengths */}
             {lexicalData?.strengths && lexicalData.strengths.length > 0 && (
               <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                <h4 className="text-lg font-semibold mb-4 text-emerald-700 flex items-center gap-2">
                   <span className="text-2xl">✅</span>
                   Strengths
                 </h4>
@@ -1390,7 +1390,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Weaknesses */}
             {lexicalData?.weaknesses && lexicalData.weaknesses.length > 0 && (
               <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                <h4 className="text-lg font-semibold mb-4 text-red-700 flex items-center gap-2">
                   <span className="text-2xl">❌</span>
                   Weaknesses
                 </h4>
@@ -1436,7 +1436,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
               <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">
                     Grammatical Range & Accuracy
                   </h3>
                   {grammarFeedback?.score && (
@@ -1468,7 +1468,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Strengths */}
             {grammarData?.strengths && grammarData.strengths.length > 0 && (
               <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                <h4 className="text-lg font-semibold mb-4 text-emerald-700 flex items-center gap-2">
                   <span className="text-2xl">✅</span>
                   Strengths
                 </h4>
@@ -1488,7 +1488,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Weaknesses */}
             {grammarData?.weaknesses && grammarData.weaknesses.length > 0 && (
               <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                <h4 className="text-lg font-semibold mb-4 text-red-700 flex items-center gap-2">
                   <span className="text-2xl">❌</span>
                   Weaknesses
                 </h4>
@@ -1700,8 +1700,20 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       <div className="flex-1 flex overflow-hidden">
         {/* Left Column - Essay Content */}
         <div className="w-1/2 bg-white border-r border-gray-200 flex flex-col">
+          {/* Prompt Section */}
+          {apiResponse?.prompt && (
+            <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+              <h3 className="text-sm font-semibold text-gray-700 mb-2">
+                Question
+              </h3>
+              <p className="text-gray-800 leading-relaxed text-base">
+                {apiResponse.prompt}
+              </p>
+            </div>
+          )}
+
           {/* Essay Header */}
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <div className="px-6 py-4 border-b border-gray-200 bg-white">
             <h2 className="text-lg font-semibold text-gray-800">
               Your essay
             </h2>
@@ -1718,7 +1730,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="text-gray-500">Chưa có bài làm</div>
+                <div className="text-gray-500 text-base">No essay content available</div>
               )}
             </div>
           </div>

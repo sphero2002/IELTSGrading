@@ -169,6 +169,7 @@ export type WritingGradeResult = {
     lexicalResource: CriteriaDetail;
     grammarAccuracy: CriteriaDetail;
   };
+  prompt: string;
   processingTime: string;
   timestamp: string;
 };

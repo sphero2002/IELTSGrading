@@ -204,7 +204,7 @@ export const highlightTextWithIssues = (
     result.push(
       <span
         key={`issue-${issue.id}-${index}`}
-        className="cursor-pointer"
+        className="cursor-pointer text-base font-normal"
         style={{
           // CRITICAL: Always keep border width and style exactly the same to prevent layout shift
           borderBottomColor: borderColor,
