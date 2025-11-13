@@ -134,6 +134,118 @@
   .animate-gradient {
     animation: gradient 3s ease infinite;
   }
+
+  /* Hide scrollbar for tabs container */
+  .hide-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+  
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;  /* Chrome, Safari, Opera */
+  }
+
+  /* Tab animations */
+  @keyframes tabSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes indicatorSlide {
+    from {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    to {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes tabPulse {
+    0%, 100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
+
+  .tab-enter {
+    animation: tabSlideIn 0.3s ease-out;
+  }
+
+  .indicator-enter {
+    animation: indicatorSlide 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .tab-active-pulse {
+    animation: tabPulse 0.3s ease-out;
+  }
+
+  @keyframes tabContentFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tabContentFadeOut {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes indicatorMove {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .tab-content-enter {
+    animation: tabContentFadeIn 0.3s ease-out;
+  }
+
+  .tab-content-exit {
+    animation: tabContentFadeOut 0.2s ease-in;
+  }
+
+  .indicator-move {
+    animation: indicatorMove 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes zoomIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .zoom-in-95 {
+    animation: zoomIn 0.3s ease-out;
+  }
 }
 
 @layer base {

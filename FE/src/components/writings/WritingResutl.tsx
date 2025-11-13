@@ -36,9 +36,13 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   lessonName = "Lesson",
   testName = "Test",
 }) => {
+  // Check if this is Task 1 (has images)
+  const isTask1 = apiResponse?.imageUrls && apiResponse.imageUrls.length > 0;
   const [currentAnswer, setCurrentAnswer] = React.useState<string>("");
   const [showPrompt, setShowPrompt] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<CriterionKey | "overview">("lexical");
+  const [isTabChanging, setIsTabChanging] = React.useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = React.useState<number | null>(null);
   const [selectedIssueId, setSelectedIssueId] = React.useState<string | null>(
     null
   );
@@ -244,6 +248,32 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     
     return () => clearTimeout(resetTimeout);
   }, [activeTab]);
+
+  // Handle keyboard events for image popup
+  React.useEffect(() => {
+    if (selectedImageIndex === null || !apiResponse?.imageUrls) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedImageIndex(null);
+      } else if (e.key === 'ArrowLeft' && apiResponse.imageUrls.length > 1) {
+        setSelectedImageIndex(
+          selectedImageIndex > 0 
+            ? selectedImageIndex - 1 
+            : apiResponse.imageUrls.length - 1
+        );
+      } else if (e.key === 'ArrowRight' && apiResponse.imageUrls.length > 1) {
+        setSelectedImageIndex(
+          selectedImageIndex < apiResponse.imageUrls.length - 1 
+            ? selectedImageIndex + 1 
+            : 0
+        );
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedImageIndex, apiResponse?.imageUrls]);
 
   // Hide tooltip and deselect issue on click outside
   React.useEffect(() => {
@@ -1697,48 +1727,89 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         </div>
       </div>
 
-      {/* Main Content - Two Column Layout */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Column - Essay Content */}
-        <div className="w-1/2 bg-white border-r border-gray-200 flex flex-col">
-          {/* Prompt Section */}
-          {apiResponse?.prompt && (
-            <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-              <h3 className="text-sm font-semibold text-gray-700 mb-2">
-                Question
-              </h3>
-              <p className="text-gray-800 leading-relaxed text-base">
-                {apiResponse.prompt}
-              </p>
+      {/* Main Content - Layout depends on Task type */}
+      {isTask1 ? (
+        // Task 1 Layout: 3-column (Images | Essay | Analysis)
+        <div className="flex-1 flex overflow-hidden">
+          {/* Left Sidebar - Question on top, Images below */}
+          <div className="w-72 bg-gradient-to-b from-gray-50 to-white border-r border-gray-200 flex flex-col flex-shrink-0">
+            {/* Question Section - Top */}
+            {apiResponse?.prompt && (
+              <div className="px-4 py-4 border-b border-gray-200 bg-white flex-shrink-0">
+                <h3 className="text-sm font-semibold text-gray-800 mb-2">Question</h3>
+                <p className="text-sm text-gray-700 leading-relaxed">
+                  {apiResponse.prompt}
+                </p>
+              </div>
+            )}
+            {/* Images Section - Below */}
+            <div className="px-4 py-3 border-b border-gray-200 bg-white flex-shrink-0">
+              <h3 className="text-sm font-semibold text-gray-800">Reference Image</h3>
             </div>
-          )}
-
-          {/* Essay Header */}
-          <div className="px-6 py-4 border-b border-gray-200 bg-white">
-            <h2 className="text-lg font-semibold text-gray-800">
-              Your essay
-            </h2>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {apiResponse?.imageUrls && apiResponse.imageUrls.map((imageUrl: string, index: number) => {
+                let fullImageUrl: string;
+                if (imageUrl.startsWith('http')) {
+                  fullImageUrl = imageUrl;
+                } else {
+                  const apiBaseUrl = typeof window !== 'undefined' 
+                    ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050')
+                    : 'http://localhost:5050';
+                  fullImageUrl = `${apiBaseUrl}/${imageUrl}`;
+                }
+                return (
+                  <div 
+                    key={index} 
+                    className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200 cursor-pointer"
+                    onClick={() => setSelectedImageIndex(index)}
+                  >
+                    <img
+                      src={fullImageUrl}
+                      alt={`Task 1 reference image ${index + 1}`}
+                      className="w-full h-auto object-contain"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        const container = target.parentElement;
+                        if (container) {
+                          container.innerHTML = `
+                            <div class="p-6 text-center text-sm text-gray-500">
+                              <p>Failed to load image</p>
+                            </div>
+                          `;
+                        }
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Essay Content */}
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="prose max-w-none">
-              {currentAnswer ? (
-                <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
-                  {highlightTextWithIssuesWithHandlers(
-                    currentAnswer,
-                    getFilteredIssuesForActiveTab()
-                  )}
-                </div>
-              ) : (
-                <div className="text-gray-500 text-base">No essay content available</div>
-              )}
+          {/* Middle Column - Essay (smaller) */}
+          <div className="flex-1 bg-white border-r border-gray-200 flex flex-col min-w-0">
+            <div className="px-6 py-4 border-b border-gray-200 bg-white flex-shrink-0">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Your essay
+              </h2>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="prose max-w-none">
+                {currentAnswer ? (
+                  <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
+                    {highlightTextWithIssuesWithHandlers(
+                      currentAnswer,
+                      getFilteredIssuesForActiveTab()
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-gray-500 text-base">No essay content available</div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Right Column - Analysis & Feedback */}
-        <div className="w-1/2 bg-gray-50 flex flex-col">
+          {/* Right Column - Analysis & Feedback - Larger */}
+          <div className="w-[520px] bg-gray-50 flex flex-col flex-shrink-0">
           {/* Analysis Header */}
           <div className="px-6 py-4 border-b border-gray-200 bg-white">
             <div className="flex items-center justify-between">
@@ -1776,194 +1847,527 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           </div>
 
           {showAnalysis && (
-            <>
+            <div className="flex flex-col flex-1 min-h-0 animate-in fade-in slide-in-from-top-2 duration-300">
               {/* Score Cards */}
               <div className="px-6 py-4 bg-white border-b border-gray-200">
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-4 gap-3">
                   <div className="text-center">
                     <div
-                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
                       style={{
                         background: `conic-gradient(#10B981 0deg, #10B981 ${
-                          (apiResponse?.overall?.scores?.taskResponse / 9) * 360
+                          (apiResponse?.overall?.scores?.taskResponse || 0) * 40
                         }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.taskResponse / 9) * 360
+                          (apiResponse?.overall?.scores?.taskResponse || 0) * 40
                         }deg, #E5E7EB 360deg)`,
                       }}
                     >
-                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-sm font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.taskResponse?.toFixed(
-                            1
-                          ) || "6.5"}
+                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-xs font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.taskResponse?.toFixed(1) || "0.0"}
                         </span>
                       </div>
                     </div>
-                    <div className="text-sm font-medium text-gray-800">
-                      Task Response
-                    </div>
+                    <div className="text-xs text-gray-600">Task</div>
                   </div>
                   <div className="text-center">
                     <div
-                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      style={{
+                        background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${
+                          (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
+                        }deg, #E5E7EB ${
+                          (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
+                        }deg, #E5E7EB 360deg)`,
+                      }}
+                    >
+                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-xs font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.coherenceCohesion?.toFixed(1) || "0.0"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-gray-600">Coherence</div>
+                  </div>
+                  <div className="text-center">
+                    <div
+                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
                       style={{
                         background: `conic-gradient(#8B5CF6 0deg, #8B5CF6 ${
-                          (apiResponse?.overall?.scores?.coherenceCohesion /
-                            9) *
-                          360
+                          (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
                         }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.coherenceCohesion /
-                            9) *
-                          360
+                          (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
                         }deg, #E5E7EB 360deg)`,
                       }}
                     >
-                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-sm font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.coherenceCohesion?.toFixed(
-                            1
-                          ) || "7.5"}
+                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-xs font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.lexicalResource?.toFixed(1) || "0.0"}
                         </span>
                       </div>
                     </div>
-                    <div className="text-sm font-medium text-gray-800">
-                      Coherence
-                    </div>
+                    <div className="text-xs text-gray-600">Lexical</div>
                   </div>
                   <div className="text-center">
                     <div
-                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
                       style={{
                         background: `conic-gradient(#F59E0B 0deg, #F59E0B ${
-                          (apiResponse?.overall?.scores?.lexicalResource / 9) *
-                          360
+                          (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
                         }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.lexicalResource / 9) *
-                          360
+                          (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
                         }deg, #E5E7EB 360deg)`,
                       }}
                     >
-                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-sm font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.lexicalResource?.toFixed(
-                            1
-                          ) || "6.5"}
+                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                        <span className="text-xs font-bold text-gray-800">
+                          {apiResponse?.overall?.scores?.grammarAccuracy?.toFixed(1) || "0.0"}
                         </span>
                       </div>
                     </div>
-                    <div className="text-sm font-medium text-gray-800">
-                      Lexical
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <div
-                      className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
-                      style={{
-                        background: `conic-gradient(#EF4444 0deg, #EF4444 ${
-                          (apiResponse?.overall?.scores?.grammarAccuracy / 9) *
-                          360
-                        }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.grammarAccuracy / 9) *
-                          360
-                        }deg, #E5E7EB 360deg)`,
-                      }}
-                    >
-                      <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-sm font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.grammarAccuracy?.toFixed(
-                            1
-                          ) || "8.0"}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-sm font-medium text-gray-800">
-                      Grammar
-                    </div>
+                    <div className="text-xs text-gray-600">Grammar</div>
                   </div>
                 </div>
               </div>
-            </>
+
+              {/* Tabs - Redesigned */}
+              <div className="px-6 pt-4 pb-0 bg-white border-b border-gray-200">
+                <div className="relative flex gap-0.5 overflow-x-hidden overflow-y-hidden hide-scrollbar justify-center items-center" ref={tabsContainerRef}>
+                  {TABS.map((tab) => {
+                    const isActive = activeTab === tab.key;
+                    const tabColors: Record<string, { active: string; inactive: string; hover: string; bg: string }> = {
+                      lexical: {
+                        active: "text-orange-600",
+                        inactive: "text-gray-500",
+                        hover: "hover:text-orange-500 hover:bg-orange-50/50",
+                        bg: "bg-orange-50",
+                      },
+                      grammar: {
+                        active: "text-red-600",
+                        inactive: "text-gray-500",
+                        hover: "hover:text-red-500 hover:bg-red-50/50",
+                        bg: "bg-red-50",
+                      },
+                      task: {
+                        active: "text-blue-600",
+                        inactive: "text-gray-500",
+                        hover: "hover:text-blue-500 hover:bg-blue-50/50",
+                        bg: "bg-blue-50",
+                      },
+                      coherence: {
+                        active: "text-emerald-600",
+                        inactive: "text-gray-500",
+                        hover: "hover:text-emerald-500 hover:bg-emerald-50/50",
+                        bg: "bg-emerald-50",
+                      },
+                    };
+                    const colors = tabColors[tab.key] || tabColors.lexical;
+                    return (
+                      <button
+                        key={tab.key}
+                        ref={(el) => {
+                          tabButtonRefs.current[tab.key] = el;
+                        }}
+                        onClick={() => {
+                          if (tab.key !== activeTab) {
+                            setIsTabChanging(true);
+                            setSelectedIssueId(null);
+                            setSelectedSentenceRange(null);
+                            scrollToIssueRef.current = null;
+                            setTimeout(() => {
+                              setActiveTab(tab.key);
+                              setTimeout(() => setIsTabChanging(false), 100);
+                            }, 150);
+                          }
+                        }}
+                        className={`relative px-4 py-2.5 text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
+                          isActive
+                            ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
+                            : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200`
+                        }`}
+                      >
+                        <span className="relative z-10 block whitespace-nowrap">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                  {/* Animated Sliding Indicator */}
+                  <div
+                    className="absolute bottom-0 h-0.5 rounded-full transition-all duration-500 ease-out"
+                    style={{
+                      left: `${indicatorStyle.left}px`,
+                      width: `${indicatorStyle.width}px`,
+                      backgroundColor: indicatorStyle.color,
+                      boxShadow: indicatorStyle.shadow,
+                      transformOrigin: 'left center',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Tab Content */}
+              <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50/30 to-white">
+                <div className={`space-y-5 ${isTabChanging ? 'tab-content-exit' : 'tab-content-enter'}`}>
+                  {renderTabContent()}
+                </div>
+              </div>
+            </div>
           )}
-
-          {/* Tabs */}
-          <div className="px-6 py-4 bg-white border-b border-gray-200">
-            <div 
-              ref={tabsContainerRef}
-              className="relative flex items-center justify-center gap-0.5"
-            >
-              {/* Sliding Indicator */}
-              <div
-                className="absolute bottom-0 h-0.5 rounded-full transition-all duration-500 ease-out"
-                style={{
-                  left: `${indicatorStyle.left}px`,
-                  width: `${indicatorStyle.width}px`,
-                  backgroundColor: indicatorStyle.color,
-                  boxShadow: indicatorStyle.shadow,
-                }}
-              />
-              
-              {tabs.map((tab) => {
-                const isActive = activeTab === tab.key;
-                const tabColors: Record<string, { active: string; inactive: string; hover: string }> = {
-                  lexical: {
-                    active: "text-orange-600",
-                    inactive: "text-gray-500",
-                    hover: "hover:text-orange-500 hover:bg-orange-50/30",
-                  },
-                  grammar: {
-                    active: "text-red-600",
-                    inactive: "text-gray-500",
-                    hover: "hover:text-red-500 hover:bg-red-50/30",
-                  },
-                  task: {
-                    active: "text-blue-600",
-                    inactive: "text-gray-500",
-                    hover: "hover:text-blue-500 hover:bg-blue-50/30",
-                  },
-                  coherence: {
-                    active: "text-emerald-600",
-                    inactive: "text-gray-500",
-                    hover: "hover:text-emerald-500 hover:bg-emerald-50/30",
-                  },
-                };
-                const colors = tabColors[tab.key] || tabColors.lexical;
-                return (
-                  <button
-                    key={tab.key}
-                    ref={(el) => {
-                      tabButtonRefs.current[tab.key] = el;
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent click outside handler from firing
-                      // Deselect issue when switching tabs manually
-                      if (tab.key !== activeTab) {
-                        setSelectedIssueId(null);
-                        setSelectedSentenceRange(null);
-                        scrollToIssueRef.current = null;
-                      }
-                      setActiveTab(tab.key);
-                    }}
-                    className={`relative px-5 py-2.5 text-sm font-medium rounded-t-lg transition-colors duration-300 ease-out ${
-                      isActive
-                        ? `${colors.active}`
-                        : `${colors.inactive} ${colors.hover}`
-                    }`}
-                  >
-                    <span className="relative z-10 block">{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Tab Content */}
-          <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50/30 to-white">
-            <div className="max-w-4xl mx-auto space-y-5">
-              {renderTabContent()}
-            </div>
-          </div>
         </div>
       </div>
+      ) : (
+        // Task 2 Layout: 2-column (Essay | Analysis) - Original layout
+        <div className="flex-1 flex overflow-hidden">
+          {/* Left Column - Essay Content */}
+          <div className="flex-1 bg-white border-r border-gray-200 flex flex-col min-w-0">
+            {/* Prompt Section */}
+            {apiResponse?.prompt && (
+              <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h3 className="text-sm font-semibold text-gray-700 mb-2">
+                  Question
+                </h3>
+                <p className="text-gray-800 leading-relaxed text-base">
+                  {apiResponse.prompt}
+                </p>
+              </div>
+            )}
+
+            {/* Essay Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-white">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Your essay
+              </h2>
+            </div>
+
+            {/* Essay Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="prose max-w-none">
+                {currentAnswer ? (
+                  <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
+                    {highlightTextWithIssuesWithHandlers(
+                      currentAnswer,
+                      getFilteredIssuesForActiveTab()
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-gray-500 text-base">No essay content available</div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column - Analysis & Feedback - Larger */}
+          <div className="w-[520px] bg-gray-50 flex flex-col flex-shrink-0">
+            {/* Analysis Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-white">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-800">
+                    Detailed analysis
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setShowAnalysis(!showAnalysis)}
+                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2 text-sm"
+                >
+                  <svg
+                    className={`w-4 h-4 transition-transform ${
+                      showAnalysis ? "rotate-180" : ""
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                  {showAnalysis ? "Ẩn" : "Hiện"}
+                </button>
+              </div>
+            </div>
+
+            {showAnalysis && (
+              <div className="flex flex-col flex-1 min-h-0 animate-in fade-in slide-in-from-top-2 duration-300">
+                {/* Score Cards */}
+                <div className="px-6 py-4 bg-white border-b border-gray-200">
+                  <div className="grid grid-cols-4 gap-4">
+                    <div className="text-center">
+                      <div
+                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                        style={{
+                          background: `conic-gradient(#10B981 0deg, #10B981 ${
+                            (apiResponse?.overall?.scores?.taskResponse || 0) * 40
+                          }deg, #E5E7EB ${
+                            (apiResponse?.overall?.scores?.taskResponse || 0) * 40
+                          }deg, #E5E7EB 360deg)`,
+                        }}
+                      >
+                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                          <span className="text-sm font-bold text-gray-800">
+                            {apiResponse?.overall?.scores?.taskResponse?.toFixed(1) || "0.0"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-600">Task</div>
+                    </div>
+                    <div className="text-center">
+                      <div
+                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                        style={{
+                          background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${
+                            (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
+                          }deg, #E5E7EB ${
+                            (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
+                          }deg, #E5E7EB 360deg)`,
+                        }}
+                      >
+                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                          <span className="text-sm font-bold text-gray-800">
+                            {apiResponse?.overall?.scores?.coherenceCohesion?.toFixed(1) || "0.0"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-600">Coherence</div>
+                    </div>
+                    <div className="text-center">
+                      <div
+                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                        style={{
+                          background: `conic-gradient(#8B5CF6 0deg, #8B5CF6 ${
+                            (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
+                          }deg, #E5E7EB ${
+                            (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
+                          }deg, #E5E7EB 360deg)`,
+                        }}
+                      >
+                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                          <span className="text-sm font-bold text-gray-800">
+                            {apiResponse?.overall?.scores?.lexicalResource?.toFixed(1) || "0.0"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-600">Lexical</div>
+                    </div>
+                    <div className="text-center">
+                      <div
+                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
+                        style={{
+                          background: `conic-gradient(#F59E0B 0deg, #F59E0B ${
+                            (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
+                          }deg, #E5E7EB ${
+                            (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
+                          }deg, #E5E7EB 360deg)`,
+                        }}
+                      >
+                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                          <span className="text-sm font-bold text-gray-800">
+                            {apiResponse?.overall?.scores?.grammarAccuracy?.toFixed(1) || "0.0"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-600">Grammar</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tabs - Redesigned */}
+                <div className="px-6 pt-4 pb-0 bg-white border-b border-gray-200">
+                  <div className="relative flex gap-0.5 overflow-x-hidden overflow-y-hidden hide-scrollbar justify-center items-center" ref={tabsContainerRef}>
+                    {TABS.map((tab) => {
+                      const isActive = activeTab === tab.key;
+                      const tabColors: Record<string, { active: string; inactive: string; hover: string; bg: string }> = {
+                        lexical: {
+                          active: "text-orange-600",
+                          inactive: "text-gray-500",
+                          hover: "hover:text-orange-500 hover:bg-orange-50/50",
+                          bg: "bg-orange-50",
+                        },
+                        grammar: {
+                          active: "text-red-600",
+                          inactive: "text-gray-500",
+                          hover: "hover:text-red-500 hover:bg-red-50/50",
+                          bg: "bg-red-50",
+                        },
+                        task: {
+                          active: "text-blue-600",
+                          inactive: "text-gray-500",
+                          hover: "hover:text-blue-500 hover:bg-blue-50/50",
+                          bg: "bg-blue-50",
+                        },
+                        coherence: {
+                          active: "text-emerald-600",
+                          inactive: "text-gray-500",
+                          hover: "hover:text-emerald-500 hover:bg-emerald-50/50",
+                          bg: "bg-emerald-50",
+                        },
+                      };
+                      const colors = tabColors[tab.key] || tabColors.lexical;
+                      return (
+                        <button
+                          key={tab.key}
+                          ref={(el) => {
+                            tabButtonRefs.current[tab.key] = el;
+                          }}
+                          onClick={() => {
+                            // Deselect issue when switching tabs manually
+                            if (tab.key !== activeTab) {
+                              setIsTabChanging(true);
+                              setSelectedIssueId(null);
+                              setSelectedSentenceRange(null);
+                              scrollToIssueRef.current = null;
+                              setTimeout(() => {
+                                setActiveTab(tab.key);
+                                setTimeout(() => setIsTabChanging(false), 100);
+                              }, 150);
+                            }
+                          }}
+                          className={`relative px-4 py-2.5 text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
+                            isActive
+                              ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
+                              : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200`
+                          }`}
+                        >
+                          <span className="relative z-10 block whitespace-nowrap">{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                    {/* Animated Sliding Indicator */}
+                    <div
+                      className="absolute bottom-0 h-0.5 rounded-full transition-all duration-500 ease-out"
+                      style={{
+                        left: `${indicatorStyle.left}px`,
+                        width: `${indicatorStyle.width}px`,
+                        backgroundColor: indicatorStyle.color,
+                        boxShadow: indicatorStyle.shadow,
+                        transformOrigin: 'left center',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Tab Content */}
+                <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50/30 to-white">
+                  <div className={`max-w-4xl mx-auto space-y-5 ${isTabChanging ? 'tab-content-exit' : 'tab-content-enter'}`}>
+                    {renderTabContent()}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Image Zoom Popup */}
+      {selectedImageIndex !== null && apiResponse?.imageUrls && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-300"
+          onClick={() => setSelectedImageIndex(null)}
+        >
+          <div 
+            className="relative max-w-[90vw] max-h-[90vh] flex items-center justify-center p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button
+              onClick={() => setSelectedImageIndex(null)}
+              className="absolute -top-12 right-0 text-white hover:text-gray-300 transition-colors p-2 rounded-full hover:bg-white/10"
+              aria-label="Close image"
+            >
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+            
+            {/* Navigation Buttons */}
+            {apiResponse.imageUrls.length > 1 && (
+              <>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedImageIndex(
+                      selectedImageIndex > 0 
+                        ? selectedImageIndex - 1 
+                        : apiResponse.imageUrls.length - 1
+                    );
+                  }}
+                  className="absolute left-4 text-white hover:text-gray-300 transition-colors p-3 rounded-full hover:bg-white/10 bg-black/30 backdrop-blur-sm"
+                  aria-label="Previous image"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15 19l-7-7 7-7"
+                    />
+                  </svg>
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedImageIndex(
+                      selectedImageIndex < apiResponse.imageUrls.length - 1 
+                        ? selectedImageIndex + 1 
+                        : 0
+                    );
+                  }}
+                  className="absolute right-4 text-white hover:text-gray-300 transition-colors p-3 rounded-full hover:bg-white/10 bg-black/30 backdrop-blur-sm"
+                  aria-label="Next image"
+                >
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 5l7 7-7 7"
+                    />
+                  </svg>
+                </button>
+              </>
+            )}
+            
+            {/* Image Counter */}
+            {apiResponse.imageUrls.length > 1 && (
+              <div className="absolute top-4 left-1/2 transform -translate-x-1/2 text-white bg-black/50 backdrop-blur-sm px-4 py-2 rounded-full text-sm">
+                {selectedImageIndex + 1} / {apiResponse.imageUrls.length}
+              </div>
+            )}
+            
+            {/* Zoomed Image */}
+            <img
+              src={
+                apiResponse.imageUrls[selectedImageIndex].startsWith('http')
+                  ? apiResponse.imageUrls[selectedImageIndex]
+                  : `${typeof window !== 'undefined' ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050') : 'http://localhost:5050'}/${apiResponse.imageUrls[selectedImageIndex]}`
+              }
+              alt={`Task 1 reference image ${selectedImageIndex + 1}`}
+              className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl zoom-in-95"
+            />
+          </div>
+        </div>
+      )}
       {hoveredIssue && tooltipPosition.x > 0 && tooltipPosition.y > 0 && (
         <div
           ref={tooltipRef}

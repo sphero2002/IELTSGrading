@@ -38,9 +38,10 @@ public class GeminiClient : IGeminiClient
     public async Task<string> GenerateContentAsync(
         string prompt,
         string? model = null,
+        IEnumerable<GeminiInputFile>? files = null,
         CancellationToken cancellationToken = default)
     {
-        var request = BuildRequest(prompt);
+        var request = BuildRequest(prompt, null, files);
         return await CallGeminiApiWithRetryAsync(request, cancellationToken, model);
     }
     
@@ -48,9 +49,10 @@ public class GeminiClient : IGeminiClient
         string prompt,
         GeminiGenerationConfig? config = null,
         string? model = null,
+        IEnumerable<GeminiInputFile>? files = null,
         CancellationToken cancellationToken = default)
     {
-        var request = BuildRequest(prompt, config);
+        var request = BuildRequest(prompt, config, files);
         return await CallGeminiApiWithRetryAsync(request, cancellationToken, model);
     }
     
@@ -58,6 +60,7 @@ public class GeminiClient : IGeminiClient
         string prompt,
         GeminiGenerationConfig? config = null,
         string? model = null,
+        IEnumerable<GeminiInputFile>? files = null,
         CancellationToken cancellationToken = default) where T : class
     {
         // Generate JSON schema from type T
@@ -80,7 +83,7 @@ public class GeminiClient : IGeminiClient
             "- Ensure all required fields are present";
         
         // Get raw JSON string from Gemini
-        var jsonResponse = await GenerateContentAsync(jsonPrompt, config, model, cancellationToken);
+        var jsonResponse = await GenerateContentAsync(jsonPrompt, config, model, files, cancellationToken);
         
         // Log FULL raw response để debug
         // _logger.LogInformation("=== FULL RAW GEMINI RESPONSE ===");

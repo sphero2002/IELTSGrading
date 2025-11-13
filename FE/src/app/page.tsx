@@ -8,6 +8,30 @@ import Footer from "@/components/layout/Footer";
 
 const features = [
   {
+    id: "writing-task-1",
+    title: "Writing Task 1",
+    description:
+      "Practice IELTS Writing Task 1 with AI feedback and detailed analysis for charts and graphs.",
+    icon: (
+      <svg
+        className="w-6 h-6"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+        />
+      </svg>
+    ),
+    startPath: "/writing/task1",
+    viewPath: "/writing/task1/results",
+    available: true,
+  },
+  {
     id: "writing-task-2",
     title: "Writing Task 2",
     description:
@@ -30,30 +54,6 @@ const features = [
     startPath: "/writing/task2",
     viewPath: "/writing/task2/results",
     available: true,
-  },
-  {
-    id: "writing-task-1",
-    title: "Writing Task 1",
-    description:
-      "Practice IELTS Writing Task 1 with AI feedback and detailed analysis for charts and graphs.",
-    icon: (
-      <svg
-        className="w-6 h-6"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-        />
-      </svg>
-    ),
-    startPath: "/coming-soon",
-    viewPath: "/coming-soon",
-    available: false,
   },
   {
     id: "speaking",
@@ -127,6 +127,31 @@ const features = [
     viewPath: "/coming-soon",
     available: false,
   },
+  {
+    id: "ai-chat",
+    title: "Speak with AI",
+    description:
+      "Practice speaking and listening with AI tutor through voice conversations. Get real-time feedback on pronunciation, fluency, and comprehension.",
+    icon: (
+      <svg
+        className="w-6 h-6"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+        />
+      </svg>
+    ),
+    startPath: "/coming-soon",
+    viewPath: "/coming-soon",
+    available: false,
+    premium: true,
+  },
 ];
 
 export default function Home() {
@@ -163,7 +188,10 @@ export default function Home() {
               <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
                 <Button
                   size="lg"
-                  onClick={() => router.push("/writing/task2")}
+                  onClick={() => {
+                    const featuresSection = document.getElementById("features");
+                    featuresSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
                   className="text-base px-8 py-6 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all duration-300"
                 >
                   Get Started
@@ -171,7 +199,10 @@ export default function Home() {
                 <Button
                   size="lg"
                   variant="outline"
-                  onClick={() => router.push("/writing/task2/results")}
+                  onClick={() => {
+                    const featuresSection = document.getElementById("features");
+                    featuresSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
                   className="text-base px-8 py-6"
                 >
                   View Results
@@ -182,7 +213,7 @@ export default function Home() {
         </section>
 
         {/* Features Section */}
-        <section className="container py-20 px-4">
+        <section id="features" className="container py-20 px-4">
           <div className="mx-auto max-w-6xl">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -197,43 +228,70 @@ export default function Home() {
               {features.map((feature, index) => (
                 <div
                   key={feature.id}
-                  className="group relative overflow-hidden rounded-xl border bg-card p-6 shadow-sm transition-all duration-300 hover:shadow-lg hover:border-primary/50 animate-in fade-in slide-in-from-bottom-4"
+                  className="group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-primary/5 hover:border-primary/50 animate-in fade-in slide-in-from-bottom-4"
                   style={{
                     animationDelay: `${index * 100}ms`,
                     animationFillMode: "both",
                   }}
                 >
-                  {feature.available && (
-                    <div className="absolute top-4 right-4">
-                      <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
-                        Available
-                      </span>
+                  {/* Premium/Available Badge */}
+                  {(feature.premium || feature.available) && (
+                    <div className="absolute top-3 right-3 z-10">
+                      {feature.premium ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-400 px-2.5 py-1 text-xs font-semibold text-white shadow-lg shadow-amber-500/30">
+                          <svg
+                            className="h-3 w-3"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                          Premium
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                          Available
+                        </span>
+                      )}
                     </div>
                   )}
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500/10 to-purple-500/10 text-blue-600 group-hover:from-blue-500/20 group-hover:to-purple-500/20 transition-all duration-300">
-                    {feature.icon}
-                  </div>
-                  <h3 className="mb-2 text-xl font-semibold">
-                    {feature.title}
-                  </h3>
-                  <p className="mb-6 text-sm text-muted-foreground">
-                    {feature.description}
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    <Button
-                      onClick={() => router.push(feature.startPath)}
-                      className="w-full group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-purple-600 group-hover:text-white transition-all duration-300"
-                      variant={feature.available ? "default" : "outline"}
-                    >
-                      Start Practice
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => router.push(feature.viewPath)}
-                      className="w-full"
-                    >
-                      View Results
-                    </Button>
+
+                  {/* Card Content */}
+                  <div className="flex flex-col flex-1 p-6">
+                    {/* Icon */}
+                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-blue-500/10 text-blue-600 shadow-sm group-hover:from-blue-500/20 group-hover:via-purple-500/20 group-hover:to-blue-500/20 group-hover:shadow-md transition-all duration-300">
+                      <div className="scale-100 group-hover:scale-110 transition-transform duration-300">
+                        {feature.icon}
+                      </div>
+                    </div>
+
+                    {/* Title */}
+                    <h3 className="mb-3 text-xl font-semibold leading-tight text-foreground">
+                      {feature.title}
+                    </h3>
+
+                    {/* Description */}
+                    <p className="mb-6 flex-1 text-sm leading-relaxed text-muted-foreground line-clamp-3">
+                      {feature.description}
+                    </p>
+
+                    {/* Buttons */}
+                    <div className="flex flex-col gap-2.5 mt-auto">
+                      <Button
+                        onClick={() => router.push(feature.startPath)}
+                        className="w-full h-10 font-medium transition-all duration-300"
+                        variant={feature.available ? "default" : "outline"}
+                      >
+                        Start Practice
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => router.push(feature.viewPath)}
+                        className="w-full h-10 font-medium"
+                      >
+                        View Results
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}

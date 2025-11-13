@@ -10,9 +10,20 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const page = searchParams.get("page") || "1";
     const pageSize = searchParams.get("pageSize") || "20";
+    const task = searchParams.get("task");
+
+    // Build backend URL with query parameters
+    const backendParams = new URLSearchParams({
+      page,
+      pageSize,
+    });
+    
+    if (task) {
+      backendParams.append("task", task);
+    }
 
     // Forward request to backend API
-    const backendUrl = `${API_BASE_URL}/api/demo/grading-results?page=${page}&pageSize=${pageSize}`;
+    const backendUrl = `${API_BASE_URL}/api/demo/grading-results?${backendParams.toString()}`;
     const response = await fetch(backendUrl, {
         method: "GET",
         headers: {
