@@ -1,6 +1,11 @@
 import { CriterionKey, CriterionMeta, TabDefinition } from "./types";
 
 export const CRITERIA_META: Record<CriterionKey, CriterionMeta> = {
+  overview: {
+    detailKey: "overall",
+    feedbackKey: "overall",
+    label: "Overview",
+  },
   task: {
     detailKey: "taskResponse",
     feedbackKey: "task-response",
@@ -31,6 +36,7 @@ export const TABS: TabDefinition[] = [
 ];
 
 export const TAB_CRITERIA_MAP: Record<CriterionKey, string> = {
+  overview: "overall",
   task: "taskResponse",
   coherence: "coherenceCohesion",
   lexical: "lexicalResource",
@@ -38,6 +44,7 @@ export const TAB_CRITERIA_MAP: Record<CriterionKey, string> = {
 };
 
 export const TYPE_MAPPING: Record<CriterionKey, string[]> = {
+  overview: ["overall"],
   task: ["task-response"],
   coherence: ["coherence-cohesion", "coherence"],
   lexical: ["vocabulary", "lexical-resource", "paraphrase"],
@@ -45,6 +52,7 @@ export const TYPE_MAPPING: Record<CriterionKey, string[]> = {
 };
 
 export const DEFAULT_TYPE_BY_TAB: Record<CriterionKey, string> = {
+  overview: "overall",
   lexical: "lexical-resource",
   grammar: "grammar-accuracy",
   task: "task-response",

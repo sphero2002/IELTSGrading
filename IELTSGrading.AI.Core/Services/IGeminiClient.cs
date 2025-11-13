@@ -39,8 +39,9 @@ public interface IGeminiClient
     /// </summary>
     Task<string> GenerateContentWithFilesAsync(
         string prompt,
-        IEnumerable<byte[]> files,
+        IEnumerable<GeminiInputFile> files,
         GeminiGenerationConfig? config = null,
+        string? model = null,
         CancellationToken cancellationToken = default);
 }
 

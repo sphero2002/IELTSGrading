@@ -617,6 +617,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         return child;
       });
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIssueId, selectedSentenceRange, selectIssueAndSentence, updateTooltipPosition]);
 
   // renderStatsSection and renderIssueDetails are now provided by components

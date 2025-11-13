@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -179,8 +181,39 @@ public class GeminiClient : IGeminiClient
         }
     }
     
-    private GeminiRequest BuildRequest(string prompt, GeminiGenerationConfig? customConfig = null)
+    private GeminiRequest BuildRequest(
+        string prompt,
+        GeminiGenerationConfig? customConfig = null,
+        IEnumerable<GeminiInputFile>? files = null)
     {
+        var parts = new List<GeminiPart>();
+
+        if (files != null)
+        {
+            foreach (var file in files)
+            {
+                if (file?.Data == null || file.Data.Length == 0)
+                {
+                    continue;
+                }
+
+                var mimeType = string.IsNullOrWhiteSpace(file.MimeType)
+                    ? "application/octet-stream"
+                    : file.MimeType;
+
+                parts.Add(new GeminiPart
+                {
+                    InlineData = new GeminiInlineData
+                    {
+                        MimeType = mimeType,
+                        Data = Convert.ToBase64String(file.Data)
+                    }
+                });
+            }
+        }
+
+        parts.Add(new GeminiPart { Text = prompt });
+
         return new GeminiRequest
         {
             Contents = new List<GeminiContent>
@@ -188,10 +221,7 @@ public class GeminiClient : IGeminiClient
                 new GeminiContent
                 {
                     Role = "user",
-                    Parts = new List<GeminiPart>
-                    {
-                        new GeminiPart { Text = prompt }
-                    }
+                    Parts = parts
                 }
             },
             GenerationConfig = customConfig ?? new GeminiGenerationConfig
@@ -731,14 +761,29 @@ public class GeminiClient : IGeminiClient
         }
     }
     
-    public Task<string> GenerateContentWithFilesAsync(
+    public async Task<string> GenerateContentWithFilesAsync(
         string prompt,
-        IEnumerable<byte[]> files,
+        IEnumerable<GeminiInputFile> files,
         GeminiGenerationConfig? config = null,
+        string? model = null,
         CancellationToken cancellationToken = default)
     {
-        // Future implementation for OCR/image analysis
-        throw new NotImplementedException("File upload will be implemented in future for handwriting OCR");
+        if (files == null)
+        {
+            throw new ArgumentNullException(nameof(files));
+        }
+
+        var fileList = files
+            .Where(f => f != null && f.Data != null && f.Data.Length > 0)
+            .ToList();
+
+        if (fileList.Count == 0)
+        {
+            throw new ArgumentException("At least one file with data must be provided.", nameof(files));
+        }
+
+        var request = BuildRequest(prompt, config, fileList);
+        return await CallGeminiApiWithRetryAsync(request, cancellationToken, model);
     }
     
     private async Task<string> CallGeminiApiWithRetryAsync(

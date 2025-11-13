@@ -619,6 +619,7 @@ const WritingResutlDemo: React.FC = () => {
         return child;
       });
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIssueId, selectedSentenceRange, selectIssueAndSentence, updateTooltipPosition]);
 
   // Show loading state - MUST be after all hooks
