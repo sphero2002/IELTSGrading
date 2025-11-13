@@ -40,6 +40,7 @@ const WritingResutlDemo: React.FC = () => {
     null
   );
   const [hoveredIssue, setHoveredIssue] = React.useState<Issue | null>(null);
+  const [tooltipPosition, setTooltipPosition] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const tooltipRef = React.useRef<HTMLDivElement | null>(null);
   const [showAnalysis, setShowAnalysis] = React.useState(true);
   const tabContentRef = React.useRef<HTMLDivElement>(null);
@@ -51,7 +52,6 @@ const WritingResutlDemo: React.FC = () => {
     color: string;
     shadow: string;
   }>({ left: 0, width: 0, color: "#f97316", shadow: "0 2px 8px rgba(249, 115, 22, 0.4)" });
-  const tooltipUpdateRef = React.useRef<number | null>(null);
   const scrollToIssueRef = React.useRef<string | null>(null);
   const isScrollingToIssueRef = React.useRef(false);
   const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
@@ -268,11 +268,9 @@ const WritingResutlDemo: React.FC = () => {
   React.useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       // Hide tooltip
-      if (tooltipUpdateRef.current) {
-        cancelAnimationFrame(tooltipUpdateRef.current);
-        tooltipUpdateRef.current = null;
-      }
       setHoveredIssue(null);
+      // Reset position when hiding
+      setTooltipPosition({ x: 0, y: 0 });
 
       // Deselect issue if clicking outside of issue elements
       const target = e.target as HTMLElement;
@@ -385,21 +383,15 @@ const WritingResutlDemo: React.FC = () => {
     issuesMapRef.current = map;
   }, [getFilteredIssuesForActiveTab]);
 
-  // Update tooltip position directly via DOM for better performance
+  // Update tooltip position via state to prevent flickering
   const updateTooltipPosition = React.useCallback((e: React.MouseEvent) => {
-    // Cancel any pending RAF
-    if (tooltipUpdateRef.current) {
-      cancelAnimationFrame(tooltipUpdateRef.current);
+    // Update position state immediately to prevent flickering at top-left corner
+    setTooltipPosition({ x: e.clientX + 12, y: e.clientY + 12 });
+    // Also update directly via DOM for smooth movement
+    if (tooltipRef.current) {
+      tooltipRef.current.style.left = `${e.clientX + 12}px`;
+      tooltipRef.current.style.top = `${e.clientY + 12}px`;
     }
-    
-    // Update directly via DOM to avoid React re-renders
-    tooltipUpdateRef.current = requestAnimationFrame(() => {
-      if (tooltipRef.current) {
-        tooltipRef.current.style.left = `${e.clientX + 12}px`;
-        tooltipRef.current.style.top = `${e.clientY + 12}px`;
-      }
-      tooltipUpdateRef.current = null;
-    });
   }, []);
 
   // Wrapper for highlightTextWithIssues to add onClick handlers
@@ -426,11 +418,9 @@ const WritingResutlDemo: React.FC = () => {
                   
                   clickDebounceRef.current = setTimeout(() => {
                     // Hide tooltip immediately when clicking
-                    if (tooltipUpdateRef.current) {
-                      cancelAnimationFrame(tooltipUpdateRef.current);
-                      tooltipUpdateRef.current = null;
-                    }
                     setHoveredIssue(null);
+                    // Reset position when hiding
+                    setTooltipPosition({ x: 0, y: 0 });
                     
                     // Toggle selection: if clicking the same issue, deselect it
                     if (selectedIssueId === issue.id) {
@@ -577,20 +567,20 @@ const WritingResutlDemo: React.FC = () => {
                   }, 10); // 10ms debounce for faster response
                 },
                 onMouseEnter: (e: React.MouseEvent) => {
+                  // Update position first to prevent flickering
+                  updateTooltipPosition(e);
+                  // Then set hovered issue
                   // Ensure severity is mapped from qualityLevel if available
                   const normalizedIssue = issue.qualityLevel !== undefined && issue.qualityLevel !== null
                     ? { ...issue, severity: getQualitySeverity(issue.qualityLevel) }
                     : issue;
                   setHoveredIssue(normalizedIssue);
-                  updateTooltipPosition(e);
                 },
                 onMouseMove: updateTooltipPosition,
                 onMouseLeave: () => {
-                  if (tooltipUpdateRef.current) {
-                    cancelAnimationFrame(tooltipUpdateRef.current);
-                    tooltipUpdateRef.current = null;
-                  }
                   setHoveredIssue(null);
+                  // Reset position when leaving to prevent flickering on next hover
+                  setTooltipPosition({ x: 0, y: 0 });
                 },
               });
             }
@@ -2000,13 +1990,13 @@ const WritingResutlDemo: React.FC = () => {
           </div>
         </div>
       </div>
-      {hoveredIssue && (
+      {hoveredIssue && tooltipPosition.x > 0 && tooltipPosition.y > 0 && (
         <div
           ref={tooltipRef}
           className="fixed z-50 max-w-md pointer-events-none transition-opacity duration-150 ease-out"
           style={{
-            left: "0px",
-            top: "0px",
+            left: `${tooltipPosition.x}px`,
+            top: `${tooltipPosition.y}px`,
             transform: "translateY(-8px)",
             opacity: hoveredIssue ? 1 : 0,
             willChange: "transform, opacity, left, top",
