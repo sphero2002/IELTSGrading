@@ -1750,7 +1750,7 @@ const WritingResutlDemo: React.FC = () => {
           {/* Essay Header */}
           <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
             <h2 className="text-lg font-semibold text-gray-800">
-              Bài làm của bạn
+              Your essay
             </h2>
           </div>
 
@@ -1778,7 +1778,7 @@ const WritingResutlDemo: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-gray-800">
-                  Phân tích chi tiết
+                  Detailed analysis
                 </h2>
                 {/* <div className="text-sm text-gray-600 mt-1">
                   {apiResponse?.overall?.stats?.totalIssues || 0} lỗi được phát

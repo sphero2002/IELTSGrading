@@ -39,7 +39,7 @@ Xây dựng hệ thống backend core để chấm điểm tự động bài vi�
 2. **Thời gian lâu**: Chờ feedback từ 24-72 giờ
 3. **Không nhất quán**: Tiêu chí chấm khác nhau giữa các giáo viên
 4. **Khó scale**: Không thể xử lý volume lớn trong peak season (tháng thi)
-5. **Feedback chung chung**: Thiếu phân tích chi tiết từng phần của bài viết
+5. **Feedback chung chung**: Thiếu Detailed analysis từng phần của bài viết
 
 **Quy trình hiện tại**:
 ```

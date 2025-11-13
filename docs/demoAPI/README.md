@@ -5,7 +5,7 @@
 Tạo **demo API nhanh** để test các chức năng AI chấm bài IELTS trước khi implement full system. Demo này tập trung vào:
 
 1. ✅ **Chấm điểm tự động** - Gọi Gemini AI để chấm 4 tiêu chí IELTS
-2. ✅ **Phân tích chi tiết** - Feedback từng tiêu chí (TR, CC, LR, GRA)
+2. ✅ **Detailed analysis** - Feedback từng tiêu chí (TR, CC, LR, GRA)
 3. ✅ **Gợi ý cải thiện** - Chữa bài, sửa lỗi ngữ pháp
 4. ✅ **Nâng cao từ vựng** - Đề xuất từ học thuật thay thế
 5. ✅ **Phân tích segment** - Phân tích từng đoạn (intro, body, conclusion)
