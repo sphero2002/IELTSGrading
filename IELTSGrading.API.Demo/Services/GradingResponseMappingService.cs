@@ -19,7 +19,7 @@ public class GradingResponseMappingService
     /// <summary>
     /// Map GradingResponse cũ sang GradingResponseV2 với position information
     /// </summary>
-    public GradingResponseV2 MapToV2(GradingResponse originalResponse, string essayText)
+    public GradingResponseV2 MapToV2(GradingResponse originalResponse, string essayText, string prompt)
     {
         _logger.LogInformation("Starting mapping to GradingResponseV2");
         
@@ -53,7 +53,7 @@ public class GradingResponseMappingService
                 LexicalResource = MapLexicalResourceDetail(originalResponse.LexicalResourceDetail, paragraphs),
                 GrammarAccuracy = MapGrammarDetail(originalResponse.GrammarDetail, paragraphs)
             },
-            
+            Prompt = prompt,
             ProcessingTime = originalResponse.ProcessingTime,
             Timestamp = originalResponse.Timestamp
         };

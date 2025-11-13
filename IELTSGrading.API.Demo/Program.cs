@@ -51,6 +51,7 @@ builder.Services.AddGeminiClient(builder.Configuration);
 
 // Register application services
 builder.Services.AddScoped<GradingResponseMappingService>();
+builder.Services.AddScoped<GradingResultStorageService>();
 
 // Configure CORS
 builder.Services.AddCors(options =>
