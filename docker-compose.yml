@@ -6,7 +6,9 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      - NEXT_PUBLIC_API_URL=http://api:5050
+      # Server-side API URL (only used in Next.js API routes, not exposed to client)
+      # Use internal Docker network for better performance
+      - API_URL=http://api:5050
     depends_on:
       - api
     networks:

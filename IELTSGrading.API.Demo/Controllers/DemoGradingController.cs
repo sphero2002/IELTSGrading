@@ -9,17 +9,20 @@ public class DemoGradingController : ControllerBase
     private readonly ILogger<DemoGradingController> _logger;
     private readonly IELTSPromptsOptions _prompts;
     private readonly GradingResponseMappingService _mappingService;
+    private readonly GradingResultStorageService _storageService;
 
     public DemoGradingController(
         IGeminiClient geminiClient,
         ILogger<DemoGradingController> logger,
         IOptions<IELTSPromptsOptions> prompts,
-        GradingResponseMappingService mappingService)
+        GradingResponseMappingService mappingService,
+        GradingResultStorageService storageService)
     {
         _geminiClient = geminiClient;
         _logger = logger;
         _prompts = prompts.Value;
         _mappingService = mappingService;
+        _storageService = storageService;
     }
 
     /// <summary>
@@ -70,7 +73,7 @@ public class DemoGradingController : ControllerBase
             }
 
             // Step 3: Map sang cấu trúc V2 với position information
-            var responseV2 = _mappingService.MapToV2(legacyResult, essayContent);
+            var responseV2 = _mappingService.MapToV2(legacyResult, essayContent, request.Prompt);
 
             sw.Stop();
             responseV2.ProcessingTime = $"{sw.Elapsed.TotalSeconds:F1}s";
@@ -79,6 +82,17 @@ public class DemoGradingController : ControllerBase
                 sw.Elapsed.TotalSeconds,
                 responseV2.Overall.Scores.Overall,
                 responseV2.Overall.Stats.TotalIssues);
+
+            // Lưu JSON response vào file
+            try
+            {
+                var savedId = await _storageService.SaveGradingResultAsync(responseV2);
+                _logger.LogInformation("Grading result saved with ID: {Id}", savedId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to save grading result to file, but continuing with response");
+            }
 
             return Ok(responseV2);
         }
@@ -508,7 +522,7 @@ Provide vocabulary suggestions with:
             .Replace("{essay}", essay ?? string.Empty)
             .Replace("{language}", language ?? "English");
 
-        var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-pro", ct);
+        var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-flash-lite", ct);
         return scores;
     }
 
@@ -1010,6 +1024,8 @@ Create ONE cohesive overall feedback that:
         var results = await Task.WhenAll(tasks);
 
         var validResults = results.Where(r => r != null).Cast<CoherenceAnalysisResult>().ToList();
+        var validResultsJson = JsonSerializer.Serialize(validResults);
+        _logger.LogInformation($"Coherence & Cohesion analysis results: {validResultsJson}");
         _logger.LogInformation($"Coherence & Cohesion analysis completed. Valid chunks: {validResults.Count}/{results.Length}");
 
         return CoherenceHelper.MergeCoherenceChunkResults(validResults);
@@ -1128,6 +1144,72 @@ Create ONE cohesive overall feedback that:
         {
             _logger.LogError(ex, "Error in CallLegacyGradingLogic");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// List grading results với pagination
+    /// </summary>
+    [HttpGet("grading-results")]
+    [ProducesResponseType(typeof(GradingResultListResponse), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 500)]
+    public async Task<IActionResult> ListGradingResults(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        try
+        {
+            var result = await _storageService.ListGradingResultsAsync(page, pageSize);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error listing grading results");
+            return StatusCode(500, new ErrorResponse
+            {
+                Error = "ListError",
+                Message = "An error occurred while listing grading results",
+                Details = ex.Message,
+                TraceId = HttpContext.TraceIdentifier
+            });
+        }
+    }
+
+    /// <summary>
+    /// Get grading result detail by ID
+    /// </summary>
+    [HttpGet("grading-results/{id}")]
+    [ProducesResponseType(typeof(GradingResponseV2), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 404)]
+    [ProducesResponseType(typeof(ErrorResponse), 500)]
+    public async Task<IActionResult> GetGradingResult(string id)
+    {
+        try
+        {
+            var result = await _storageService.GetGradingResultAsync(id);
+            
+            if (result == null)
+            {
+                return NotFound(new ErrorResponse
+                {
+                    Error = "NotFound",
+                    Message = $"Grading result with ID '{id}' not found",
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            return Ok(result.Response);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting grading result: {Id}", id);
+            return StatusCode(500, new ErrorResponse
+            {
+                Error = "GetError",
+                Message = "An error occurred while getting grading result",
+                Details = ex.Message,
+                TraceId = HttpContext.TraceIdentifier
+            });
         }
     }
 }

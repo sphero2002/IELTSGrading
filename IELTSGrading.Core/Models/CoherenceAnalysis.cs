@@ -134,6 +134,9 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("ImprovedReference")]
         public string ImprovedReference { get; set; } = string.Empty;
 
+        [JsonPropertyName("ReferencePhrase")]
+        public string ReferencePhrase { get; set; } = string.Empty; // Cụm từ đầy đủ chứa reference (ví dụ: "it gives people an opportunity")
+
         [JsonPropertyName("OriginalSentence")]
         public string OriginalSentence { get; set; } = string.Empty;
 

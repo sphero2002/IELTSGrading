@@ -169,6 +169,7 @@ export type WritingGradeResult = {
     lexicalResource: CriteriaDetail;
     grammarAccuracy: CriteriaDetail;
   };
+  prompt: string;
   processingTime: string;
   timestamp: string;
 };
@@ -213,20 +214,17 @@ export async function gradeWritingV2(
   );
   formData.append("SentencesPerChunk", String(body.sentencesPerChunk ?? 5));
 
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5050";
-  const response = await fetch(
-    `${apiBaseUrl}/api/demo/grade-essay-v2`,
-    {
-      method: "POST",
-      body: formData,
-      // Không set timeout để API có thể chạy lâu
-      signal: undefined,
-    }
-  );
+  // Use Next.js API route to proxy request (hides backend URL from client)
+  const response = await fetch("/api/writing/grade", {
+    method: "POST",
+    body: formData,
+    // Không set timeout để API có thể chạy lâu
+    signal: undefined,
+  });
 
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.message || "Failed to grade essay");
+    throw new Error(error.message || error.error || "Failed to grade essay");
   }
 
   return await response.json();
@@ -234,3 +232,69 @@ export async function gradeWritingV2(
 
 // Default function (v2)
 export const gradeWriting = gradeWritingV2;
+
+// Grading Result List Types
+export type GradingResultListItem = {
+  id: string;
+  overallScore: number;
+  prompt: string;
+  createdAt: string;
+  processingTime: string;
+};
+
+export type GradingResultListResponse = {
+  items: GradingResultListItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+// Get list of grading results
+export async function getGradingResultsList(
+  page: number = 1,
+  pageSize: number = 20
+): Promise<GradingResultListResponse> {
+  // Use Next.js API route to proxy request (hides backend URL from client)
+  const response = await fetch(
+    `/api/writing/results?page=${page}&pageSize=${pageSize}`,
+    {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+      },
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(
+      error.message || error.error || "Failed to fetch grading results list"
+    );
+  }
+
+  return await response.json();
+}
+
+// Get specific grading result by ID
+export async function getGradingResultById(
+  id: string
+): Promise<WritingGradeResult> {
+  // Use Next.js API route to proxy request (hides backend URL from client)
+  const response = await fetch(`/api/writing/results/${id}`, {
+    method: "GET",
+    headers: {
+      accept: "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error(`Grading result with ID '${id}' not found`);
+    }
+    const error = await response.json();
+    throw new Error(error.message || error.error || "Failed to fetch grading result");
+  }
+
+  return await response.json();
+}

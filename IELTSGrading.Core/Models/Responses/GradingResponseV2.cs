@@ -13,6 +13,8 @@ public class GradingResponseV2
     
     // Detailed analysis cho từng criteria - luôn có 4 phần
     public required CriteriaDetailsDto CriteriaDetails { get; set; }
+
+    public required string Prompt { get; set; }
     
     // Metadata
     public required string ProcessingTime { get; set; }

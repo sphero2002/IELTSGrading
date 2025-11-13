@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 type WritingFormValues = {
   prompt: string;
   essay: string;
-  language: "Vietnamese" | "English";
 };
 
 export type WritingPracticeFormProps = {
@@ -37,7 +36,6 @@ export default function WritingPracticeForm({
     defaultValues: {
       prompt: defaultPrompt,
       essay: defaultEssay,
-      language: "English",
     },
     mode: "onBlur",
   });
@@ -60,13 +58,13 @@ export default function WritingPracticeForm({
       <h2 className="text-xl font-semibold mb-4">Writing Practice Form</h2>
       <form className="w-full max-w-3xl space-y-6" noValidate>
         <div className="space-y-2">
-          <Label htmlFor="prompt">Đề bài</Label>
+          <Label htmlFor="prompt">Writing Prompt</Label>
           <Input
             id="prompt"
-            placeholder="Nhập đề bài viết..."
+            placeholder="Enter writing prompt..."
             {...register("prompt", {
-              required: "Vui lòng nhập đề bài.",
-              minLength: { value: 3, message: "Đề bài quá ngắn." },
+              required: "Please enter a prompt.",
+              minLength: { value: 3, message: "Prompt is too short." },
             })}
           />
           {errors.prompt && (
@@ -75,43 +73,28 @@ export default function WritingPracticeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="essay">Bài làm</Label>
+          <Label htmlFor="essay">Essay</Label>
           <Textarea
             id="essay"
-            placeholder="Nhập bài làm tiếng Anh của học sinh..."
+            placeholder="Enter student's English essay..."
             className="min-h-[240px]"
             maxLength={maxEssayChars}
             {...register("essay", {
-              required: "Vui lòng nhập bài làm.",
-              minLength: { value: 10, message: "Bài làm quá ngắn." },
+              required: "Please enter an essay.",
+              minLength: { value: 10, message: "Essay is too short." },
               validate: (value) =>
                 value.trim().length <= maxEssayChars ||
-                `Bài làm không được vượt quá ${maxEssayChars} ký tự`,
+                `Essay must not exceed ${maxEssayChars} characters`,
             })}
           />
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>
-              Ký tự: {essayValue.trim().length}/{maxEssayChars}
+              Characters: {essayValue.trim().length}/{maxEssayChars}
             </span>
             {errors.essay && (
               <p className="text-red-600">{errors.essay.message as string}</p>
             )}
           </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="language">Ngôn ngữ phản hồi</Label>
-          <select
-            id="language"
-            {...register("language", { required: "Vui lòng chọn ngôn ngữ." })}
-            className="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="Vietnamese">Tiếng Việt</option>
-            <option value="English">English</option>
-          </select>
-          {errors.language && (
-            <p className="text-sm text-red-600">{errors.language.message}</p>
-          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -124,10 +107,10 @@ export default function WritingPracticeForm({
             {isSubmitting || isLoading ? (
               <div className="flex items-center gap-2">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                <span>Đang chấm điểm...</span>
+                <span>Grading...</span>
               </div>
             ) : (
-              "Chấm điểm"
+              "Grade"
             )}
           </Button>
           <Button
@@ -135,7 +118,7 @@ export default function WritingPracticeForm({
             variant="outline"
             onClick={() => window?.history?.back?.()}
           >
-            Quay lại
+            Back
           </Button>
         </div>
       </form>

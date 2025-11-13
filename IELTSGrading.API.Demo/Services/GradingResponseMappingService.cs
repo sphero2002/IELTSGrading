@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using IELTSGrading.Core.Extensions;
 using IELTSGrading.Core.Models.Enums;
 
@@ -18,7 +19,7 @@ public class GradingResponseMappingService
     /// <summary>
     /// Map GradingResponse cũ sang GradingResponseV2 với position information
     /// </summary>
-    public GradingResponseV2 MapToV2(GradingResponse originalResponse, string essayText)
+    public GradingResponseV2 MapToV2(GradingResponse originalResponse, string essayText, string prompt)
     {
         _logger.LogInformation("Starting mapping to GradingResponseV2");
         
@@ -52,7 +53,7 @@ public class GradingResponseMappingService
                 LexicalResource = MapLexicalResourceDetail(originalResponse.LexicalResourceDetail, paragraphs),
                 GrammarAccuracy = MapGrammarDetail(originalResponse.GrammarDetail, paragraphs)
             },
-            
+            Prompt = prompt,
             ProcessingTime = originalResponse.ProcessingTime,
             Timestamp = originalResponse.Timestamp
         };
@@ -757,13 +758,81 @@ public class GradingResponseMappingService
     /// </summary>
     private IssueDto? MapCohesiveDeviceToIssue(CohesiveDeviceAnalysisDto device, List<ParagraphDto> paragraphs)
     {
-        var (paragraph, sentence) = FindSentenceByContent(paragraphs, device.OriginalSentence);
-        if (sentence == null) return null;
+        if (string.IsNullOrEmpty(device.OriginalUsage))
+        {
+            _logger.LogWarning("MapCohesiveDeviceToIssue: OriginalUsage is empty, skipping");
+            return null;
+        }
         
-        // Tìm vị trí chính xác của device trong sentence
-        var wordPosition = TextPositionHelper.FindWordPosition(
-            new SentencePosition { Text = sentence.OriginalText, StartPosition = sentence.StartPosition, EndPosition = sentence.EndPosition },
+        // Step 1: Tìm sentence chứa OriginalSentence
+        var (paragraph, sentence) = FindSentenceByContent(paragraphs, device.OriginalSentence);
+        
+        // Step 2: Validate: OriginalUsage phải tồn tại trong sentence tìm được
+        if (sentence != null)
+        {
+            var wordPosition = TextPositionHelper.FindWordPosition(
+                new SentencePosition { Text = sentence.OriginalText, StartPosition = sentence.StartPosition, EndPosition = sentence.EndPosition },
+                device.OriginalUsage);
+            
+            // Nếu tìm thấy usage trong sentence, return issue
+            if (wordPosition != null)
+            {
+                return new IssueDto
+                {
+                    Id = $"coh_{Guid.NewGuid().ToString()[..8]}",
+                    Type = "coherence",
+                    Severity = device.QualityLevel.ToSeverity(),
+                    Position = new PositionDto
+                    {
+                        Start = wordPosition.StartPosition,
+                        End = wordPosition.EndPosition,
+                        Text = device.OriginalUsage
+                    },
+                    Correction = new CorrectionDto
+                    {
+                        SuggestedText = device.ImprovedUsage,
+                        Alternatives = device.AlternativeDevices,
+                        Explanation = device.Explanation
+                    },
+                    Metadata = new IssueMetadataDto
+                    {
+                        CanAutoFix = true,
+                        HighlightColor = device.QualityLevel.ToHighlightColor(),
+                        Category = $"Cohesive Device - {device.DeviceType}",
+                        OriginalSentence = device.OriginalSentence,
+                        CorrectedSentence = device.ImprovedSentence
+                    }
+                };
+            }
+            
+            // Nếu không tìm thấy trong sentence, log warning và thử tìm sentence chứa usage trực tiếp
+            _logger.LogWarning(
+                "MapCohesiveDeviceToIssue: OriginalUsage '{Usage}' not found in OriginalSentence '{Sentence}'. Trying to find sentence containing usage.",
+                device.OriginalUsage, device.OriginalSentence);
+        }
+        
+        // Step 3: Fallback: Tìm sentence chứa trực tiếp OriginalUsage
+        var usageSentence = FindSentenceContainingReference(paragraphs, device.OriginalUsage);
+        if (usageSentence == null)
+        {
+            _logger.LogWarning(
+                "MapCohesiveDeviceToIssue: Cannot find sentence containing OriginalUsage '{Usage}'. Skipping issue.",
+                device.OriginalUsage);
+            return null;
+        }
+        
+        // Tìm vị trí của usage trong sentence này
+        var fallbackWordPosition = TextPositionHelper.FindWordPosition(
+            new SentencePosition { Text = usageSentence.OriginalText, StartPosition = usageSentence.StartPosition, EndPosition = usageSentence.EndPosition },
             device.OriginalUsage);
+        
+        if (fallbackWordPosition == null)
+        {
+            _logger.LogWarning(
+                "MapCohesiveDeviceToIssue: Cannot find position of '{Usage}' in found sentence. Skipping issue.",
+                device.OriginalUsage);
+            return null;
+        }
         
         return new IssueDto
         {
@@ -772,8 +841,8 @@ public class GradingResponseMappingService
             Severity = device.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
-                Start = wordPosition?.StartPosition ?? sentence.StartPosition,
-                End = wordPosition?.EndPosition ?? sentence.EndPosition,
+                Start = fallbackWordPosition.StartPosition,
+                End = fallbackWordPosition.EndPosition,
                 Text = device.OriginalUsage
             },
             Correction = new CorrectionDto
@@ -787,7 +856,7 @@ public class GradingResponseMappingService
                 CanAutoFix = true,
                 HighlightColor = device.QualityLevel.ToHighlightColor(),
                 Category = $"Cohesive Device - {device.DeviceType}",
-                OriginalSentence = device.OriginalSentence,
+                OriginalSentence = usageSentence.OriginalText, // Use actual sentence found
                 CorrectedSentence = device.ImprovedSentence
             }
         };
@@ -834,12 +903,121 @@ public class GradingResponseMappingService
     /// </summary>
     private IssueDto? MapReferencingToIssue(ReferencingAnalysisDto reference, List<ParagraphDto> paragraphs)
     {
-        var (paragraph, sentence) = FindSentenceByContent(paragraphs, reference.OriginalSentence);
-        if (sentence == null) return null;
+        if (string.IsNullOrEmpty(reference.OriginalReference))
+        {
+            _logger.LogWarning("MapReferencingToIssue: OriginalReference is empty, skipping");
+            return null;
+        }
         
-        var wordPosition = TextPositionHelper.FindWordPosition(
-            new SentencePosition { Text = sentence.OriginalText, StartPosition = sentence.StartPosition, EndPosition = sentence.EndPosition },
-            reference.OriginalReference);
+        SentenceDto? targetSentence = null;
+        WordPosition? wordPosition = null;
+        
+        // Step 1: Ưu tiên tìm sentence bằng OriginalSentence và ImprovedSentence (so sánh diff)
+        if (!string.IsNullOrEmpty(reference.OriginalSentence) && !string.IsNullOrEmpty(reference.ImprovedSentence))
+        {
+            var (paragraph, sentence) = FindSentenceByContent(paragraphs, reference.OriginalSentence);
+            
+            if (sentence != null)
+            {
+                // Thử tìm vị trí bằng cách so sánh OriginalSentence và ImprovedSentence
+                var diffPosition = FindReferencePositionByDiff(
+                    sentence,
+                    reference.OriginalSentence,
+                    reference.ImprovedSentence,
+                    reference.OriginalReference);
+                
+                if (diffPosition != null)
+                {
+                    targetSentence = sentence;
+                    wordPosition = diffPosition;
+                    _logger.LogInformation(
+                        "MapReferencingToIssue: Found position using OriginalSentence/ImprovedSentence diff for '{Reference}'",
+                        reference.OriginalReference);
+                }
+                else
+                {
+                    // Fallback: Tìm trực tiếp OriginalReference trong sentence
+                    var foundPosition = TextPositionHelper.FindWordPosition(
+                        new SentencePosition { Text = sentence.OriginalText, StartPosition = sentence.StartPosition, EndPosition = sentence.EndPosition },
+                        reference.OriginalReference);
+                    
+                    if (foundPosition != null)
+                    {
+                        targetSentence = sentence;
+                        wordPosition = foundPosition;
+                        _logger.LogInformation(
+                            "MapReferencingToIssue: Found position directly in OriginalSentence for '{Reference}'",
+                            reference.OriginalReference);
+                    }
+                }
+            }
+        }
+        
+        // Step 2: Nếu không tìm được từ OriginalSentence, thử dùng ReferencePhrase
+        if (targetSentence == null || wordPosition == null)
+        {
+            if (!string.IsNullOrEmpty(reference.ReferencePhrase))
+            {
+                targetSentence = FindSentenceContainingPhrase(paragraphs, reference.ReferencePhrase);
+                if (targetSentence != null)
+                {
+                    wordPosition = TextPositionHelper.FindWordPosition(
+                        new SentencePosition { Text = targetSentence.OriginalText, StartPosition = targetSentence.StartPosition, EndPosition = targetSentence.EndPosition },
+                        reference.OriginalReference);
+                    
+                    if (wordPosition != null)
+                    {
+                        _logger.LogInformation(
+                            "MapReferencingToIssue: Found sentence from ReferencePhrase '{Phrase}'",
+                            reference.ReferencePhrase);
+                    }
+                }
+            }
+        }
+        
+        // Step 3: Fallback - thử extract context phrase từ explanation
+        if (targetSentence == null || wordPosition == null)
+        {
+            var contextPhrase = ExtractContextPhraseFromExplanation(reference.Explanation, reference.OriginalReference);
+            if (!string.IsNullOrEmpty(contextPhrase))
+            {
+                targetSentence = FindSentenceContainingPhrase(paragraphs, contextPhrase);
+                if (targetSentence != null)
+                {
+                    wordPosition = TextPositionHelper.FindWordPosition(
+                        new SentencePosition { Text = targetSentence.OriginalText, StartPosition = targetSentence.StartPosition, EndPosition = targetSentence.EndPosition },
+                        reference.OriginalReference);
+                    
+                    if (wordPosition != null)
+                    {
+                        _logger.LogInformation(
+                            "MapReferencingToIssue: Found sentence from explanation context phrase '{Phrase}'",
+                            contextPhrase);
+                    }
+                }
+            }
+        }
+        
+        // Step 4: Fallback: Tìm sentence chứa trực tiếp OriginalReference
+        if (targetSentence == null || wordPosition == null)
+        {
+            targetSentence = FindSentenceContainingReference(paragraphs, reference.OriginalReference);
+            if (targetSentence != null)
+            {
+                wordPosition = TextPositionHelper.FindWordPosition(
+                    new SentencePosition { Text = targetSentence.OriginalText, StartPosition = targetSentence.StartPosition, EndPosition = targetSentence.EndPosition },
+                    reference.OriginalReference);
+            }
+        }
+        
+        // Step 5: Nếu vẫn không tìm được, skip
+        if (targetSentence == null || wordPosition == null)
+        {
+            _logger.LogWarning(
+                "MapReferencingToIssue: Cannot find sentence containing OriginalReference '{Reference}'. Skipping issue.",
+                reference.OriginalReference);
+            return null;
+        }
         
         return new IssueDto
         {
@@ -848,8 +1026,8 @@ public class GradingResponseMappingService
             Severity = reference.QualityLevel.ToSeverity(),
             Position = new PositionDto
             {
-                Start = wordPosition?.StartPosition ?? sentence.StartPosition,
-                End = wordPosition?.EndPosition ?? sentence.EndPosition,
+                Start = wordPosition.StartPosition,
+                End = wordPosition.EndPosition,
                 Text = reference.OriginalReference
             },
             Correction = new CorrectionDto
@@ -863,10 +1041,261 @@ public class GradingResponseMappingService
                 CanAutoFix = true,
                 HighlightColor = reference.QualityLevel.ToHighlightColor(),
                 Category = $"Referencing - {reference.ReferenceType}",
-                OriginalSentence = reference.OriginalSentence,
+                OriginalSentence = targetSentence.OriginalText, // Use actual sentence found
                 CorrectedSentence = reference.ImprovedSentence
             }
         };
+    }
+    
+    /// <summary>
+    /// Tìm vị trí của reference bằng cách so sánh OriginalSentence và ImprovedSentence
+    /// </summary>
+    private WordPosition? FindReferencePositionByDiff(
+        SentenceDto sentence,
+        string originalSentence,
+        string improvedSentence,
+        string originalReference)
+    {
+        if (string.IsNullOrEmpty(originalSentence) || string.IsNullOrEmpty(improvedSentence) || string.IsNullOrEmpty(originalReference))
+            return null;
+        
+        // Clean texts để so sánh
+        var cleanOriginal = CleanTextForMatching(originalSentence);
+        var cleanImproved = CleanTextForMatching(improvedSentence);
+        var cleanSentence = CleanTextForMatching(sentence.OriginalText);
+        
+        // Kiểm tra xem sentence có match với originalSentence không
+        if (!IsSentenceMatchCleaned(cleanSentence, cleanOriginal))
+            return null;
+        
+        // Strategy 1: Tìm OriginalReference trực tiếp trong sentence (ưu tiên nhất)
+        var directIndex = sentence.OriginalText.IndexOf(originalReference, StringComparison.OrdinalIgnoreCase);
+        if (directIndex >= 0)
+        {
+            // Verify: Kiểm tra xem reference này có nằm trong phần khác biệt giữa original và improved không
+            var diffRange = FindDifferenceRange(originalSentence, improvedSentence);
+            if (diffRange.HasValue)
+            {
+                // Map index từ sentence về originalSentence để so sánh
+                var sentenceInOriginal = originalSentence.IndexOf(sentence.OriginalText, StringComparison.OrdinalIgnoreCase);
+                if (sentenceInOriginal >= 0)
+                {
+                    var referenceInOriginal = sentenceInOriginal + directIndex;
+                    // Kiểm tra xem reference có nằm trong diff range không
+                    if (referenceInOriginal >= diffRange.Value.Start && referenceInOriginal <= diffRange.Value.End)
+                    {
+                        return new WordPosition
+                        {
+                            Word = originalReference,
+                            StartPosition = sentence.StartPosition + directIndex,
+                            EndPosition = sentence.StartPosition + directIndex + originalReference.Length,
+                            RelativeStartInSentence = directIndex,
+                            RelativeEndInSentence = directIndex + originalReference.Length
+                        };
+                    }
+                }
+            }
+            
+            // Nếu không có diff range rõ ràng, vẫn dùng direct index
+            return new WordPosition
+            {
+                Word = originalReference,
+                StartPosition = sentence.StartPosition + directIndex,
+                EndPosition = sentence.StartPosition + directIndex + originalReference.Length,
+                RelativeStartInSentence = directIndex,
+                RelativeEndInSentence = directIndex + originalReference.Length
+            };
+        }
+        
+        // Strategy 2: Tìm phần khác biệt và kiểm tra xem có chứa OriginalReference không
+        var diffRange2 = FindDifferenceRange(originalSentence, improvedSentence);
+        if (diffRange2.HasValue)
+        {
+            var diffText = originalSentence.Substring(diffRange2.Value.Start, diffRange2.Value.End - diffRange2.Value.Start).Trim();
+            
+            // Kiểm tra xem diffText có chứa OriginalReference không
+            if (diffText.Contains(originalReference, StringComparison.OrdinalIgnoreCase))
+            {
+                // Tìm vị trí của OriginalReference trong sentence
+                var referenceIndex = sentence.OriginalText.IndexOf(originalReference, StringComparison.OrdinalIgnoreCase);
+                if (referenceIndex >= 0)
+                {
+                    return new WordPosition
+                    {
+                        Word = originalReference,
+                        StartPosition = sentence.StartPosition + referenceIndex,
+                        EndPosition = sentence.StartPosition + referenceIndex + originalReference.Length,
+                        RelativeStartInSentence = referenceIndex,
+                        RelativeEndInSentence = referenceIndex + originalReference.Length
+                    };
+                }
+            }
+        }
+        
+        return null;
+    }
+    
+    /// <summary>
+    /// Tìm range (start, end) của phần khác biệt giữa hai câu
+    /// </summary>
+    private (int Start, int End)? FindDifferenceRange(string text1, string text2)
+    {
+        if (string.IsNullOrEmpty(text1) || string.IsNullOrEmpty(text2))
+            return null;
+        
+        var diffStart = FindFirstDifferenceIndex(text1, text2);
+        var diffEnd = FindLastDifferenceIndex(text1, text2);
+        
+        if (diffStart < 0 || diffEnd < 0 || diffStart >= diffEnd)
+            return null;
+        
+        return (diffStart, diffEnd);
+    }
+    
+    /// <summary>
+    /// Tìm index của ký tự đầu tiên khác biệt giữa hai string
+    /// </summary>
+    private int FindFirstDifferenceIndex(string text1, string text2)
+    {
+        if (string.IsNullOrEmpty(text1) || string.IsNullOrEmpty(text2))
+            return -1;
+        
+        var minLength = Math.Min(text1.Length, text2.Length);
+        
+        // Tìm từ đầu
+        for (int i = 0; i < minLength; i++)
+        {
+            if (char.ToLowerInvariant(text1[i]) != char.ToLowerInvariant(text2[i]))
+            {
+                // Lùi lại để tìm đầu của word/phrase
+                while (i > 0 && char.IsLetterOrDigit(text1[i - 1]))
+                    i--;
+                return i;
+            }
+        }
+        
+        // Nếu một string ngắn hơn, phần khác biệt bắt đầu từ minLength
+        if (text1.Length != text2.Length)
+            return minLength;
+        
+        return -1; // Không có khác biệt
+    }
+    
+    /// <summary>
+    /// Tìm index của ký tự cuối cùng khác biệt giữa hai string
+    /// </summary>
+    private int FindLastDifferenceIndex(string text1, string text2)
+    {
+        if (string.IsNullOrEmpty(text1) || string.IsNullOrEmpty(text2))
+            return -1;
+        
+        var maxLength = Math.Max(text1.Length, text2.Length);
+        var minLength = Math.Min(text1.Length, text2.Length);
+        
+        // Tìm từ cuối
+        for (int i = 0; i < minLength; i++)
+        {
+            var idx1 = text1.Length - 1 - i;
+            var idx2 = text2.Length - 1 - i;
+            
+            if (char.ToLowerInvariant(text1[idx1]) != char.ToLowerInvariant(text2[idx2]))
+            {
+                // Tiến lên để tìm cuối của word/phrase
+                var endIdx = idx1 + 1;
+                while (endIdx < text1.Length && char.IsLetterOrDigit(text1[endIdx]))
+                    endIdx++;
+                return endIdx;
+            }
+        }
+        
+        // Nếu một string dài hơn, phần khác biệt kết thúc ở maxLength
+        if (text1.Length != text2.Length)
+            return maxLength;
+        
+        return -1; // Không có khác biệt
+    }
+    
+    /// <summary>
+    /// Extract context phrase từ explanation (ví dụ: "it gives people an opportunity" từ explanation)
+    /// </summary>
+    private string? ExtractContextPhraseFromExplanation(string explanation, string reference)
+    {
+        if (string.IsNullOrEmpty(explanation) || string.IsNullOrEmpty(reference))
+            return null;
+        
+        // Tìm pattern: 'reference' in 'phrase' hoặc "reference" in "phrase"
+        var pattern = $@"['""]({Regex.Escape(reference)}[^'""]{{3,50}})['""]";
+        var match = Regex.Match(explanation, pattern, RegexOptions.IgnoreCase);
+        
+        if (match.Success && match.Groups.Count > 1)
+        {
+            var phrase = match.Groups[1].Value.Trim();
+            // Đảm bảo phrase bắt đầu bằng reference
+            if (phrase.StartsWith(reference, StringComparison.OrdinalIgnoreCase))
+            {
+                return phrase;
+            }
+        }
+        
+        return null;
+    }
+    
+    /// <summary>
+    /// Tìm sentence chứa phrase cụ thể
+    /// </summary>
+    private SentenceDto? FindSentenceContainingPhrase(List<ParagraphDto> paragraphs, string phrase)
+    {
+        if (string.IsNullOrEmpty(phrase)) return null;
+        
+        var cleanPhrase = CleanTextForMatching(phrase);
+        
+        foreach (var paragraph in paragraphs)
+        {
+            foreach (var sentence in paragraph.Sentences)
+            {
+                var cleanSentence = CleanTextForMatching(sentence.OriginalText);
+                // Check if sentence contains the phrase
+                if (cleanSentence.Contains(cleanPhrase, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Verify the phrase actually exists in the original sentence
+                    if (sentence.OriginalText.Contains(phrase, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return sentence;
+                    }
+                }
+            }
+        }
+        
+        return null;
+    }
+    
+    /// <summary>
+    /// Tìm sentence chứa reference word/phrase
+    /// </summary>
+    private SentenceDto? FindSentenceContainingReference(List<ParagraphDto> paragraphs, string reference)
+    {
+        if (string.IsNullOrEmpty(reference)) return null;
+        
+        var cleanReference = CleanTextForMatching(reference);
+        
+        foreach (var paragraph in paragraphs)
+        {
+            foreach (var sentence in paragraph.Sentences)
+            {
+                var cleanSentence = CleanTextForMatching(sentence.OriginalText);
+                // Check if sentence contains the reference
+                if (cleanSentence.Contains(cleanReference, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Verify the reference actually exists in the original sentence (not just cleaned)
+                    if (sentence.OriginalText.Contains(reference, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return sentence;
+                    }
+                }
+            }
+        }
+        
+        return null;
     }
     
     /// <summary>
