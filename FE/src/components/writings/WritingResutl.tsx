@@ -43,12 +43,23 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     null
   );
   const [hoveredIssue, setHoveredIssue] = React.useState<Issue | null>(null);
-  const [tooltipPos, setTooltipPos] = React.useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
+  const [tooltipPosition, setTooltipPosition] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const tooltipRef = React.useRef<HTMLDivElement | null>(null);
   const [showAnalysis, setShowAnalysis] = React.useState(true);
   const tabContentRef = React.useRef<HTMLDivElement>(null);
+  const tabButtonRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+  const tabsContainerRef = React.useRef<HTMLDivElement>(null);
+  const [indicatorStyle, setIndicatorStyle] = React.useState<{
+    left: number;
+    width: number;
+    color: string;
+    shadow: string;
+  }>({ left: 0, width: 0, color: "#f97316", shadow: "0 2px 8px rgba(249, 115, 22, 0.4)" });
+  const scrollToIssueRef = React.useRef<string | null>(null);
+  const isScrollingToIssueRef = React.useRef(false);
+  const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  const clickDebounceRef = React.useRef<NodeJS.Timeout | null>(null);
+  const previousTabRef = React.useRef<CriterionKey | "overview">("lexical");
 
   // Track selected sentence range for left-side focus
   const [selectedSentenceRange, setSelectedSentenceRange] = React.useState<{
@@ -73,9 +84,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
   const selectIssueAndSentence = (issue: any) => {
     setSelectedIssueId((prev) => {
+      // Toggle: if clicking the same issue, deselect it
       const next = prev === issue?.id ? null : issue?.id;
       if (next === null) {
         setSelectedSentenceRange(null);
+        scrollToIssueRef.current = null;
       } else {
         const range = getSentenceRangeForIssue(issue, currentAnswer);
         setSelectedSentenceRange(range);
@@ -95,6 +108,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         ) {
           setActiveTab("coherence");
         }
+        scrollToIssueRef.current = next;
+        isScrollingToIssueRef.current = true;
       }
       return next;
     });
@@ -109,46 +124,256 @@ const WritingResutl: React.FC<WritingResultProps> = ({
     }
   }, [apiResponse, submittedEssay]);
 
-  // Scroll to selected issue when selectedIssueId changes
+  // Scroll to selected issue when selectedIssueId or activeTab changes
   React.useEffect(() => {
-    if (selectedIssueId && tabContentRef.current) {
-      console.log("Scrolling to issue:", selectedIssueId);
-      // Wait for tab content to render
-      setTimeout(() => {
-        const selectedElement = tabContentRef.current?.querySelector(
-          `[data-issue-id="${selectedIssueId}"]`
-        );
-        console.log("Found element:", selectedElement);
-        if (selectedElement) {
-          selectedElement.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          // Also add a visual highlight
-          selectedElement.classList.add("ring-2", "ring-blue-400");
-          setTimeout(() => {
-            selectedElement.classList.remove("ring-2", "ring-blue-400");
-          }, 2000);
-        } else {
-          console.log("Element not found, trying alternative selector");
-          // Try to find by issue ID in a different way
-          const allElements =
-            tabContentRef.current?.querySelectorAll("[data-issue-id]");
-          console.log("All elements with data-issue-id:", allElements);
-        }
-      }, 200);
+    if (!selectedIssueId || !tabContentRef.current) {
+      return;
     }
+
+    // Cancel any pending scroll operations
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = null;
+    }
+    
+    // Wait for tab content to render after tab switch
+    const scrollToIssue = (attempts = 0) => {
+      if (attempts > 15) {
+        isScrollingToIssueRef.current = false;
+        return; // Max 15 attempts (750ms)
+      }
+      
+      // Use single RAF for better performance
+      requestAnimationFrame(() => {
+        if (!tabContentRef.current || !selectedIssueId) {
+          isScrollingToIssueRef.current = false;
+          return;
+        }
+
+        // Try to find the issue element
+        const selectedElement = tabContentRef.current.querySelector(
+          `[data-issue-id="${selectedIssueId}"]`
+        ) as HTMLElement;
+        
+        if (selectedElement) {
+          // Calculate position for smooth scroll
+          const container = tabContentRef.current;
+          const elementRect = selectedElement.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+          const relativeTop = elementRect.top - containerRect.top + container.scrollTop;
+          
+          // Scroll to show the element with some padding at the top
+          const padding = 100;
+          const targetPosition = relativeTop - padding;
+          
+          // Smooth scroll
+          container.scrollTo({
+            top: Math.max(0, targetPosition),
+            behavior: "smooth",
+          });
+          
+          // Add visual highlight immediately
+          selectedElement.classList.add(
+            "ring-4", 
+            "ring-blue-500", 
+            "ring-opacity-75",
+            "transition-all", 
+            "duration-500",
+            "shadow-lg",
+            "shadow-blue-500/50"
+          );
+          
+          // Remove highlight after 2 seconds (reduced from 3)
+          setTimeout(() => {
+            selectedElement.classList.remove(
+              "ring-4",
+              "ring-blue-500",
+              "ring-opacity-75",
+              "ring-opacity-50",
+              "shadow-lg",
+              "shadow-blue-500/50"
+            );
+          }, 2000);
+          
+          scrollToIssueRef.current = selectedIssueId;
+          isScrollingToIssueRef.current = false;
+        } else if (attempts < 15) {
+          // Retry after a short delay if element not found
+          scrollTimeoutRef.current = setTimeout(() => scrollToIssue(attempts + 1), 50);
+        } else {
+          isScrollingToIssueRef.current = false;
+        }
+      });
+    };
+    
+    // Start scrolling with minimal delay
+    const initialDelay = scrollToIssueRef.current === selectedIssueId ? 0 : 100;
+    scrollTimeoutRef.current = setTimeout(() => scrollToIssue(), initialDelay);
+    
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+        scrollTimeoutRef.current = null;
+      }
+    };
   }, [selectedIssueId, activeTab]);
 
-  // Reset selection when switching tabs
+  // Reset selection when switching tabs manually (but not if we're scrolling to an issue)
   React.useEffect(() => {
-    setSelectedIssueId(null);
-    setSelectedSentenceRange(null);
+    // Only reset if tab changed manually (not due to issue selection)
+    const tabChangedManually = previousTabRef.current !== activeTab;
+    const wasScrollingToIssue = isScrollingToIssueRef.current || scrollToIssueRef.current !== null;
+    
+    // Update previous tab reference
+    previousTabRef.current = activeTab;
+    
+    // Only reset if user manually switched tab (not programmatically for issue selection)
+    if (tabChangedManually && !wasScrollingToIssue) {
+      // User manually switched tab, so deselect issue
+      setSelectedIssueId(null);
+      setSelectedSentenceRange(null);
+      scrollToIssueRef.current = null;
+    }
+    
+    // Reset flag after a delay to allow scroll to complete
+    const resetTimeout = setTimeout(() => {
+      if (!scrollToIssueRef.current) {
+        isScrollingToIssueRef.current = false;
+      }
+    }, 500);
+    
+    return () => clearTimeout(resetTimeout);
+  }, [activeTab]);
+
+  // Hide tooltip and deselect issue on click outside
+  React.useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      // Hide tooltip
+      setHoveredIssue(null);
+      // Reset position when hiding
+      setTooltipPosition({ x: 0, y: 0 });
+
+      // Deselect issue if clicking outside of issue elements
+      const target = e.target as HTMLElement;
+      // Check if click is on an issue element (both in left column and right column)
+      const isIssueElement = target.closest('[data-issue-id]');
+      const isIssueHighlight = target.closest('span[data-issue-id]');
+      const isTabButton = target.closest('button[data-tab-button]') || target.closest('button')?.closest('[class*="tab"]');
+      
+      // If clicking on an issue element, don't deselect (handled by issue onClick)
+      if (isIssueElement || isIssueHighlight) {
+        return;
+      }
+      
+      // If clicking on tab button, don't deselect here (handled by tab onClick)
+      if (isTabButton) {
+        return;
+      }
+      
+      // Deselect if clicking anywhere else and there's a selected issue
+      if (selectedIssueId) {
+        // Only deselect if not clicking on interactive elements
+        const isInteractive = target.closest('button') || 
+                             target.closest('a') || 
+                             target.closest('[role="button"]') ||
+                             target.closest('input') ||
+                             target.closest('textarea') ||
+                             target.closest('select');
+        
+        if (!isInteractive) {
+          setSelectedIssueId(null);
+          setSelectedSentenceRange(null);
+          scrollToIssueRef.current = null;
+        }
+      }
+    };
+
+    // Add click listener to hide tooltip and deselect
+    document.addEventListener("click", handleClick, true);
+    return () => {
+      document.removeEventListener("click", handleClick, true);
+    };
+  }, [selectedIssueId]);
+
+  // Update indicator position when tab changes
+  React.useEffect(() => {
+    const updateIndicator = () => {
+      const activeButton = tabButtonRefs.current[activeTab];
+      const container = tabsContainerRef.current;
+      if (!activeButton || !container) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const buttonRect = activeButton.getBoundingClientRect();
+      const left = buttonRect.left - containerRect.left;
+      const width = buttonRect.width;
+
+      const colors: Record<string, { bg: string; shadow: string }> = {
+        lexical: {
+          bg: "#f97316",
+          shadow: "0 2px 8px rgba(249, 115, 22, 0.4)",
+        },
+        grammar: {
+          bg: "#ef4444",
+          shadow: "0 2px 8px rgba(239, 68, 68, 0.4)",
+        },
+        task: {
+          bg: "#3b82f6",
+          shadow: "0 2px 8px rgba(59, 130, 246, 0.4)",
+        },
+        coherence: {
+          bg: "#10b981",
+          shadow: "0 2px 8px rgba(16, 185, 129, 0.4)",
+        },
+      };
+      const color = colors[activeTab] || colors.lexical;
+
+      setIndicatorStyle({
+        left,
+        width,
+        color: color.bg,
+        shadow: color.shadow,
+      });
+    };
+
+    // Use requestAnimationFrame to ensure DOM is ready
+    requestAnimationFrame(() => {
+      updateIndicator();
+    });
+
+    // Update on window resize
+    const handleResize = () => {
+      requestAnimationFrame(() => {
+        updateIndicator();
+      });
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, [activeTab]);
 
   const overallScore = React.useMemo(() => {
     return apiResponse?.overall?.scores?.overall || 6.0;
   }, [apiResponse]);
+
+  // Memoize issue lookup for better performance
+  const issuesMapRef = React.useRef<Map<string, Issue>>(new Map());
+  React.useEffect(() => {
+    const map = new Map<string, Issue>();
+    getFilteredIssuesForActiveTab().forEach((issue) => {
+      map.set(issue.id, issue);
+    });
+    issuesMapRef.current = map;
+  }, [getFilteredIssuesForActiveTab]);
+
+  // Update tooltip position via state to prevent flickering
+  const updateTooltipPosition = React.useCallback((e: React.MouseEvent) => {
+    // Update position state immediately to prevent flickering at top-left corner
+    setTooltipPosition({ x: e.clientX + 12, y: e.clientY + 12 });
+    // Also update directly via DOM for smooth movement
+    if (tooltipRef.current) {
+      tooltipRef.current.style.left = `${e.clientX + 12}px`;
+      tooltipRef.current.style.top = `${e.clientY + 12}px`;
+    }
+  }, []);
 
   const tabs = TABS;
 
@@ -168,43 +393,231 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   // getFilteredIssuesForActiveTab is now provided by useFilteredIssues hook
 
   // Wrapper for highlightTextWithIssues to add onClick handlers
-  const highlightTextWithIssuesWithHandlers = (
-    text: string,
-    issues: Issue[]
-  ) => {
-    const highlighted = highlightTextWithIssues(text, issues, selectedIssueId);
-    // Add onClick handlers to highlighted spans
-    return React.Children.map(highlighted, (child) => {
-      if (React.isValidElement(child)) {
-        const props = child.props as { "data-issue-id"?: string };
-        if (props["data-issue-id"]) {
-          const issueId = props["data-issue-id"];
-          const issue = issues.find((i) => i.id === issueId);
-          if (issue) {
-            return React.cloneElement(child as React.ReactElement<any>, {
-              onClick: () => {
-                console.log("Clicked issue:", issue.id, issue.type);
-                selectIssueAndSentence(issue);
-              },
-              onMouseEnter: (e: React.MouseEvent) => {
-                // Ensure severity is mapped from qualityLevel if available
-                const normalizedIssue = issue.qualityLevel !== undefined && issue.qualityLevel !== null
-                  ? { ...issue, severity: getQualitySeverity(issue.qualityLevel) }
-                  : issue;
-                setHoveredIssue(normalizedIssue);
-                setTooltipPos({ x: e.clientX + 12, y: e.clientY + 12 });
-              },
-              onMouseMove: (e: React.MouseEvent) => {
-                setTooltipPos({ x: e.clientX + 12, y: e.clientY + 12 });
-              },
-              onMouseLeave: () => setHoveredIssue(null),
-            });
+  const highlightTextWithIssuesWithHandlers = React.useMemo(() => {
+    return (text: string, issues: Issue[]) => {
+      const highlighted = highlightTextWithIssues(
+        text, 
+        issues, 
+        selectedIssueId,
+        selectedSentenceRange
+      );
+      // Add onClick handlers to highlighted spans
+      return React.Children.map(highlighted, (child) => {
+        if (React.isValidElement(child)) {
+          const props = child.props as { "data-issue-id"?: string };
+          if (props["data-issue-id"]) {
+            const issueId = props["data-issue-id"];
+            const issue = issuesMapRef.current.get(issueId) || issues.find((i) => i.id === issueId);
+            if (issue) {
+              // Check if this issue's border is visible (not hidden)
+              let isBorderVisible = true;
+              if (selectedIssueId && selectedSentenceRange) {
+                // Check if this issue is in the same sentence as the selected issue
+                const issueStart = issue.position?.start ?? 0;
+                const issueEnd = issue.position?.end ?? 0;
+                const sentenceStart = selectedSentenceRange.start;
+                const sentenceEnd = selectedSentenceRange.end;
+                
+                // Issue is in the same sentence if it overlaps with the sentence range
+                const isInSameSentence = !(issueEnd <= sentenceStart || issueStart >= sentenceEnd);
+                isBorderVisible = isInSameSentence;
+              } else if (selectedIssueId) {
+                // Fallback: if no sentence range, only show the selected issue
+                isBorderVisible = selectedIssueId === issue.id;
+              }
+              
+              // Only add mouse event handlers if border is visible
+              const mouseHandlers = isBorderVisible ? {
+                onMouseEnter: (e: React.MouseEvent) => {
+                  // Update position first to prevent flickering
+                  updateTooltipPosition(e);
+                  // Then set hovered issue
+                  // Ensure severity is mapped from qualityLevel if available
+                  const normalizedIssue = issue.qualityLevel !== undefined && issue.qualityLevel !== null
+                    ? { ...issue, severity: getQualitySeverity(issue.qualityLevel) }
+                    : issue;
+                  setHoveredIssue(normalizedIssue);
+                },
+                onMouseMove: updateTooltipPosition,
+                onMouseLeave: () => {
+                  setHoveredIssue(null);
+                  // Reset position when leaving to prevent flickering on next hover
+                  setTooltipPosition({ x: 0, y: 0 });
+                },
+              } : {
+                // If border is hidden, prevent tooltip and make it non-interactive
+                onMouseEnter: () => {},
+                onMouseMove: () => {},
+                onMouseLeave: () => {},
+              };
+              
+              const childStyle = (child.props as any).style || {};
+              const finalStyle = isBorderVisible 
+                ? childStyle 
+                : { ...childStyle, pointerEvents: "none" as const };
+              
+              return React.cloneElement(child as React.ReactElement<any>, {
+                style: finalStyle,
+                onClick: (e: React.MouseEvent) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  
+                  // Debounce rapid clicks to prevent lag
+                  if (clickDebounceRef.current) {
+                    clearTimeout(clickDebounceRef.current);
+                  }
+                  
+                  clickDebounceRef.current = setTimeout(() => {
+                    // Hide tooltip immediately when clicking
+                    setHoveredIssue(null);
+                    // Reset position when hiding
+                    setTooltipPosition({ x: 0, y: 0 });
+                    
+                    // Toggle selection: if clicking the same issue, deselect it
+                    if (selectedIssueId === issue.id) {
+                      setSelectedIssueId(null);
+                      setSelectedSentenceRange(null);
+                      scrollToIssueRef.current = null;
+                      return;
+                    }
+                    
+                    // Determine which tab this issue belongs to
+                    const issueType = issue?.type || issue?.metadata?.category || "";
+                    let targetTab: CriterionKey | "overview" = activeTab;
+                    
+                    if (issueType === "vocabulary" || issueType === "lexical-resource" || issueType.includes("lexical")) {
+                      targetTab = "lexical";
+                    } else if (issueType === "grammar" || issueType === "grammar-accuracy" || issueType.includes("grammar")) {
+                      targetTab = "grammar";
+                    } else if (issueType === "task-response" || issueType.includes("task")) {
+                      targetTab = "task";
+                    } else if (issueType === "coherence-cohesion" || issueType === "coherence" || issueType.includes("coherence")) {
+                      targetTab = "coherence";
+                    }
+                    
+                    // For lexical and grammar tabs, we need to find the sentence analysis ID
+                    // because they use sa-lexical-... or sa-... format instead of issue.id
+                    let targetIssueId = issue.id;
+                    if (targetTab === "lexical" || targetTab === "grammar") {
+                      // Try to find matching sentence analysis by position
+                      const issueStart = issue?.position?.start ?? -1;
+                      const issueEnd = issue?.position?.end ?? -1;
+                      
+                      // Also try to get position from metadata if available
+                      const originalSentence = issue?.metadata?.originalSentence;
+                      let searchStart = issueStart;
+                      let searchEnd = issueEnd;
+                      
+                      if (originalSentence && currentAnswer) {
+                        const sentenceIndex = currentAnswer.indexOf(originalSentence);
+                        if (sentenceIndex >= 0) {
+                          searchStart = sentenceIndex;
+                          searchEnd = sentenceIndex + originalSentence.length;
+                        }
+                      }
+                      
+                      if (searchStart >= 0 && searchEnd > searchStart) {
+                        // Get sentence analysis data for the target tab
+                        const { detail: tabData } = getCriterionBundle(targetTab);
+                        const sentenceAnalysis = tabData?.sentenceAnalysis || [];
+                        
+                        // Find sentence analysis item that contains or overlaps with this issue
+                        // Try exact match first, then overlap
+                        let matchingIndex = -1;
+                        let bestMatch = -1;
+                        let bestOverlap = 0;
+                        
+                        for (let idx = 0; idx < sentenceAnalysis.length; idx++) {
+                          const sa = sentenceAnalysis[idx];
+                          const saStart = sa?.position?.start ?? -1;
+                          const saEnd = sa?.position?.end ?? -1;
+                          
+                          if (saStart >= 0 && saEnd > saStart) {
+                            // Check for exact containment (issue is within sentence)
+                            if (searchStart >= saStart && searchEnd <= saEnd) {
+                              matchingIndex = idx;
+                              break; // Found exact match, stop searching
+                            }
+                            
+                            // Check for overlap
+                            const overlapStart = Math.max(searchStart, saStart);
+                            const overlapEnd = Math.min(searchEnd, saEnd);
+                            if (overlapEnd > overlapStart) {
+                              const overlapSize = overlapEnd - overlapStart;
+                              if (overlapSize > bestOverlap) {
+                                bestOverlap = overlapSize;
+                                bestMatch = idx;
+                              }
+                            }
+                          }
+                        }
+                        
+                        if (matchingIndex < 0 && bestMatch >= 0) {
+                          matchingIndex = bestMatch;
+                        }
+                        
+                        if (matchingIndex >= 0) {
+                          const sa = sentenceAnalysis[matchingIndex];
+                          const saStart = sa?.position?.start ?? matchingIndex;
+                          const saEnd = sa?.position?.end ?? matchingIndex;
+                          if (targetTab === "lexical") {
+                            targetIssueId = `sa-lexical-${matchingIndex}-${saStart}-${saEnd}`;
+                          } else if (targetTab === "grammar") {
+                            targetIssueId = `sa-${matchingIndex}-${saStart}-${saEnd}`;
+                          }
+                        }
+                      }
+                    }
+                    
+                    // Mark that we're scrolling to an issue to prevent reset
+                    isScrollingToIssueRef.current = true;
+                    scrollToIssueRef.current = targetIssueId;
+                    
+                    // Switch tab first if needed, then select issue
+                    if (targetTab !== activeTab) {
+                      // Set flag before switching tab
+                      isScrollingToIssueRef.current = true;
+                      scrollToIssueRef.current = targetIssueId;
+                      setActiveTab(targetTab);
+                      // Wait for tab to switch and render before selecting issue
+                      setTimeout(() => {
+                        // For lexical/grammar, select by targetIssueId (sentence analysis ID)
+                        // For others, select by issue
+                        if (targetTab === "lexical" || targetTab === "grammar") {
+                          setSelectedIssueId(targetIssueId);
+                          // Get full sentence range, not just issue position
+                          const range = getSentenceRangeForIssue(issue, currentAnswer);
+                          setSelectedSentenceRange(range);
+                        } else {
+                          selectIssueAndSentence(issue);
+                        }
+                      }, 100);
+                    } else {
+                      // Select issue immediately if already on correct tab
+                      isScrollingToIssueRef.current = true;
+                      scrollToIssueRef.current = targetIssueId;
+                      // For lexical/grammar, select by targetIssueId (sentence analysis ID)
+                      // For others, select by issue
+                      if (targetTab === "lexical" || targetTab === "grammar") {
+                        setSelectedIssueId(targetIssueId);
+                        // Get full sentence range, not just issue position
+                        const range = getSentenceRangeForIssue(issue, currentAnswer);
+                        setSelectedSentenceRange(range);
+                      } else {
+                        selectIssueAndSentence(issue);
+                      }
+                    }
+                  }, 10); // 10ms debounce for faster response
+                },
+                ...mouseHandlers,
+              });
+            }
           }
         }
-      }
-      return child;
-    });
-  };
+        return child;
+      });
+    };
+  }, [selectedIssueId, selectedSentenceRange, selectIssueAndSentence, updateTooltipPosition]);
 
   // renderStatsSection and renderIssueDetails are now provided by components
 
@@ -224,19 +637,19 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         return (
           <div className="space-y-4">
             {/* Overall Feedback */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <h3 className="text-xl font-bold text-gray-900 mb-4">
                 Overall Feedback
               </h3>
-              <div className="text-gray-700 leading-relaxed">
+              <div className="text-gray-700 leading-relaxed text-base">
                 {apiResponse?.overall?.overallFeedback ||
                   "No overall feedback available"}
               </div>
             </div>
 
             {/* Issues Summary */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <h3 className="text-xl font-bold text-gray-900 mb-4">
                 Issues Summary
               </h3>
               <div className="grid grid-cols-3 gap-4">
@@ -271,8 +684,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             </div>
 
             {/* Issue Categories */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <h3 className="text-xl font-bold text-gray-900 mb-4">
                 Issue Categories
               </h3>
               <div className="grid grid-cols-3 gap-4">
@@ -327,23 +740,23 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         return (
           <div className="space-y-4">
             {/* Band Score & Overall Feedback */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <div className="flex flex-wrap justify-between gap-3 items-start mb-3">
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800">
+                  <h3 className="text-xl font-bold text-gray-900 mb-1">
                     Task Response
                   </h3>
                   {taskFeedback?.score && (
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-gray-500 font-medium">
                       {taskFeedback.score}
                     </div>
                   )}
                 </div>
               </div>
-              <div className="space-y-3 text-gray-700 leading-relaxed">
+              <div className="space-y-3 text-gray-700 leading-relaxed text-base">
                 <p>{primaryFeedback}</p>
                 {additionalFeedback && (
-                  <div className="p-3 bg-blue-50 border border-blue-100 rounded text-sm">
+                  <div className="p-4 bg-gradient-to-r from-blue-50 to-blue-100/50 border border-blue-200 rounded-lg text-sm shadow-sm">
                     {additionalFeedback}
                   </div>
                 )}
@@ -360,9 +773,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {(!taskData?.sentenceAnalysis ||
               taskData.sentenceAnalysis.length === 0) &&
               taskIssues.length > 0 && (
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                  <h4 className="text-lg font-semibold text-gray-800 mb-3">
-                    🔍 Specific Issues
+                <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                  <h4 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <span className="text-xl">🔍</span>
+                    Specific Issues
                   </h4>
                   <div className="space-y-4">
                     {mergeIssuesBySentence(taskIssues, currentAnswer, getSentenceRangeForIssue).map(
@@ -375,12 +789,37 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           <div
                             key={index}
                             data-issue-id={first.id}
-                            className={`bg-blue-50 border-l-4 border-blue-500 p-4 rounded cursor-pointer transition-colors transform duration-200 ${
+                            className={`bg-gradient-to-r from-blue-50 to-white border-l-4 border-blue-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
                               isSelectedGroup
-                                ? "bg-blue-100 ring-2 ring-blue-300 shadow-sm scale-[1.01]"
-                                : "hover:bg-blue-100"
+                                ? "bg-gradient-to-r from-blue-100 to-blue-50 ring-2 ring-blue-300 shadow-md"
+                                : "hover:bg-gradient-to-r hover:from-blue-100 hover:to-blue-50 hover:shadow-md"
                             }`}
-                            onClick={() => selectIssueAndSentence(first)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              
+                              // Debounce rapid clicks to prevent lag
+                              if (clickDebounceRef.current) {
+                                clearTimeout(clickDebounceRef.current);
+                              }
+                              
+                              clickDebounceRef.current = setTimeout(() => {
+                                // Toggle selection: if clicking the same issue, deselect it
+                                if (selectedIssueId === first.id) {
+                                  setSelectedIssueId(null);
+                                  setSelectedSentenceRange(null);
+                                  scrollToIssueRef.current = null;
+                                  return;
+                                }
+                                
+                                // Mark that we're scrolling to an issue
+                                isScrollingToIssueRef.current = true;
+                                scrollToIssueRef.current = first.id;
+                                
+                                // Select immediately for faster response
+                                selectIssueAndSentence(first);
+                              }, 10); // 10ms debounce for faster response
+                            }}
                           >
                             <div className="flex flex-wrap gap-2 items-center mb-3">
                               {group.issues.map((it: any) => (
@@ -404,8 +843,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                                 </React.Fragment>
                               ))}
                             </div>
-                            <div className="bg-gray-50 p-4 rounded border">
-                              <div className="text-gray-800 leading-relaxed">
+                            <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                              <div className="text-gray-700 leading-relaxed text-sm">
                                 {first.metadata?.originalSentence &&
                                 first.metadata?.correctedSentence
                                   ? renderTextComparison(
@@ -435,15 +874,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Strengths */}
             {taskData?.strengths && taskData.strengths.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-green-700">
-                  ✅ Strengths
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                  <span className="text-2xl">✅</span>
+                  Strengths
                 </h4>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {taskData.strengths.map((strength: string, index: number) => (
-                    <li key={index} className="flex items-start gap-2">
-                      <span className="text-green-500 mt-1">•</span>
-                      <span className="text-gray-700">{strength}</span>
+                    <li key={index} className="flex items-start gap-3">
+                      <span className="text-emerald-500 mt-1.5 text-lg">•</span>
+                      <span className="text-gray-700 leading-relaxed">{strength}</span>
                     </li>
                   ))}
                 </ul>
@@ -452,16 +892,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Weaknesses */}
             {taskData?.weaknesses && taskData.weaknesses.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-red-700">
-                  ❌ Weaknesses
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                  <span className="text-2xl">❌</span>
+                  Weaknesses
                 </h4>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {taskData.weaknesses.map(
                     (weakness: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-red-500 mt-1">•</span>
-                        <span className="text-gray-700">{weakness}</span>
+                      <li key={index} className="flex items-start gap-3">
+                        <span className="text-red-500 mt-1.5 text-lg">•</span>
+                        <span className="text-gray-700 leading-relaxed">{weakness}</span>
                       </li>
                     )
                   )}
@@ -496,23 +937,23 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         return (
           <div className="space-y-4">
             {/* Band Score & Overall Feedback */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <div className="flex flex-wrap justify-between gap-3 items-start mb-3">
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800">
+                  <h3 className="text-xl font-bold text-gray-900 mb-1">
                     Coherence & Cohesion
                   </h3>
                   {coherenceFeedback?.score && (
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-gray-500 font-medium">
                       {coherenceFeedback.score}
                     </div>
                   )}
                 </div>
               </div>
-              <div className="space-y-3 text-gray-700 leading-relaxed">
+              <div className="space-y-3 text-gray-700 leading-relaxed text-base">
                 <p>{primaryFeedback}</p>
                 {additionalFeedback && (
-                  <div className="p-3 bg-blue-50 border border-blue-100 rounded text-sm">
+                  <div className="p-4 bg-gradient-to-r from-emerald-50 to-emerald-100/50 border border-emerald-200 rounded-lg text-sm shadow-sm">
                     {additionalFeedback}
                   </div>
                 )}
@@ -529,9 +970,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {(!coherenceData?.sentenceAnalysis ||
               coherenceData.sentenceAnalysis.length === 0) &&
               coherenceIssues.length > 0 && (
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                  <h4 className="text-lg font-semibold text-gray-800 mb-3">
-                    🔍 Specific Issues
+                <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                  <h4 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <span className="text-xl">🔍</span>
+                    Specific Issues
                   </h4>
                   <div className="space-y-4">
                     {mergeIssuesBySentence(coherenceIssues, currentAnswer, getSentenceRangeForIssue).map(
@@ -544,12 +986,37 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           <div
                             key={index}
                             data-issue-id={first.id}
-                            className={`bg-green-50 border-l-4 border-green-500 p-4 rounded cursor-pointer transition-colors transform duration-200 ${
+                            className={`bg-gradient-to-r from-emerald-50 to-white border-l-4 border-emerald-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
                               isSelectedGroup
-                                ? "bg-green-100 ring-2 ring-green-300 shadow-sm scale-[1.01]"
-                                : "hover:bg-green-100"
+                                ? "bg-gradient-to-r from-emerald-100 to-emerald-50 ring-2 ring-emerald-300 shadow-md"
+                                : "hover:bg-gradient-to-r hover:from-emerald-100 hover:to-emerald-50 hover:shadow-md"
                             }`}
-                            onClick={() => selectIssueAndSentence(first)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              
+                              // Debounce rapid clicks to prevent lag
+                              if (clickDebounceRef.current) {
+                                clearTimeout(clickDebounceRef.current);
+                              }
+                              
+                              clickDebounceRef.current = setTimeout(() => {
+                                // Toggle selection: if clicking the same issue, deselect it
+                                if (selectedIssueId === first.id) {
+                                  setSelectedIssueId(null);
+                                  setSelectedSentenceRange(null);
+                                  scrollToIssueRef.current = null;
+                                  return;
+                                }
+                                
+                                // Mark that we're scrolling to an issue
+                                isScrollingToIssueRef.current = true;
+                                scrollToIssueRef.current = first.id;
+                                
+                                // Select immediately for faster response
+                                selectIssueAndSentence(first);
+                              }, 10); // 10ms debounce for faster response
+                            }}
                           >
                             <div className="flex flex-wrap gap-2 items-center mb-3">
                               {group.issues.map((it: any) => (
@@ -573,8 +1040,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                                 </React.Fragment>
                               ))}
                             </div>
-                            <div className="bg-gray-50 p-4 rounded border">
-                              <div className="text-gray-800 leading-relaxed">
+                            <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                              <div className="text-gray-700 leading-relaxed text-sm">
                                 {first.metadata?.originalSentence &&
                                 first.metadata?.correctedSentence
                                   ? renderTextComparison(
@@ -604,16 +1071,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Strengths */}
             {coherenceData?.strengths && coherenceData.strengths.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-green-700">
-                  ✅ Strengths
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                  <span className="text-2xl">✅</span>
+                  Strengths
                 </h4>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {coherenceData.strengths.map(
                     (strength: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-green-500 mt-1">•</span>
-                        <span className="text-gray-700">{strength}</span>
+                      <li key={index} className="flex items-start gap-3">
+                        <span className="text-emerald-500 mt-1.5 text-lg">•</span>
+                        <span className="text-gray-700 leading-relaxed">{strength}</span>
                       </li>
                     )
                   )}
@@ -624,16 +1092,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             {/* Weaknesses */}
             {coherenceData?.weaknesses &&
               coherenceData.weaknesses.length > 0 && (
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                  <h4 className="text-lg font-semibold mb-3 text-red-700">
-                    ❌ Weaknesses
+                <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                  <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                    <span className="text-2xl">❌</span>
+                    Weaknesses
                   </h4>
-                  <ul className="space-y-2">
+                  <ul className="space-y-3">
                     {coherenceData.weaknesses.map(
                       (weakness: string, index: number) => (
-                        <li key={index} className="flex items-start gap-2">
-                          <span className="text-red-500 mt-1">•</span>
-                          <span className="text-gray-700">{weakness}</span>
+                        <li key={index} className="flex items-start gap-3">
+                          <span className="text-red-500 mt-1.5 text-lg">•</span>
+                          <span className="text-gray-700 leading-relaxed">{weakness}</span>
                         </li>
                       )
                     )}
@@ -666,23 +1135,23 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         return (
           <div className="space-y-4">
             {/* Band Score & Overall Feedback */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <div className="flex flex-wrap justify-between gap-3 items-start mb-3">
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800">
+                  <h3 className="text-xl font-bold text-gray-900 mb-1">
                     Lexical Resource
                   </h3>
                   {lexicalFeedback?.score && (
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-gray-500 font-medium">
                       {lexicalFeedback.score}
                     </div>
                   )}
                 </div>
               </div>
-              <div className="space-y-3 text-gray-700 leading-relaxed">
+              <div className="space-y-3 text-gray-700 leading-relaxed text-base">
                 <p>{primaryFeedback}</p>
                 {additionalFeedback && (
-                  <div className="p-3 bg-blue-50 border border-blue-100 rounded text-sm">
+                  <div className="p-4 bg-gradient-to-r from-orange-50 to-orange-100/50 border border-orange-200 rounded-lg text-sm shadow-sm">
                     {additionalFeedback}
                   </div>
                 )}
@@ -690,9 +1159,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             </div>
 
             {/* Sentence Analysis */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <h4 className="text-lg font-semibold text-gray-800 mb-3">
-                🔍 Sentence Analysis
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <h4 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <span className="text-xl">🔍</span>
+                Sentence Analysis
               </h4>
               <div className="space-y-4">
                 {(lexicalData?.sentenceAnalysis || []).map(
@@ -706,10 +1176,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       <div
                         key={sid}
                         data-issue-id={sid}
-                        className={`bg-orange-50 border-l-4 border-orange-500 p-4 rounded cursor-pointer transition-colors ${
+                        className={`bg-gradient-to-r from-orange-50 to-white border-l-4 border-orange-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
                           isSelected
-                            ? "bg-orange-100 ring-2 ring-orange-300"
-                            : "hover:bg-orange-100"
+                            ? "bg-gradient-to-r from-orange-100 to-orange-50 ring-2 ring-orange-300 shadow-md"
+                            : "hover:bg-gradient-to-r hover:from-orange-100 hover:to-orange-50 hover:shadow-md"
                         }`}
                         onClick={() => {
                           const next = selectedIssueId === sid ? null : sid;
@@ -726,7 +1196,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         }}
                       >
                         <div className="flex justify-between items-center mb-3">
-                          <span className="bg-orange-500 text-white px-3 py-1 rounded text-sm font-bold">
+                          <span className="bg-gradient-to-r from-orange-500 to-orange-600 text-white px-3 py-1 rounded-md text-xs font-semibold shadow-sm">
                             Sentence {index + 1}
                           </span>
                           <div className="flex items-center gap-2">
@@ -745,8 +1215,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         </div>
 
                         <div className="mb-3">
-                          <div className="bg-gray-50 p-4 rounded border">
-                            <div className="text-gray-800 leading-relaxed">
+                          <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                            <div className="text-gray-700 leading-relaxed text-sm">
                               {sa?.originalSentence && sa?.improvedSentence
                                 ? renderTextComparison(
                                     sa.originalSentence,
@@ -899,16 +1369,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Strengths */}
             {lexicalData?.strengths && lexicalData.strengths.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-green-700">
-                  ✅ Strengths
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                  <span className="text-2xl">✅</span>
+                  Strengths
                 </h4>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {lexicalData.strengths.map(
                     (strength: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-green-500 mt-1">•</span>
-                        <span className="text-gray-700">{strength}</span>
+                      <li key={index} className="flex items-start gap-3">
+                        <span className="text-emerald-500 mt-1.5 text-lg">•</span>
+                        <span className="text-gray-700 leading-relaxed">{strength}</span>
                       </li>
                     )
                   )}
@@ -918,16 +1389,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Weaknesses */}
             {lexicalData?.weaknesses && lexicalData.weaknesses.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-red-700">
-                  ❌ Weaknesses
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                  <span className="text-2xl">❌</span>
+                  Weaknesses
                 </h4>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {lexicalData.weaknesses.map(
                     (weakness: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-red-500 mt-1">•</span>
-                        <span className="text-gray-700">{weakness}</span>
+                      <li key={index} className="flex items-start gap-3">
+                        <span className="text-red-500 mt-1.5 text-lg">•</span>
+                        <span className="text-gray-700 leading-relaxed">{weakness}</span>
                       </li>
                     )
                   )}
@@ -961,23 +1433,23 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         return (
           <div className="space-y-4">
             {/* Band Score & Overall Feedback */}
-            <div className="bg-white rounded-lg p-4 border border-gray-200">
-              <div className="flex flex-wrap justify-between gap-3 items-start mb-3">
+            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+              <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800">
+                  <h3 className="text-xl font-bold text-gray-900 mb-1">
                     Grammatical Range & Accuracy
                   </h3>
                   {grammarFeedback?.score && (
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-gray-500 font-medium">
                       {grammarFeedback.score}
                     </div>
                   )}
                 </div>
               </div>
-              <div className="space-y-3 text-gray-700 leading-relaxed">
+              <div className="space-y-3 text-gray-700 leading-relaxed text-base">
                 <p>{primaryFeedback}</p>
                 {additionalFeedback && (
-                  <div className="p-3 bg-blue-50 border border-blue-100 rounded text-sm">
+                  <div className="p-4 bg-gradient-to-r from-red-50 to-red-100/50 border border-red-200 rounded-lg text-sm shadow-sm">
                     {additionalFeedback}
                   </div>
                 )}
@@ -995,16 +1467,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Strengths */}
             {grammarData?.strengths && grammarData.strengths.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-green-700">
-                  ✅ Strengths
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold mb-4 text-emerald-700 flex items-center gap-2">
+                  <span className="text-2xl">✅</span>
+                  Strengths
                 </h4>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {grammarData.strengths.map(
                     (strength: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-green-500 mt-1">•</span>
-                        <span className="text-gray-700">{strength}</span>
+                      <li key={index} className="flex items-start gap-3">
+                        <span className="text-emerald-500 mt-1.5 text-lg">•</span>
+                        <span className="text-gray-700 leading-relaxed">{strength}</span>
                       </li>
                     )
                   )}
@@ -1014,16 +1487,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Weaknesses */}
             {grammarData?.weaknesses && grammarData.weaknesses.length > 0 && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold mb-3 text-red-700">
-                  ❌ Weaknesses
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold mb-4 text-red-700 flex items-center gap-2">
+                  <span className="text-2xl">❌</span>
+                  Weaknesses
                 </h4>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {grammarData.weaknesses.map(
                     (weakness: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <span className="text-red-500 mt-1">•</span>
-                        <span className="text-gray-700">{weakness}</span>
+                      <li key={index} className="flex items-start gap-3">
+                        <span className="text-red-500 mt-1.5 text-lg">•</span>
+                        <span className="text-gray-700 leading-relaxed">{weakness}</span>
                       </li>
                     )
                   )}
@@ -1033,9 +1507,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             {/* Grammar Stats */}
             {grammarData?.stats && (
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-lg font-semibold text-gray-800 mb-3">
-                  📊 Grammar Statistics
+              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <h4 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                  <span className="text-xl">📊</span>
+                  Grammar Statistics
                 </h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -1236,34 +1711,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           <div className="flex-1 overflow-y-auto p-6">
             <div className="prose max-w-none">
               {currentAnswer ? (
-                selectedSentenceRange ? (
-                  <div className="text-base whitespace-pre-wrap">
-                    <span className="bg-gray-50 text-gray-500 transition-colors duration-300">
-                      {currentAnswer.slice(0, selectedSentenceRange.start)}
-                    </span>
-                    <span className="bg-white text-gray-800 transition-colors duration-300">
-                      {renderTextWithIssuesWithinRange(
-                        currentAnswer,
-                        {
-                          start: selectedSentenceRange.start,
-                          end: selectedSentenceRange.end,
-                        },
-                        getFilteredIssuesForActiveTab(),
-                        selectedIssueId
-                      )}
-                    </span>
-                    <span className="bg-gray-50 text-gray-500 transition-colors duration-300">
-                      {currentAnswer.slice(selectedSentenceRange.end)}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap transition-colors duration-300">
-                    {highlightTextWithIssuesWithHandlers(
-                      currentAnswer,
-                      getFilteredIssuesForActiveTab()
-                    )}
-                  </div>
-                )
+                <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
+                  {highlightTextWithIssuesWithHandlers(
+                    currentAnswer,
+                    getFilteredIssuesForActiveTab()
+                  )}
+                </div>
               ) : (
                 <div className="text-gray-500">Chưa có bài làm</div>
               )}
@@ -1280,10 +1733,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <h2 className="text-lg font-semibold text-gray-800">
                   Phân tích chi tiết
                 </h2>
-                <div className="text-sm text-gray-600 mt-1">
+                {/* <div className="text-sm text-gray-600 mt-1">
                   {apiResponse?.overall?.stats?.totalIssues || 0} lỗi được phát
                   hiện
-                </div>
+                </div> */}
               </div>
               <button
                 onClick={() => setShowAnalysis(!showAnalysis)}
@@ -1313,7 +1766,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             <>
               {/* Score Cards */}
               <div className="px-6 py-4 bg-white border-b border-gray-200">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div className="text-center">
                     <div
                       className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
@@ -1421,38 +1874,104 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
           {/* Tabs */}
           <div className="px-6 py-4 bg-white border-b border-gray-200">
-            <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                    activeTab === tab.key
-                      ? "bg-white text-gray-900 shadow-sm"
-                      : "text-gray-600 hover:text-gray-900"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div 
+              ref={tabsContainerRef}
+              className="relative flex items-center justify-center gap-0.5"
+            >
+              {/* Sliding Indicator */}
+              <div
+                className="absolute bottom-0 h-0.5 rounded-full transition-all duration-500 ease-out"
+                style={{
+                  left: `${indicatorStyle.left}px`,
+                  width: `${indicatorStyle.width}px`,
+                  backgroundColor: indicatorStyle.color,
+                  boxShadow: indicatorStyle.shadow,
+                }}
+              />
+              
+              {tabs.map((tab) => {
+                const isActive = activeTab === tab.key;
+                const tabColors: Record<string, { active: string; inactive: string; hover: string }> = {
+                  lexical: {
+                    active: "text-orange-600",
+                    inactive: "text-gray-500",
+                    hover: "hover:text-orange-500 hover:bg-orange-50/30",
+                  },
+                  grammar: {
+                    active: "text-red-600",
+                    inactive: "text-gray-500",
+                    hover: "hover:text-red-500 hover:bg-red-50/30",
+                  },
+                  task: {
+                    active: "text-blue-600",
+                    inactive: "text-gray-500",
+                    hover: "hover:text-blue-500 hover:bg-blue-50/30",
+                  },
+                  coherence: {
+                    active: "text-emerald-600",
+                    inactive: "text-gray-500",
+                    hover: "hover:text-emerald-500 hover:bg-emerald-50/30",
+                  },
+                };
+                const colors = tabColors[tab.key] || tabColors.lexical;
+                return (
+                  <button
+                    key={tab.key}
+                    ref={(el) => {
+                      tabButtonRefs.current[tab.key] = el;
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation(); // Prevent click outside handler from firing
+                      // Deselect issue when switching tabs manually
+                      if (tab.key !== activeTab) {
+                        setSelectedIssueId(null);
+                        setSelectedSentenceRange(null);
+                        scrollToIssueRef.current = null;
+                      }
+                      setActiveTab(tab.key);
+                    }}
+                    className={`relative px-5 py-2.5 text-sm font-medium rounded-t-lg transition-colors duration-300 ease-out ${
+                      isActive
+                        ? `${colors.active}`
+                        : `${colors.inactive} ${colors.hover}`
+                    }`}
+                  >
+                    <span className="relative z-10 block">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Tab Content */}
-          <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6">
-            {renderTabContent()}
+          <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50/30 to-white">
+            <div className="max-w-4xl mx-auto space-y-5">
+              {renderTabContent()}
+            </div>
           </div>
         </div>
       </div>
-      {hoveredIssue && (
+      {hoveredIssue && tooltipPosition.x > 0 && tooltipPosition.y > 0 && (
         <div
-          className="fixed z-50 max-w-md pointer-events-none"
-          style={{ left: tooltipPos.x, top: tooltipPos.y }}
+          ref={tooltipRef}
+          className="fixed z-50 max-w-md pointer-events-none transition-opacity duration-150 ease-out"
+          style={{
+            left: `${tooltipPosition.x}px`,
+            top: `${tooltipPosition.y}px`,
+            transform: "translateY(-8px)",
+            opacity: hoveredIssue ? 1 : 0,
+            willChange: "transform, opacity, left, top",
+          }}
+          onMouseDown={(e) => {
+            // Prevent tooltip from interfering with clicks
+            e.preventDefault();
+            e.stopPropagation();
+          }}
         >
-          <div className="bg-white shadow-lg border border-gray-200 rounded-lg p-4">
+          <div className="bg-white shadow-xl border border-gray-200 rounded-xl p-4 backdrop-blur-sm bg-white/95 transition-all duration-200 ease-out">
             <div className="flex justify-between items-center gap-2 mb-2">
               <span
-                className="px-2 py-0.5 rounded text-xs font-bold text-white"
+                className="px-2 py-0.5 rounded-md text-xs font-bold text-white shadow-sm"
                 style={{
                   backgroundColor: getIssueTypeColor(hoveredIssue.type),
                 }}

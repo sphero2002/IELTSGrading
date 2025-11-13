@@ -397,7 +397,12 @@ const WritingResutlDemo: React.FC = () => {
   // Wrapper for highlightTextWithIssues to add onClick handlers
   const highlightTextWithIssuesWithHandlers = React.useMemo(() => {
     return (text: string, issues: Issue[]) => {
-      const highlighted = highlightTextWithIssues(text, issues, selectedIssueId);
+      const highlighted = highlightTextWithIssues(
+        text, 
+        issues, 
+        selectedIssueId,
+        selectedSentenceRange
+      );
       // Add onClick handlers to highlighted spans
       return React.Children.map(highlighted, (child) => {
         if (React.isValidElement(child)) {
@@ -406,7 +411,55 @@ const WritingResutlDemo: React.FC = () => {
             const issueId = props["data-issue-id"];
             const issue = issuesMapRef.current.get(issueId) || issues.find((i) => i.id === issueId);
             if (issue) {
+              // Check if this issue's border is visible (not hidden)
+              let isBorderVisible = true;
+              if (selectedIssueId && selectedSentenceRange) {
+                // Check if this issue is in the same sentence as the selected issue
+                const issueStart = issue.position?.start ?? 0;
+                const issueEnd = issue.position?.end ?? 0;
+                const sentenceStart = selectedSentenceRange.start;
+                const sentenceEnd = selectedSentenceRange.end;
+                
+                // Issue is in the same sentence if it overlaps with the sentence range
+                const isInSameSentence = !(issueEnd <= sentenceStart || issueStart >= sentenceEnd);
+                isBorderVisible = isInSameSentence;
+              } else if (selectedIssueId) {
+                // Fallback: if no sentence range, only show the selected issue
+                isBorderVisible = selectedIssueId === issue.id;
+              }
+              
+              // Only add mouse event handlers if border is visible
+              const mouseHandlers = isBorderVisible ? {
+                onMouseEnter: (e: React.MouseEvent) => {
+                  // Update position first to prevent flickering
+                  updateTooltipPosition(e);
+                  // Then set hovered issue
+                  // Ensure severity is mapped from qualityLevel if available
+                  const normalizedIssue = issue.qualityLevel !== undefined && issue.qualityLevel !== null
+                    ? { ...issue, severity: getQualitySeverity(issue.qualityLevel) }
+                    : issue;
+                  setHoveredIssue(normalizedIssue);
+                },
+                onMouseMove: updateTooltipPosition,
+                onMouseLeave: () => {
+                  setHoveredIssue(null);
+                  // Reset position when leaving to prevent flickering on next hover
+                  setTooltipPosition({ x: 0, y: 0 });
+                },
+              } : {
+                // If border is hidden, prevent tooltip and make it non-interactive
+                onMouseEnter: () => {},
+                onMouseMove: () => {},
+                onMouseLeave: () => {},
+              };
+              
+              const childStyle = (child.props as any).style || {};
+              const finalStyle = isBorderVisible 
+                ? childStyle 
+                : { ...childStyle, pointerEvents: "none" as const };
+              
               return React.cloneElement(child as React.ReactElement<any>, {
+                style: finalStyle,
                 onClick: (e: React.MouseEvent) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -534,13 +587,9 @@ const WritingResutlDemo: React.FC = () => {
                         // For others, select by issue
                         if (targetTab === "lexical" || targetTab === "grammar") {
                           setSelectedIssueId(targetIssueId);
-                          if (issue?.position) {
-                            setSelectedSentenceRange({
-                              start: issue.position.start,
-                              end: issue.position.end,
-                              text: issue.position.text || "",
-                            });
-                          }
+                          // Get full sentence range, not just issue position
+                          const range = getSentenceRangeForIssue(issue, currentAnswer);
+                          setSelectedSentenceRange(range);
                         } else {
                           selectIssueAndSentence(issue);
                         }
@@ -553,35 +602,16 @@ const WritingResutlDemo: React.FC = () => {
                       // For others, select by issue
                       if (targetTab === "lexical" || targetTab === "grammar") {
                         setSelectedIssueId(targetIssueId);
-                        if (issue?.position) {
-                          setSelectedSentenceRange({
-                            start: issue.position.start,
-                            end: issue.position.end,
-                            text: issue.position.text || "",
-                          });
-                        }
+                        // Get full sentence range, not just issue position
+                        const range = getSentenceRangeForIssue(issue, currentAnswer);
+                        setSelectedSentenceRange(range);
                       } else {
                         selectIssueAndSentence(issue);
                       }
                     }
                   }, 10); // 10ms debounce for faster response
                 },
-                onMouseEnter: (e: React.MouseEvent) => {
-                  // Update position first to prevent flickering
-                  updateTooltipPosition(e);
-                  // Then set hovered issue
-                  // Ensure severity is mapped from qualityLevel if available
-                  const normalizedIssue = issue.qualityLevel !== undefined && issue.qualityLevel !== null
-                    ? { ...issue, severity: getQualitySeverity(issue.qualityLevel) }
-                    : issue;
-                  setHoveredIssue(normalizedIssue);
-                },
-                onMouseMove: updateTooltipPosition,
-                onMouseLeave: () => {
-                  setHoveredIssue(null);
-                  // Reset position when leaving to prevent flickering on next hover
-                  setTooltipPosition({ x: 0, y: 0 });
-                },
+                ...mouseHandlers,
               });
             }
           }
@@ -589,7 +619,7 @@ const WritingResutlDemo: React.FC = () => {
         return child;
       });
     };
-  }, [selectedIssueId, selectIssueAndSentence, updateTooltipPosition]);
+  }, [selectedIssueId, selectedSentenceRange, selectIssueAndSentence, updateTooltipPosition]);
 
   // Show loading state - MUST be after all hooks
   if (isLoading) {
@@ -1728,34 +1758,12 @@ const WritingResutlDemo: React.FC = () => {
           <div className="flex-1 overflow-y-auto p-6">
             <div className="prose max-w-none">
               {currentAnswer ? (
-                selectedSentenceRange ? (
-                  <div className="text-base whitespace-pre-wrap">
-                    <span className="bg-gray-50 text-gray-500 transition-colors duration-300">
-                      {currentAnswer.slice(0, selectedSentenceRange.start)}
-                    </span>
-                    <span className="bg-white text-gray-800 transition-colors duration-300">
-                      {renderTextWithIssuesWithinRange(
-                        currentAnswer,
-                        {
-                          start: selectedSentenceRange.start,
-                          end: selectedSentenceRange.end,
-                        },
-                        getFilteredIssuesForActiveTab(),
-                        selectedIssueId
-                      )}
-                    </span>
-                    <span className="bg-gray-50 text-gray-500 transition-colors duration-300">
-                      {currentAnswer.slice(selectedSentenceRange.end)}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap transition-colors duration-300">
-                    {highlightTextWithIssuesWithHandlers(
-                      currentAnswer,
-                      getFilteredIssuesForActiveTab()
-                    )}
-                  </div>
-                )
+                <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
+                  {highlightTextWithIssuesWithHandlers(
+                    currentAnswer,
+                    getFilteredIssuesForActiveTab()
+                  )}
+                </div>
               ) : (
                 <div className="text-gray-500">Chưa có bài làm</div>
               )}

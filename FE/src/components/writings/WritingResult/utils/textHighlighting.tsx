@@ -5,7 +5,8 @@ import { getQualitySeverity } from "@/constants/qualityLevels";
 export const highlightTextWithIssues = (
   text: string,
   issues: Issue[],
-  selectedIssueId: string | null
+  selectedIssueId: string | null,
+  selectedSentenceRange: { start: number; end: number } | null = null
 ): (string | React.ReactElement)[] => {
   if (!issues || issues.length === 0) return [text];
 
@@ -142,7 +143,7 @@ export const highlightTextWithIssues = (
     const useHighlightColor = !!highlightColor && !issue.severity;
 
     // Determine border color - use severity color unless highlightColor is specified
-    const borderColor = useHighlightColor 
+    let baseBorderColor = useHighlightColor 
       ? highlightColor 
       : severityColorClass.includes("red") 
         ? "#EF4444" // red-500
@@ -156,16 +157,66 @@ export const highlightTextWithIssues = (
                 ? "#3B82F6" // blue-500
                 : "#9CA3AF"; // gray-400 fallback
 
+    // Convert hex to rgba for opacity control
+    const hexToRgba = (color: string, opacity: number) => {
+      // If already rgba, replace opacity
+      if (color.startsWith('rgba(')) {
+        const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (match) {
+          return `rgba(${match[1]}, ${match[2]}, ${match[3]}, ${opacity})`;
+        }
+      }
+      // If hex color (format: #RRGGBB)
+      if (color.startsWith('#') && color.length === 7) {
+        const r = parseInt(color.slice(1, 3), 16);
+        const g = parseInt(color.slice(3, 5), 16);
+        const b = parseInt(color.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+      }
+      // For other color formats, use transparent
+      return 'transparent';
+    };
+
+    // When an issue is selected:
+    // - Issues in the same sentence as selected issue: opacity = 1 (100% visible)
+    // - Issues in other sentences: opacity = 0 (hidden)
+    // When no issue is selected: all issues opacity = 1 (100% visible)
+    let borderOpacity = 1;
+    if (selectedIssueId && selectedSentenceRange) {
+      // Check if this issue is in the same sentence as the selected issue
+      const issueStart = issue.position.start;
+      const issueEnd = issue.position.end;
+      const sentenceStart = selectedSentenceRange.start;
+      const sentenceEnd = selectedSentenceRange.end;
+      
+      // Issue is in the same sentence if it overlaps with the sentence range
+      const isInSameSentence = !(issueEnd <= sentenceStart || issueStart >= sentenceEnd);
+      borderOpacity = isInSameSentence ? 1 : 0;
+    } else if (selectedIssueId) {
+      // Fallback: if no sentence range, only show the selected issue
+      borderOpacity = isSelected ? 1 : 0;
+    }
+    
+    const borderColor = borderOpacity === 1 
+      ? baseBorderColor 
+      : hexToRgba(baseBorderColor, 0);
+
     result.push(
       <span
         key={`issue-${issue.id}-${index}`}
-        className={`border-b-4 cursor-pointer transition-colors duration-200 ${
-          isSelected ? "ring-2 ring-gray-400" : ""
-        }`}
+        className="cursor-pointer"
         style={{
+          // CRITICAL: Always keep border width and style exactly the same to prevent layout shift
           borderBottomColor: borderColor,
           borderBottomWidth: "4px",
           borderBottomStyle: "solid",
+          // Ensure inline display for proper text flow
+          display: "inline",
+          // Remove any spacing that could cause shifts
+          margin: 0,
+          padding: 0,
+          // Smooth transition for opacity change
+          transition: "border-bottom-color 0.2s ease",
         }}
         data-issue-id={issue.id}
       >
@@ -187,7 +238,8 @@ export const renderTextWithIssuesWithinRange = (
   fullText: string,
   range: { start: number; end: number },
   issues: Issue[],
-  selectedIssueId: string | null
+  selectedIssueId: string | null,
+  selectedSentenceRange: { start: number; end: number } | null = null
 ): (string | React.ReactElement)[] => {
   const sliceText = fullText.slice(range.start, range.end);
   const intersecting = (issues || [])
@@ -205,6 +257,11 @@ export const renderTextWithIssuesWithinRange = (
         end: Math.min(range.end - range.start, iss.position.end - range.start),
       },
     }));
-  return highlightTextWithIssues(sliceText, intersecting, selectedIssueId);
+  // Adjust selectedSentenceRange to relative position within the slice
+  const adjustedSentenceRange = selectedSentenceRange ? {
+    start: Math.max(0, selectedSentenceRange.start - range.start),
+    end: Math.min(range.end - range.start, selectedSentenceRange.end - range.start),
+  } : null;
+  return highlightTextWithIssues(sliceText, intersecting, selectedIssueId, adjustedSentenceRange);
 };
 
