@@ -75,17 +75,25 @@ function Build-DockerImage {
         $buildArgs += "--no-cache"
     }
     
+    # Always show progress for better visibility
     if ($Verbose) {
         $buildArgs += "--progress=plain"
+    } else {
+        $buildArgs += "--progress=auto"
     }
     
     try {
+        # Execute docker build - output will stream directly to console
+        Write-Host ""
         & docker @buildArgs
-        if ($LASTEXITCODE -eq 0) {
+        $exitCode = $LASTEXITCODE
+        Write-Host ""
+        
+        if ($exitCode -eq 0) {
             Write-Success "Successfully built $ImageName"
             return $true
         } else {
-            Write-Error-Custom "Failed to build $ImageName"
+            Write-Error-Custom "Failed to build $ImageName (exit code: $exitCode)"
             return $false
         }
     }
