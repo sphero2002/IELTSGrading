@@ -135,6 +135,41 @@
     animation: gradient 3s ease infinite;
   }
 
+  /* Floating animation for background shapes */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px) translateX(0px);
+      opacity: 0.4;
+    }
+    33% {
+      transform: translateY(-20px) translateX(10px);
+      opacity: 0.6;
+    }
+    66% {
+      transform: translateY(10px) translateX(-10px);
+      opacity: 0.5;
+    }
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  /* Gradient shift animation */
+  @keyframes gradient-shift {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  .animate-gradient-shift {
+    background-size: 200% 200%;
+    animation: gradient-shift 8s ease infinite;
+  }
+
   /* Hide scrollbar for tabs container */
   .hide-scrollbar {
     -ms-overflow-style: none;  /* IE and Edge */

@@ -162,9 +162,79 @@ export default function Home() {
       <Header />
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b bg-gradient-to-b from-background to-muted/20 py-20 md:py-32">
+        <section className="relative overflow-hidden border-b bg-gradient-to-b from-background via-background to-muted/20 py-20 md:py-32">
+          {/* Background Image/Pattern */}
+          <div className="absolute inset-0 -z-20 opacity-[0.03] dark:opacity-[0.05]">
+            <svg
+              className="w-full h-full"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 1200 600"
+              preserveAspectRatio="xMidYMid slice"
+            >
+              <defs>
+                <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style={{ stopColor: "#3b82f6", stopOpacity: 1 }} />
+                  <stop offset="50%" style={{ stopColor: "#8b5cf6", stopOpacity: 1 }} />
+                  <stop offset="100%" style={{ stopColor: "#3b82f6", stopOpacity: 1 }} />
+                </linearGradient>
+              </defs>
+              {/* Abstract shapes */}
+              <circle cx="100" cy="100" r="80" fill="url(#grad1)" opacity="0.3" />
+              <circle cx="1100" cy="200" r="120" fill="url(#grad1)" opacity="0.2" />
+              <circle cx="600" cy="500" r="100" fill="url(#grad1)" opacity="0.25" />
+              <path
+                d="M0,300 Q300,100 600,300 T1200,300"
+                fill="none"
+                stroke="url(#grad1)"
+                strokeWidth="2"
+                opacity="0.2"
+              />
+              <path
+                d="M0,400 Q400,200 800,400 T1200,400"
+                fill="none"
+                stroke="url(#grad1)"
+                strokeWidth="2"
+                opacity="0.15"
+              />
+              {/* Wave patterns */}
+              <path
+                d="M0,200 Q200,150 400,200 T800,200 T1200,200 L1200,0 L0,0 Z"
+                fill="url(#grad1)"
+                opacity="0.1"
+              />
+              <path
+                d="M0,600 Q300,550 600,600 T1200,600 L1200,400 Q900,450 600,400 T0,400 Z"
+                fill="url(#grad1)"
+                opacity="0.1"
+              />
+            </svg>
+          </div>
+
+          {/* Animated Background Grid */}
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
-          <div className="container relative px-4">
+          
+          {/* Animated Gradient Orbs */}
+          <div className="absolute inset-0 -z-10 overflow-hidden">
+            <div className="absolute -top-40 -left-40 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute top-1/2 -right-40 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: "1s" }}></div>
+            <div className="absolute -bottom-40 left-1/3 w-72 h-72 bg-blue-400/15 rounded-full blur-3xl animate-pulse" style={{ animationDelay: "2s" }}></div>
+          </div>
+
+          {/* Floating Shapes */}
+          <div className="absolute inset-0 -z-10 overflow-hidden">
+            <div className="absolute top-20 left-10 w-2 h-2 bg-blue-500/40 rounded-full animate-float" style={{ animationDelay: "0s" }}></div>
+            <div className="absolute top-40 right-20 w-3 h-3 bg-purple-500/40 rounded-full animate-float" style={{ animationDelay: "1s" }}></div>
+            <div className="absolute bottom-20 left-1/4 w-2 h-2 bg-blue-400/40 rounded-full animate-float" style={{ animationDelay: "2s" }}></div>
+            <div className="absolute top-1/2 right-1/4 w-2.5 h-2.5 bg-purple-400/40 rounded-full animate-float" style={{ animationDelay: "1.5s" }}></div>
+            <div className="absolute bottom-40 right-10 w-2 h-2 bg-blue-500/40 rounded-full animate-float" style={{ animationDelay: "0.5s" }}></div>
+          </div>
+
+          {/* Animated Mesh Gradient */}
+          <div className="absolute inset-0 -z-10 opacity-30">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 via-purple-600/10 to-blue-600/10 animate-gradient-shift"></div>
+          </div>
+
+          <div className="container relative px-4 z-10">
             <div className="mx-auto max-w-3xl text-center space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-1000">
               <div className="inline-flex items-center rounded-full border bg-muted px-4 py-1.5 text-sm font-medium shadow-sm">
                 <span className="relative flex h-2 w-2 mr-2">
@@ -279,7 +349,11 @@ export default function Home() {
                     <div className="flex flex-col gap-2.5 mt-auto">
                       <Button
                         onClick={() => router.push(feature.startPath)}
-                        className="w-full h-10 font-medium transition-all duration-300"
+                        className={`w-full h-10 font-medium transition-all duration-300 ${
+                          feature.available
+                            ? "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-md hover:shadow-lg"
+                            : "group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-purple-600 group-hover:text-white group-hover:shadow-md"
+                        }`}
                         variant={feature.available ? "default" : "outline"}
                       >
                         Start Practice
