@@ -868,6 +868,8 @@ Provide vocabulary suggestions with:
 
         // Merge all chunk results
         var mergedResult = await MergeGrammarChunkResultsAsync(chunkResults, essay);
+        var mergedResultJson = JsonSerializer.Serialize(mergedResult);
+        _logger.LogInformation("Merged grammar analysis result: {MergedResult}", mergedResultJson);
 
         _logger.LogInformation("Detailed grammar analysis completed. Found {SentenceCount} sentence analyses",
             mergedResult.SentenceAnalysis.Count());
@@ -1206,9 +1208,6 @@ Create ONE cohesive overall feedback that:
         var results = await Task.WhenAll(tasks);
 
         var validResults = results.Where(r => r != null).Cast<CoherenceAnalysisResult>().ToList();
-        var validResultsJson = JsonSerializer.Serialize(validResults);
-        _logger.LogInformation($"Coherence & Cohesion analysis results: {validResultsJson}");
-        _logger.LogInformation($"Coherence & Cohesion analysis completed. Valid chunks: {validResults.Count}/{results.Length}");
 
         return CoherenceHelper.MergeCoherenceChunkResults(validResults);
     }
