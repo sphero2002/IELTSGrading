@@ -42,12 +42,12 @@ export default function Task1GradingResultDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="font-sans min-h-screen p-8 pb-20 gap-16 sm:px-4">
-        <main className="flex flex-col gap-[32px] items-center">
+      <div className="font-sans min-h-screen p-4 sm:p-6 md:p-8 pb-20 gap-16">
+        <main className="flex flex-col gap-6 sm:gap-8 md:gap-[32px] items-center">
           <div className="w-full max-w-4xl">
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
-              <div className="text-lg font-medium text-gray-700">
+            <div className="flex flex-col items-center justify-center py-8 sm:py-10 md:py-12">
+              <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-blue-500 mb-4"></div>
+              <div className="text-base sm:text-lg font-medium text-gray-700">
                 Loading result...
               </div>
             </div>
@@ -59,16 +59,23 @@ export default function Task1GradingResultDetailPage() {
 
   if (error) {
     return (
-      <div className="font-sans min-h-screen p-8 pb-20 gap-16 sm:px-4">
-        <main className="flex flex-col gap-[32px] items-center">
+      <div className="font-sans min-h-screen p-4 sm:p-6 md:p-8 pb-20 gap-16">
+        <main className="flex flex-col gap-6 sm:gap-8 md:gap-[32px] items-center">
           <div className="w-full max-w-4xl">
-            <div className="text-center py-12">
-              <p className="text-red-600 mb-4">{error}</p>
-              <div className="flex gap-2 justify-center">
-                <Button onClick={() => router.push("/writing/task1/results")}>
+            <div className="text-center py-8 sm:py-10 md:py-12 px-4">
+              <p className="text-red-600 mb-4 text-sm sm:text-base">{error}</p>
+              <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                <Button 
+                  onClick={() => router.push("/writing/task1/results")}
+                  className="w-full sm:w-auto"
+                >
                   Back to Results
                 </Button>
-                <Button variant="outline" onClick={() => router.push("/")}>
+                <Button 
+                  variant="outline" 
+                  onClick={() => router.push("/")}
+                  className="w-full sm:w-auto"
+                >
                   Home
                 </Button>
               </div>
@@ -81,12 +88,15 @@ export default function Task1GradingResultDetailPage() {
 
   if (!result) {
     return (
-      <div className="font-sans min-h-screen p-8 pb-20 gap-16 sm:px-4">
-        <main className="flex flex-col gap-[32px] items-center">
+      <div className="font-sans min-h-screen p-4 sm:p-6 md:p-8 pb-20 gap-16">
+        <main className="flex flex-col gap-6 sm:gap-8 md:gap-[32px] items-center">
           <div className="w-full max-w-4xl">
-            <div className="text-center py-12">
-              <p className="text-gray-500 mb-4">Result not found</p>
-              <Button onClick={() => router.push("/writing/task1/results")}>
+            <div className="text-center py-8 sm:py-10 md:py-12 px-4">
+              <p className="text-gray-500 mb-4 text-sm sm:text-base">Result not found</p>
+              <Button 
+                onClick={() => router.push("/writing/task1/results")}
+                className="w-full sm:w-auto"
+              >
                 Back to Results
               </Button>
             </div>
@@ -97,26 +107,31 @@ export default function Task1GradingResultDetailPage() {
   }
 
   return (
-    <div className="font-sans min-h-screen p-8 pb-20 gap-16 sm:px-4">
-      <main className="flex flex-col gap-[32px] items-center">
+    <div className="font-sans min-h-screen p-4 sm:p-6 md:p-8 pb-20 gap-16">
+      <main className="flex flex-col gap-6 sm:gap-8 md:gap-[32px] items-center">
         <div className="w-full max-w-4xl">
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold">Writing Task 1 - Grading Result</h1>
-            <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-2 mb-4 sm:mb-6">
+            <h1 className="text-xl sm:text-2xl font-bold">Writing Task 1 - Grading Result</h1>
+            <div className="flex flex-col sm:flex-row gap-2">
               <Button
                 variant="outline"
                 onClick={() => router.push("/writing/task1/results")}
+                className="w-full sm:w-auto"
               >
                 Back to Results
               </Button>
-              <Button variant="outline" onClick={() => router.push("/")}>
+              <Button 
+                variant="outline" 
+                onClick={() => router.push("/")}
+                className="w-full sm:w-auto"
+              >
                 Home
               </Button>
             </div>
           </div>
 
           <div className="text-center mb-4">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+            <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-green-100 text-green-800">
               API Version: V2
             </span>
           </div>

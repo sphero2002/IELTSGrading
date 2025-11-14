@@ -1,4 +1,7 @@
-The line graph provides data on the level of gratification about the quality of medical system in four nations, namely Canada, the UK, the Netherlands, and the US, over a period of 16 years starting from 1991.
-Overall, Canada and the Netherlands accounted for the most percentage in health service sector despite a sharp decrease in Canada. In contrast, the UK and the US recorded an upward trend at the same time, although the US was just a minor increase.
-Regarding the major categories in the chart, contentment with the healthcare system in Canada stood at 60% (the highest figure among other nations) in 1991, but it went down sharply to 20%, which was a drop of more than half, and increased significantly by 20 percentage points in 2007. In the Netherlands, satisfaction with the health service sector stabilized around 48% from 1991 to 1998, and then it experienced a slight decrease to only 46% in 2007.
-Concerning the other nations, the UK recorded an upward trend in satisfaction with the health system, it started at 22% in 1991, and went up steadily to nearly 30% throughout the period. Likewise, the gratification with the medical system in the US showed a slow increase by around 3 percentage points over a 15-years.
+The bar chart illustrates the percentages of UK individuals consuming five or more portions of vegetables and fish from 2011 to 2017.
+
+Overall, it is clear that the proportions for all three categories—women, men, and children—rose over the period, and women consistently had the highest numbers throughout.
+
+Specifically, from 2011 to 2013, the consumption among men and children rose slightly, from approximately 17% to 19% and from 10% to nearly 13%, respectively. In contrast, the percentage of women remained stable at 20% for three years, showing no considerable change. Women maintained the highest level of food consumption throughout this period.
+
+From 2014 to 2017, consumption of fish and vegetables increased overall, although some fluctuations were noted. Children remained the group least likely to consume these foods, with only 15% by the end of the period. Meanwhile, the proportion of women continued to climb, reaching a peak of over 35% in 2016 before falling to 30% at the end of the period.

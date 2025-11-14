@@ -7,11 +7,11 @@ const API_BASE_URL =
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> | { path: string[] } }
+  { params }: { params: Promise<{ path: string[] }> }
 ) {
   try {
-    // Handle both Promise and direct params (Next.js 15 compatibility)
-    const resolvedParams = params instanceof Promise ? await params : params;
+    // Next.js 15+ requires params to be a Promise
+    const resolvedParams = await params;
     const { path } = resolvedParams;
     
     if (process.env.NODE_ENV !== "production") {

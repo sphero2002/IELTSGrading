@@ -50,6 +50,37 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   const [tooltipPosition, setTooltipPosition] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const tooltipRef = React.useRef<HTMLDivElement | null>(null);
   const [showAnalysis, setShowAnalysis] = React.useState(true);
+  const [viewMode, setViewMode] = React.useState<"essay" | "analysis">("essay");
+  const touchStartXRef = React.useRef<number | null>(null);
+  const handleTouchStart = React.useCallback((e: React.TouchEvent) => {
+    if (typeof window !== "undefined" && window.innerWidth >= 768) {
+      return;
+    }
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  }, []);
+
+  const handleTouchEnd = React.useCallback(
+    (e: React.TouchEvent) => {
+      if (typeof window !== "undefined" && window.innerWidth >= 768) {
+        return;
+      }
+      if (touchStartXRef.current === null) {
+        return;
+      }
+      const touchEndX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+      const deltaX = touchEndX - touchStartXRef.current;
+      const threshold = 40;
+
+      if (deltaX <= -threshold && viewMode === "essay") {
+        setViewMode("analysis");
+      } else if (deltaX >= threshold && viewMode === "analysis") {
+        setViewMode("essay");
+      }
+
+      touchStartXRef.current = null;
+    },
+    [viewMode]
+  );
   const tabContentRef = React.useRef<HTMLDivElement>(null);
   const tabButtonRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
   const tabsContainerRef = React.useRef<HTMLDivElement>(null);
@@ -383,6 +414,61 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   const overallScore = React.useMemo(() => {
     return apiResponse?.overall?.scores?.overall || 6.0;
   }, [apiResponse]);
+
+  const scoreDetails = React.useMemo(
+    () => [
+      {
+        key: "task",
+        label: "Task",
+        color: "#10B981",
+        value: apiResponse?.overall?.scores?.taskResponse ?? 0,
+      },
+      {
+        key: "coherence",
+        label: "Coherence",
+        color: "#3B82F6",
+        value: apiResponse?.overall?.scores?.coherenceCohesion ?? 0,
+      },
+      {
+        key: "lexical",
+        label: "Lexical",
+        color: "#8B5CF6",
+        value: apiResponse?.overall?.scores?.lexicalResource ?? 0,
+      },
+      {
+        key: "grammar",
+        label: "Grammar",
+        color: "#F59E0B",
+        value: apiResponse?.overall?.scores?.grammarAccuracy ?? 0,
+      },
+    ],
+    [apiResponse]
+  );
+
+  const getScoreArcStyle = React.useCallback((color: string, score?: number | null) => {
+    const safeScore =
+      typeof score === "number" && !Number.isNaN(score) ? Math.min(Math.max(score, 0), 9) : 0;
+    const degrees = (safeScore / 9) * 360;
+    return {
+      background: `conic-gradient(${color} 0deg, ${color} ${degrees}deg, #E5E7EB ${degrees}deg, #E5E7EB 360deg)`,
+    };
+  }, []);
+
+  const formatScore = (score?: number | null) =>
+    typeof score === "number" && !Number.isNaN(score) ? score.toFixed(1) : "0.0";
+
+  const mobileScoreDetails = React.useMemo(
+    () => [
+      {
+        key: "overall",
+        label: "Overall",
+        color: "#3B82F6",
+        value: overallScore,
+      },
+      ...scoreDetails,
+    ],
+    [overallScore, scoreDetails]
+  );
 
   // Memoize issue lookup for better performance
   const issuesMapRef = React.useRef<Map<string, Issue>>(new Map());
@@ -972,7 +1058,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               <div className="flex flex-wrap justify-between gap-3 items-start mb-4">
                 <div>
                   <h3 className="text-lg font-semibold text-gray-800 mb-1">
-                    Coherence & Cohesion
+                    Coherence
                   </h3>
                   {coherenceFeedback?.score && (
                     <div className="text-sm text-gray-500 font-medium">
@@ -1635,26 +1721,27 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-100 flex flex-col">
+    <div className="fixed inset-0 bg-gray-100 flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-xl font-bold text-gray-800">
+      <div className="bg-white border-b border-gray-200 px-3 sm:px-4 md:px-6 py-3 sm:py-4 flex-shrink-0 z-10">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-base sm:text-lg md:text-xl font-bold text-gray-800">
               <span className="text-blue-600">Writing</span>
               <span className="text-gray-400">/</span>
-              <span>{title}</span>
+              <span className="truncate">{title}</span>
             </div>
-            <div className="text-sm text-gray-600">
+            <div className="text-xs sm:text-sm text-gray-600 truncate">
               {lessonName} - {testName}
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Overall Score Display */}
-            <div className="flex items-center gap-3 bg-gray-50 px-4 py-2 rounded-lg">
+          <div className="flex flex-col gap-2 w-full sm:w-auto">
+            <div className="flex items-center justify-between gap-2 sm:gap-3 flex-wrap">
+              {/* Overall Score Display (desktop / tablet) */}
+              <div className="hidden sm:flex items-center gap-2 sm:gap-3 bg-gray-50 px-3 md:px-4 py-1.5 sm:py-2 rounded-2xl border border-gray-100 shadow-sm flex-shrink-0">
               <div
-                className="relative w-12 h-12 rounded-full flex items-center justify-center"
+                  className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center flex-shrink-0"
                 style={{
                   background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${
                     (overallScore / 9) * 360
@@ -1663,20 +1750,23 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   }deg, #E5E7EB 360deg)`,
                 }}
               >
-                <div className="absolute w-8 h-8 bg-white rounded-full flex items-center justify-center">
-                  <span className="text-sm font-bold text-gray-800">
+                  <div className="absolute w-7 h-7 sm:w-8 sm:h-8 bg-white rounded-full flex items-center justify-center shadow-sm">
+                    <span className="text-xs sm:text-sm font-bold text-gray-800">
                     {overallScore.toFixed(1)}
                   </span>
                 </div>
               </div>
-              <div>
-                <div className="text-sm font-semibold text-gray-800">
+                <div className="flex flex-col items-center sm:items-start leading-tight">
+                  <div className="text-[11px] sm:text-xs font-semibold text-gray-800">
                   Overall
                 </div>
-                <div className="text-xs text-gray-500">Band Score</div>
+                  <div className="text-[10px] sm:text-xs text-gray-500">
+                    Band Score
+                  </div>
               </div>
             </div>
 
+              <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -1686,10 +1776,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   window.history.back();
                 }
               }}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2"
+                  className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
             >
               <svg
-                className="w-4 h-4"
+                    className="w-3 h-3 sm:w-4 sm:h-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -1701,15 +1791,15 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   d="M10 19l-7-7m0 0l7-7m-7 7h18"
                 />
               </svg>
-              Quay lại
+                  <span className="hidden sm:inline">Quay lại</span>
             </button>
 
             <button
               type="button"
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2"
+                  className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm shadow-sm"
             >
               <svg
-                className="w-4 h-4"
+                    className="w-3 h-3 sm:w-4 sm:h-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -1721,8 +1811,52 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                 />
               </svg>
-              Export
+                  <span className="hidden sm:inline">Export</span>
             </button>
+              </div>
+            </div>
+
+            {/* Detail Scores on mobile */}
+            <div className="sm:hidden flex items-center gap-2 overflow-x-auto hide-scrollbar w-full rounded-2xl border border-blue-50 bg-gradient-to-r from-white to-blue-50/40 px-4 py-2.5 shadow-inner snap-x snap-mandatory" style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}>
+              {mobileScoreDetails.map((detail) => (
+                <div key={`mobile-score-${detail.key}`} className="text-center flex flex-col items-center flex-shrink-0 snap-center" style={{ minWidth: 'calc((100% - 32px) / 5)', scrollSnapAlign: 'center' }}>
+                  <div
+                    className="relative w-10 h-10 rounded-full flex items-center justify-center shadow-sm mx-auto"
+                    style={getScoreArcStyle(detail.color, detail.value)}
+                  >
+                    <div className="absolute w-7 h-7 bg-white rounded-full flex items-center justify-center">
+                      <span className="text-[11px] font-bold text-gray-800">
+                        {formatScore(detail.value)}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-gray-600 mt-1 whitespace-nowrap">{detail.label}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Section toggle - Only on mobile */}
+            <div className="md:hidden w-full space-y-2">
+              <div className="relative flex items-center rounded-2xl border border-gray-200 bg-white p-1 shadow-sm">
+                {(["essay", "analysis"] as const).map((mode) => {
+                  const isActive = viewMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setViewMode(mode)}
+                      className={`flex-1 px-3 py-2 text-xs font-semibold rounded-xl transition-all ${
+                        isActive
+                          ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md"
+                          : "text-gray-600"
+                      }`}
+                    >
+                      {mode === "essay" ? "Your essay" : "Detail analysis"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1730,32 +1864,36 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       {/* Main Content - Layout depends on Task type */}
       {isTask1 ? (
         // Task 1 Layout: 3-column (Images | Essay | Analysis)
-        <div className="flex-1 flex overflow-hidden">
+        <div
+          className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0 relative"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           {/* Left Sidebar - Question on top, Images below */}
-          <div className="w-72 bg-gradient-to-b from-gray-50 to-white border-r border-gray-200 flex flex-col flex-shrink-0">
+          <div
+            className={`${viewMode === "analysis" ? "hidden md:flex" : "flex"} w-full md:w-64 xl:w-72 bg-gradient-to-b from-gray-50 to-white border-b md:border-b-0 md:border-r border-gray-200 flex-col flex-shrink-0 h-[40vh] md:h-full md:max-h-none`}
+          >
             {/* Question Section - Top */}
             {apiResponse?.prompt && (
-              <div className="px-4 py-4 border-b border-gray-200 bg-white flex-shrink-0">
-                <h3 className="text-sm font-semibold text-gray-800 mb-2">Question</h3>
-                <p className="text-sm text-gray-700 leading-relaxed">
+              <div className="px-3 sm:px-4 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
+                <h3 className="text-xs sm:text-sm font-semibold text-gray-800 mb-2">Question</h3>
+                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
                   {apiResponse.prompt}
                 </p>
               </div>
             )}
             {/* Images Section - Below */}
-            <div className="px-4 py-3 border-b border-gray-200 bg-white flex-shrink-0">
-              <h3 className="text-sm font-semibold text-gray-800">Reference Image</h3>
+            <div className="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-200 bg-white flex-shrink-0">
+              <h3 className="text-xs sm:text-sm font-semibold text-gray-800">Reference Image</h3>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-2 sm:space-y-3 md:space-y-4 min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
               {apiResponse?.imageUrls && apiResponse.imageUrls.map((imageUrl: string, index: number) => {
                 let fullImageUrl: string;
                 if (imageUrl.startsWith('http')) {
                   fullImageUrl = imageUrl;
                 } else {
-                  const apiBaseUrl = typeof window !== 'undefined' 
-                    ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050')
-                    : 'http://localhost:5050';
-                  fullImageUrl = `${apiBaseUrl}/${imageUrl}`;
+                  // Use Next.js API route to proxy image requests
+                  fullImageUrl = `/api/writing/images/${imageUrl}`;
                 }
                 return (
                   <div 
@@ -1786,13 +1924,17 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           </div>
 
           {/* Middle Column - Essay (smaller) */}
-          <div className="flex-1 bg-white border-r border-gray-200 flex flex-col min-w-0">
-            <div className="px-6 py-4 border-b border-gray-200 bg-white flex-shrink-0">
-              <h2 className="text-lg font-semibold text-gray-800">
+          <div
+            className={`${
+              viewMode === "analysis" ? "hidden md:flex" : "flex"
+            } flex-1 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex-col min-w-0 min-h-0 h-full md:h-auto`}
+          >
+            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
+              <h2 className="text-base sm:text-lg font-semibold text-gray-800">
                 Your essay
               </h2>
             </div>
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
               <div className="prose max-w-none">
                 {currentAnswer ? (
                   <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
@@ -1809,12 +1951,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           </div>
 
           {/* Right Column - Analysis & Feedback - Larger */}
-          <div className="w-[520px] bg-gray-50 flex flex-col flex-shrink-0">
+          <div
+            className={`${
+              viewMode === "essay" ? "hidden md:flex" : "flex"
+            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 h-full lg:h-auto`}
+          >
           {/* Analysis Header */}
-          <div className="px-6 py-4 border-b border-gray-200 bg-white">
+          <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-gray-800">
+                <h2 className="text-base sm:text-lg font-semibold text-gray-800">
                   Detailed analysis
                 </h2>
                 {/* <div className="text-sm text-gray-600 mt-1">
@@ -1822,9 +1968,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   hiện
                 </div> */}
               </div>
-              <button
+              {/* <button
                 onClick={() => setShowAnalysis(!showAnalysis)}
-                className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2 text-sm"
+                className="px-2 sm:px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
               >
                 <svg
                   className={`w-4 h-4 transition-transform ${
@@ -1842,97 +1988,36 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   />
                 </svg>
                 {showAnalysis ? "Ẩn" : "Hiện"}
-              </button>
+              </button> */}
             </div>
           </div>
 
           {showAnalysis && (
-            <div className="flex flex-col flex-1 min-h-0 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="flex flex-col flex-1 min-h-0 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
               {/* Score Cards */}
-              <div className="px-6 py-4 bg-white border-b border-gray-200">
-                <div className="grid grid-cols-4 gap-3">
-                  <div className="text-center">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 bg-white border-b border-gray-200 flex-shrink-0 hidden sm:block">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+                  {scoreDetails.map((detail) => (
+                    <div key={`desktop-score-${detail.key}`} className="text-center">
                     <div
-                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
-                      style={{
-                        background: `conic-gradient(#10B981 0deg, #10B981 ${
-                          (apiResponse?.overall?.scores?.taskResponse || 0) * 40
-                        }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.taskResponse || 0) * 40
-                        }deg, #E5E7EB 360deg)`,
-                      }}
+                        className="relative w-14 h-14 md:w-16 md:h-16 mx-auto mb-1 sm:mb-2 rounded-full flex items-center justify-center"
+                        style={getScoreArcStyle(detail.color, detail.value)}
                     >
-                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-xs font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.taskResponse?.toFixed(1) || "0.0"}
+                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full flex items-center justify-center">
+                          <span className="text-xs sm:text-sm font-bold text-gray-800">
+                            {formatScore(detail.value)}
                         </span>
                       </div>
                     </div>
-                    <div className="text-xs text-gray-600">Task</div>
+                      <div className="text-xs text-gray-600">{detail.label}</div>
                   </div>
-                  <div className="text-center">
-                    <div
-                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
-                      style={{
-                        background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${
-                          (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
-                        }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
-                        }deg, #E5E7EB 360deg)`,
-                      }}
-                    >
-                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-xs font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.coherenceCohesion?.toFixed(1) || "0.0"}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-xs text-gray-600">Coherence</div>
-                  </div>
-                  <div className="text-center">
-                    <div
-                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
-                      style={{
-                        background: `conic-gradient(#8B5CF6 0deg, #8B5CF6 ${
-                          (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
-                        }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
-                        }deg, #E5E7EB 360deg)`,
-                      }}
-                    >
-                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-xs font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.lexicalResource?.toFixed(1) || "0.0"}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-xs text-gray-600">Lexical</div>
-                  </div>
-                  <div className="text-center">
-                    <div
-                      className="relative w-14 h-14 mx-auto mb-2 rounded-full flex items-center justify-center"
-                      style={{
-                        background: `conic-gradient(#F59E0B 0deg, #F59E0B ${
-                          (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
-                        }deg, #E5E7EB ${
-                          (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
-                        }deg, #E5E7EB 360deg)`,
-                      }}
-                    >
-                      <div className="absolute w-10 h-10 bg-white rounded-full flex items-center justify-center">
-                        <span className="text-xs font-bold text-gray-800">
-                          {apiResponse?.overall?.scores?.grammarAccuracy?.toFixed(1) || "0.0"}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-xs text-gray-600">Grammar</div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
               {/* Tabs - Redesigned */}
-              <div className="px-6 pt-4 pb-0 bg-white border-b border-gray-200">
-                <div className="relative flex gap-0.5 overflow-x-hidden overflow-y-hidden hide-scrollbar justify-center items-center" ref={tabsContainerRef}>
+              <div className="px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 pb-0 bg-white border-b border-gray-200 flex-shrink-0">
+                <div className="relative flex gap-0.5 overflow-x-auto overflow-y-hidden hide-scrollbar justify-center items-center" ref={tabsContainerRef}>
                   {TABS.map((tab) => {
                     const isActive = activeTab === tab.key;
                     const tabColors: Record<string, { active: string; inactive: string; hover: string; bg: string }> = {
@@ -1980,7 +2065,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             }, 150);
                           }
                         }}
-                        className={`relative px-4 py-2.5 text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
+                        className={`relative px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
                           isActive
                             ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
                             : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200`
@@ -2005,8 +2090,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               </div>
 
               {/* Tab Content */}
-              <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50/30 to-white">
-                <div className={`space-y-5 ${isTabChanging ? 'tab-content-exit' : 'tab-content-enter'}`}>
+              <div ref={tabContentRef} className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 bg-gradient-to-b from-gray-50/30 to-white min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
+                <div className={`space-y-4 sm:space-y-5 ${isTabChanging ? 'tab-content-exit' : 'tab-content-enter'}`}>
                   {renderTabContent()}
                 </div>
               </div>
@@ -2016,30 +2101,38 @@ const WritingResutl: React.FC<WritingResultProps> = ({
       </div>
       ) : (
         // Task 2 Layout: 2-column (Essay | Analysis) - Original layout
-        <div className="flex-1 flex overflow-hidden">
+        <div
+          className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0 relative"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           {/* Left Column - Essay Content */}
-          <div className="flex-1 bg-white border-r border-gray-200 flex flex-col min-w-0">
+          <div
+            className={`${
+              viewMode === "analysis" ? "hidden md:flex" : "flex"
+            } flex-1 bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex-col min-w-0 min-h-0 h-[50vh] lg:h-auto`}
+          >
             {/* Prompt Section */}
             {apiResponse?.prompt && (
-              <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                <h3 className="text-sm font-semibold text-gray-700 mb-2">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-gray-50">
+                <h3 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
                   Question
                 </h3>
-                <p className="text-gray-800 leading-relaxed text-base">
+                <p className="text-gray-800 leading-relaxed text-sm sm:text-base">
                   {apiResponse.prompt}
                 </p>
               </div>
             )}
 
             {/* Essay Header */}
-            <div className="px-6 py-4 border-b border-gray-200 bg-white">
-              <h2 className="text-lg font-semibold text-gray-800">
+            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white">
+              <h2 className="text-base sm:text-lg font-semibold text-gray-800">
                 Your essay
               </h2>
             </div>
 
             {/* Essay Content */}
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
               <div className="prose max-w-none">
                 {currentAnswer ? (
                   <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
@@ -2056,18 +2149,22 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           </div>
 
           {/* Right Column - Analysis & Feedback - Larger */}
-          <div className="w-[520px] bg-gray-50 flex flex-col flex-shrink-0">
+          <div
+            className={`${
+              viewMode === "essay" ? "hidden md:flex" : "flex"
+            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 h-[50vh] lg:h-auto`}
+          >
             {/* Analysis Header */}
-            <div className="px-6 py-4 border-b border-gray-200 bg-white">
+            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-800">
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-800">
                     Detailed analysis
                   </h2>
                 </div>
-                <button
+                {/* <button
                   onClick={() => setShowAnalysis(!showAnalysis)}
-                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2 text-sm"
+                  className="px-2 sm:px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
                 >
                   <svg
                     className={`w-4 h-4 transition-transform ${
@@ -2085,97 +2182,36 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                     />
                   </svg>
                   {showAnalysis ? "Ẩn" : "Hiện"}
-                </button>
+                </button> */}
               </div>
             </div>
 
             {showAnalysis && (
-              <div className="flex flex-col flex-1 min-h-0 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex flex-col flex-1 min-h-0 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
                 {/* Score Cards */}
-                <div className="px-6 py-4 bg-white border-b border-gray-200">
-                  <div className="grid grid-cols-4 gap-4">
-                    <div className="text-center">
+                <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 bg-white border-b border-gray-200 hidden sm:block">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
+                    {scoreDetails.map((detail) => (
+                      <div key={`desktop-score-secondary-${detail.key}`} className="text-center">
                       <div
-                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
-                        style={{
-                          background: `conic-gradient(#10B981 0deg, #10B981 ${
-                            (apiResponse?.overall?.scores?.taskResponse || 0) * 40
-                          }deg, #E5E7EB ${
-                            (apiResponse?.overall?.scores?.taskResponse || 0) * 40
-                          }deg, #E5E7EB 360deg)`,
-                        }}
+                          className="relative w-14 h-14 md:w-16 md:h-16 mx-auto mb-1 sm:mb-2 rounded-full flex items-center justify-center"
+                          style={getScoreArcStyle(detail.color, detail.value)}
                       >
-                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                          <span className="text-sm font-bold text-gray-800">
-                            {apiResponse?.overall?.scores?.taskResponse?.toFixed(1) || "0.0"}
+                          <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full flex items-center justify-center">
+                            <span className="text-xs sm:text-sm font-bold text-gray-800">
+                              {formatScore(detail.value)}
                           </span>
                         </div>
                       </div>
-                      <div className="text-xs text-gray-600">Task</div>
+                        <div className="text-xs text-gray-600">{detail.label}</div>
                     </div>
-                    <div className="text-center">
-                      <div
-                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
-                        style={{
-                          background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${
-                            (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
-                          }deg, #E5E7EB ${
-                            (apiResponse?.overall?.scores?.coherenceCohesion || 0) * 40
-                          }deg, #E5E7EB 360deg)`,
-                        }}
-                      >
-                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                          <span className="text-sm font-bold text-gray-800">
-                            {apiResponse?.overall?.scores?.coherenceCohesion?.toFixed(1) || "0.0"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-xs text-gray-600">Coherence</div>
-                    </div>
-                    <div className="text-center">
-                      <div
-                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
-                        style={{
-                          background: `conic-gradient(#8B5CF6 0deg, #8B5CF6 ${
-                            (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
-                          }deg, #E5E7EB ${
-                            (apiResponse?.overall?.scores?.lexicalResource || 0) * 40
-                          }deg, #E5E7EB 360deg)`,
-                        }}
-                      >
-                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                          <span className="text-sm font-bold text-gray-800">
-                            {apiResponse?.overall?.scores?.lexicalResource?.toFixed(1) || "0.0"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-xs text-gray-600">Lexical</div>
-                    </div>
-                    <div className="text-center">
-                      <div
-                        className="relative w-16 h-16 mx-auto mb-2 rounded-full flex items-center justify-center"
-                        style={{
-                          background: `conic-gradient(#F59E0B 0deg, #F59E0B ${
-                            (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
-                          }deg, #E5E7EB ${
-                            (apiResponse?.overall?.scores?.grammarAccuracy || 0) * 40
-                          }deg, #E5E7EB 360deg)`,
-                        }}
-                      >
-                        <div className="absolute w-12 h-12 bg-white rounded-full flex items-center justify-center">
-                          <span className="text-sm font-bold text-gray-800">
-                            {apiResponse?.overall?.scores?.grammarAccuracy?.toFixed(1) || "0.0"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-xs text-gray-600">Grammar</div>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
                 {/* Tabs - Redesigned */}
-                <div className="px-6 pt-4 pb-0 bg-white border-b border-gray-200">
-                  <div className="relative flex gap-0.5 overflow-x-hidden overflow-y-hidden hide-scrollbar justify-center items-center" ref={tabsContainerRef}>
+                <div className="px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 pb-0 bg-white border-b border-gray-200 flex-shrink-0">
+                  <div className="relative flex gap-0.5 overflow-x-auto overflow-y-hidden hide-scrollbar justify-center items-center" ref={tabsContainerRef}>
                     {TABS.map((tab) => {
                       const isActive = activeTab === tab.key;
                       const tabColors: Record<string, { active: string; inactive: string; hover: string; bg: string }> = {
@@ -2224,7 +2260,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                               }, 150);
                             }
                           }}
-                          className={`relative px-4 py-2.5 text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
+                          className={`relative px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
                             isActive
                               ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
                               : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200`
@@ -2249,8 +2285,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 </div>
 
                 {/* Tab Content */}
-                <div ref={tabContentRef} className="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50/30 to-white">
-                  <div className={`max-w-4xl mx-auto space-y-5 ${isTabChanging ? 'tab-content-exit' : 'tab-content-enter'}`}>
+                <div ref={tabContentRef} className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 bg-gradient-to-b from-gray-50/30 to-white min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
+                  <div className={`max-w-4xl mx-auto space-y-4 sm:space-y-5 ${isTabChanging ? 'tab-content-exit' : 'tab-content-enter'}`}>
                     {renderTabContent()}
                   </div>
                 </div>
@@ -2266,13 +2302,13 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           onClick={() => setSelectedImageIndex(null)}
         >
           <div 
-            className="relative max-w-[90vw] max-h-[90vh] flex items-center justify-center p-4"
+            className="relative max-w-[95vw] sm:max-w-[90vw] max-h-[95vh] sm:max-h-[90vh] flex items-center justify-center p-2 sm:p-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button */}
             <button
               onClick={() => setSelectedImageIndex(null)}
-              className="absolute -top-12 right-0 text-white hover:text-gray-300 transition-colors p-2 rounded-full hover:bg-white/10"
+              className="absolute -top-10 sm:-top-12 right-0 sm:right-0 text-white hover:text-gray-300 transition-colors p-1.5 sm:p-2 rounded-full hover:bg-white/10"
               aria-label="Close image"
             >
               <svg
@@ -2302,11 +2338,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         : apiResponse.imageUrls.length - 1
                     );
                   }}
-                  className="absolute left-4 text-white hover:text-gray-300 transition-colors p-3 rounded-full hover:bg-white/10 bg-black/30 backdrop-blur-sm"
+                  className="absolute left-2 sm:left-4 text-white hover:text-gray-300 transition-colors p-2 sm:p-3 rounded-full hover:bg-white/10 bg-black/30 backdrop-blur-sm"
                   aria-label="Previous image"
                 >
                   <svg
-                    className="w-6 h-6"
+                    className="w-5 h-5 sm:w-6 sm:h-6"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -2328,11 +2364,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         : 0
                     );
                   }}
-                  className="absolute right-4 text-white hover:text-gray-300 transition-colors p-3 rounded-full hover:bg-white/10 bg-black/30 backdrop-blur-sm"
+                  className="absolute right-2 sm:right-4 text-white hover:text-gray-300 transition-colors p-2 sm:p-3 rounded-full hover:bg-white/10 bg-black/30 backdrop-blur-sm"
                   aria-label="Next image"
                 >
                   <svg
-                    className="w-6 h-6"
+                    className="w-5 h-5 sm:w-6 sm:h-6"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -2350,7 +2386,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             
             {/* Image Counter */}
             {apiResponse.imageUrls.length > 1 && (
-              <div className="absolute top-4 left-1/2 transform -translate-x-1/2 text-white bg-black/50 backdrop-blur-sm px-4 py-2 rounded-full text-sm">
+              <div className="absolute top-2 sm:top-4 left-1/2 transform -translate-x-1/2 text-white bg-black/50 backdrop-blur-sm px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm">
                 {selectedImageIndex + 1} / {apiResponse.imageUrls.length}
               </div>
             )}
@@ -2360,10 +2396,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               src={
                 apiResponse.imageUrls[selectedImageIndex].startsWith('http')
                   ? apiResponse.imageUrls[selectedImageIndex]
-                  : `${typeof window !== 'undefined' ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050') : 'http://localhost:5050'}/${apiResponse.imageUrls[selectedImageIndex]}`
+                  : `/api/writing/images/${apiResponse.imageUrls[selectedImageIndex]}`
               }
               alt={`Task 1 reference image ${selectedImageIndex + 1}`}
-              className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl zoom-in-95"
+              className="max-w-full max-h-[95vh] sm:max-h-[90vh] object-contain rounded-lg shadow-2xl zoom-in-95"
             />
           </div>
         </div>
