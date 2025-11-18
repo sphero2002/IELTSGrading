@@ -37,6 +37,9 @@ import {
   StatsSection,
   SentenceAnalysis,
 } from "./WritingResult/components";
+import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const WritingResutl: React.FC<WritingResultProps> = ({
   apiResponse,
@@ -46,6 +49,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   testName = "Test",
 }) => {
   // Check if this is Task 1 (has images)
+  const pathname = usePathname();
+  const router = useRouter();
   const isTask1 = apiResponse?.imageUrls && apiResponse.imageUrls.length > 0;
   const [currentAnswer, setCurrentAnswer] = React.useState<string>("");
   const [showPrompt, setShowPrompt] = React.useState(false);
@@ -1843,9 +1848,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-base sm:text-lg md:text-xl font-bold text-gray-800">
-              <span className="text-blue-600">Writing</span>
+              <Link href="/" className="text-blue-600">
+                Writing
+              </Link>
               <span className="text-gray-400">/</span>
-              <span className="truncate">{title}</span>
+              <Link
+                href={`/writing/${title.toLowerCase()}`}
+                className="truncate"
+              >
+                {title}
+              </Link>
             </div>
             <div className="text-xs sm:text-sm text-gray-600 truncate">
               {lessonName} - {testName}
@@ -1886,13 +1898,15 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (typeof window !== "undefined" && window.parent) {
-                      window.parent.postMessage({ type: "BACK_TO_FORM" }, "*");
+                    if (pathname.includes("writing/task1/results")) {
+                      router.push("/writing/task1");
+                    } else if (pathname.includes("writing/task2/results")) {
+                      router.push("/writing/task2");
                     } else {
-                      window.history.back();
+                      router.push("/");
                     }
                   }}
-                  className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
+                  className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-white border border-gray-200 hover:bg-gray-50 active:bg-gray-100 text-gray-700 rounded-xl transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm touch-manipulation min-h-[36px] sm:min-h-[40px]"
                 >
                   <svg
                     className="w-3 h-3 sm:w-4 sm:h-4"
@@ -1912,7 +1926,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
                 <button
                   type="button"
-                  className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm shadow-sm"
+                  className="px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm shadow-sm touch-manipulation min-h-[36px] sm:min-h-[40px]"
                 >
                   <svg
                     className="w-3 h-3 sm:w-4 sm:h-4"
@@ -1976,10 +1990,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       key={mode}
                       type="button"
                       onClick={() => setViewMode(mode)}
-                      className={`flex-1 px-3 py-2 text-xs font-semibold rounded-xl transition-all ${
+                      className={`flex-1 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-all touch-manipulation min-h-[44px] flex items-center justify-center ${
                         isActive
-                          ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md"
-                          : "text-gray-600"
+                          ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md active:scale-[0.98]"
+                          : "text-gray-600 active:bg-gray-50"
                       }`}
                     >
                       {mode === "essay" ? "Your essay" : "Detail analysis"}
@@ -2100,7 +2114,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           <div
             className={`${
               viewMode === "essay" ? "hidden md:flex" : "flex"
-            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 h-full lg:h-auto`}
+            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 flex-1 md:flex-none md:h-auto`}
           >
             {/* Analysis Header */}
             <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
@@ -2228,10 +2242,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                               }, 150);
                             }
                           }}
-                          className={`relative px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
+                          className={`relative px-3 sm:px-3 md:px-4 py-2.5 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter touch-manipulation min-h-[44px] flex items-center justify-center ${
                             isActive
                               ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
-                              : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200`
+                              : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200 active:scale-95`
                           }`}
                         >
                           <span className="relative z-10 block whitespace-nowrap">
@@ -2330,7 +2344,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           <div
             className={`${
               viewMode === "essay" ? "hidden md:flex" : "flex"
-            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 h-[50vh] lg:h-auto`}
+            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 flex-1 lg:flex-none lg:h-auto`}
           >
             {/* Analysis Header */}
             <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">

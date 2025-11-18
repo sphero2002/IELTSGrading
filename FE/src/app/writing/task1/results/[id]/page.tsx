@@ -107,44 +107,15 @@ export default function Task1GradingResultDetailPage() {
   }
 
   return (
-    <div className="font-sans min-h-screen p-4 sm:p-6 md:p-8 pb-20 gap-16">
-      <main className="flex flex-col gap-6 sm:gap-8 md:gap-[32px] items-center">
-        <div className="w-full max-w-4xl">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-2 mb-4 sm:mb-6">
-            <h1 className="text-xl sm:text-2xl font-bold">Writing Task 1 - Grading Result</h1>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button
-                variant="outline"
-                onClick={() => router.push("/writing/task1/results")}
-                className="w-full sm:w-auto"
-              >
-                Back to Results
-              </Button>
-              <Button 
-                variant="outline" 
-                onClick={() => router.push("/")}
-                className="w-full sm:w-auto"
-              >
-                Home
-              </Button>
-            </div>
-          </div>
-
-          <div className="text-center mb-4">
-            <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-green-100 text-green-800">
-              API Version: V2
-            </span>
-          </div>
-
-          <WritingResutl
-            apiResponse={result}
-            submittedEssay={result.essayStructure?.originalText || ""}
-            title="Task 1"
-            lessonName="IELTS Writing"
-            testName="Practice Test"
-          />
-        </div>
-      </main>
+    <div className="font-sans min-h-screen p-0 sm:p-0 md:p-0 pb-0 gap-0 overflow-hidden">
+      {/* Full screen wrapper for WritingResutl component */}
+      <WritingResutl
+        apiResponse={result}
+        submittedEssay={result.essayStructure?.originalText || ""}
+        title="Task 1"
+        lessonName="IELTS Writing"
+        testName="Practice Test"
+      />
     </div>
   );
 }
