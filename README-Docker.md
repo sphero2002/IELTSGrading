@@ -25,6 +25,93 @@ This guide explains how to run the IELTS Grading System using Docker Compose.
    - API (Swagger UI): http://localhost:5050
    - API Health Check: http://localhost:5050/health
 
+## Building and Pushing Docker Images
+
+The project includes PowerShell scripts to simplify building and pushing Docker images to a registry.
+
+### Building Images
+
+Use `build.ps1` to build all Docker images:
+
+```powershell
+# Build with default settings (tag: latest, registry: 103.162.21.46:15000)
+.\build.ps1
+
+# Build with specific tag
+.\build.ps1 -Tag v1.0.0
+
+# Build with custom registry
+.\build.ps1 -Registry your-registry.com:5000
+
+# Build without using cache
+.\build.ps1 -NoCache
+
+# Build with verbose output (shows detailed build logs)
+.\build.ps1 -Verbose
+
+# Combine options
+.\build.ps1 -Tag v1.0.0 -Registry your-registry.com:5000 -Verbose
+```
+
+**Build Script Options:**
+- `-Tag`: Image tag (default: `latest`)
+- `-Registry`: Docker registry URL (default: `103.162.21.46:15000`)
+- `-NoCache`: Build without using cache
+- `-Verbose`: Show detailed build logs
+
+**What it builds:**
+- `ielts-frontend`: Next.js frontend application
+- `ielts-api`: .NET API backend
+
+### Pushing Images
+
+Use `push.ps1` to push built images to the registry:
+
+```powershell
+# Push images with default settings
+.\push.ps1
+
+# Push with specific tag
+.\push.ps1 -Tag v1.0.0
+
+# Build first, then push
+.\push.ps1 -BuildFirst
+
+# Push with verbose output
+.\push.ps1 -Verbose
+
+# Push specific images only
+.\push.ps1 -Images @("ielts-frontend", "ielts-api")
+
+# Combine options
+.\push.ps1 -Tag v1.0.0 -BuildFirst -Verbose
+```
+
+**Push Script Options:**
+- `-Tag`: Image tag to push (default: `latest`)
+- `-Registry`: Docker registry URL (default: `103.162.21.46:15000`)
+- `-BuildFirst`: Build images before pushing
+- `-Verbose`: Show detailed push logs
+- `-Images`: Array of specific images to push (default: all images)
+
+**Workflow Example:**
+
+```powershell
+# 1. Build images with version tag
+.\build.ps1 -Tag v1.0.0 -Verbose
+
+# 2. Push to registry
+.\push.ps1 -Tag v1.0.0
+
+# Or do both in one command
+.\push.ps1 -Tag v1.0.0 -BuildFirst -Verbose
+```
+
+**Note:** The scripts assume the registry is accessible. For private registries, you may need to login first:
+```powershell
+docker login 103.162.21.46:15000
+```
+
 ## Services
 
 ### Frontend (Next.js)

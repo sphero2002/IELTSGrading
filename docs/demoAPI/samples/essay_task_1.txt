@@ -1,0 +1,7 @@
+The bar chart illustrates the percentages of UK individuals consuming five or more portions of vegetables and fish from 2011 to 2017.
+
+Overall, it is clear that the proportions for all three categories—women, men, and children—rose over the period, and women consistently had the highest numbers throughout.
+
+Specifically, from 2011 to 2013, the consumption among men and children rose slightly, from approximately 17% to 19% and from 10% to nearly 13%, respectively. In contrast, the percentage of women remained stable at 20% for three years, showing no considerable change. Women maintained the highest level of food consumption throughout this period.
+
+From 2014 to 2017, consumption of fish and vegetables increased overall, although some fluctuations were noted. Children remained the group least likely to consume these foods, with only 15% by the end of the period. Meanwhile, the proportion of women continued to climb, reaching a peak of over 35% in 2016 before falling to 30% at the end of the period.

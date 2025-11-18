@@ -3,11 +3,12 @@ services:
   frontend:
     image: 103.162.21.46:15000/ielts-frontend:v1.0.0
     ports:
-      - "3000:3000"
+      - "13000:3000"
     environment:
       - NODE_ENV=production
       # Server-side API URL (only used in Next.js API routes, not exposed to client)
-      # Use internal Docker network for better performance
+      # Use internal Docker network for better performance when both services are in same network
+      # If services are on same server but different networks, use: http://103.162.21.46:15050
       - API_URL=http://api:5050
     depends_on:
       - api
@@ -20,7 +21,7 @@ services:
   api:
     image: 103.162.21.46:15000/ielts-api:v1.0.0
     ports:
-      - "5050:5050"
+      - "15050:5050"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:5050

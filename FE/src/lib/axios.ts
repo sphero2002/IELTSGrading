@@ -95,7 +95,6 @@ apiClient.interceptors.request.use(
 
     // Basic dev logging
     if (process.env.NODE_ENV !== "production") {
-      // eslint-disable-next-line no-console
       console.debug(
         "[API] →",
         config.method?.toUpperCase(),
@@ -117,7 +116,6 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     if (process.env.NODE_ENV !== "production") {
-      // eslint-disable-next-line no-console
       console.debug("[API] ←", response.status, response.config.url);
     }
     return response;

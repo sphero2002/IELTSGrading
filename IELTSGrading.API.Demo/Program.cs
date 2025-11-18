@@ -1,3 +1,6 @@
+using Microsoft.Extensions.FileProviders;
+using System.IO;
+
 // Set console output encoding to UTF-8 for Vietnamese characters
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -88,8 +91,19 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-// Enable static files serving
+// Enable static files serving (default wwwroot)
 app.UseStaticFiles();
+
+// Enable static files serving from grading-results directory
+var gradingResultsPath = Path.Combine(app.Environment.ContentRootPath, "grading-results");
+Directory.CreateDirectory(gradingResultsPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(gradingResultsPath),
+    RequestPath = "/grading-results",
+    ServeUnknownFileTypes = true,
+    DefaultContentType = "application/octet-stream"
+});
 
 app.UseAuthorization();
 app.MapControllers();

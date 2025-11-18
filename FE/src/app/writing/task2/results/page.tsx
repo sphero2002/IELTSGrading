@@ -23,7 +23,7 @@ export default function GradingResultsListPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await getGradingResultsList(page, pageSize);
+      const response = await getGradingResultsList(page, pageSize, "writing-task-2");
       setResults(response.items);
       setTotalPages(response.totalPages);
       setTotalCount(response.totalCount);

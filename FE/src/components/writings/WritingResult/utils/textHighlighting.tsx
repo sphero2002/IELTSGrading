@@ -143,7 +143,7 @@ export const highlightTextWithIssues = (
     const useHighlightColor = !!highlightColor && !issue.severity;
 
     // Determine border color - use severity color unless highlightColor is specified
-    let baseBorderColor = useHighlightColor 
+    const baseBorderColor = useHighlightColor 
       ? highlightColor 
       : severityColorClass.includes("red") 
         ? "#EF4444" // red-500

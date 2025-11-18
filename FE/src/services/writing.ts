@@ -172,6 +172,7 @@ export type WritingGradeResult = {
   prompt: string;
   processingTime: string;
   timestamp: string;
+  imageUrls?: string[]; // Optional: for Task 1 images
 };
 
 // V1 function removed - only V2 supported
@@ -187,7 +188,9 @@ export async function gradeWritingV2(
   const formData = new FormData();
   formData.append("Prompt", body.prompt);
   formData.append("EssayFile", essayFile);
-  formData.append("Language", body.language || "Vietnamese");
+  // Language: 1 = English, 2 = Vietnamese (enum FeedbackLanguage)
+  const languageValue = (body.language || "Vietnamese") === "English" ? "1" : "2";
+  formData.append("Language", languageValue);
   formData.append(
     "IncludeSegmentAnalysis",
     String(body.includeSegmentAnalysis ?? true)
@@ -233,6 +236,83 @@ export async function gradeWritingV2(
 // Default function (v2)
 export const gradeWriting = gradeWritingV2;
 
+// Task 1 request type with images
+export type WritingTask1GradeRequest = {
+  prompt: string;
+  essay: string;
+  images: File[]; // At least one image required
+  language?: "Vietnamese" | "English";
+  includeSegmentAnalysis?: boolean;
+  includeVocabularySuggestions?: boolean;
+  includeDetailedLexicalAnalysis?: boolean;
+  includeDetailedGrammarAnalysis?: boolean;
+  includeDetailedTaskResponseAnalysis?: boolean;
+  includeDetailedCoherenceAnalysis?: boolean;
+  sentencesPerChunk?: number;
+};
+
+// API v2 function for Task 1 (with image support)
+export async function gradeWritingTask1V2(
+  body: WritingTask1GradeRequest
+): Promise<WritingGradeResult> {
+  // Convert essay text to File object
+  const essayBlob = new Blob([body.essay], { type: "text/plain" });
+  const essayFile = new File([essayBlob], "essay.txt", { type: "text/plain" });
+
+  const formData = new FormData();
+  formData.append("Prompt", body.prompt);
+  formData.append("EssayFile", essayFile);
+  
+  // Append all images
+  body.images.forEach((image) => {
+    formData.append("Images", image);
+  });
+  
+  // Language: 1 = English, 2 = Vietnamese (enum FeedbackLanguage)
+  const languageValue = body.language === "English" ? "1" : "2";
+  formData.append("Language", languageValue);
+  formData.append(
+    "IncludeSegmentAnalysis",
+    String(body.includeSegmentAnalysis ?? true)
+  );
+  formData.append(
+    "IncludeVocabularySuggestions",
+    String(body.includeVocabularySuggestions ?? true)
+  );
+  formData.append(
+    "IncludeDetailedLexicalAnalysis",
+    String(body.includeDetailedLexicalAnalysis ?? false)
+  );
+  formData.append(
+    "IncludeDetailedGrammarAnalysis",
+    String(body.includeDetailedGrammarAnalysis ?? false)
+  );
+  formData.append(
+    "IncludeDetailedTaskResponseAnalysis",
+    String(body.includeDetailedTaskResponseAnalysis ?? false)
+  );
+  formData.append(
+    "IncludeDetailedCoherenceAnalysis",
+    String(body.includeDetailedCoherenceAnalysis ?? false)
+  );
+  formData.append("SentencesPerChunk", String(body.sentencesPerChunk ?? 5));
+
+  // Use Next.js API route to proxy request (hides backend URL from client)
+  const response = await fetch("/api/writing/grade-task1", {
+    method: "POST",
+    body: formData,
+    // Không set timeout để API có thể chạy lâu
+    signal: undefined,
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || error.error || "Failed to grade essay");
+  }
+
+  return await response.json();
+}
+
 // Grading Result List Types
 export type GradingResultListItem = {
   id: string;
@@ -253,11 +333,22 @@ export type GradingResultListResponse = {
 // Get list of grading results
 export async function getGradingResultsList(
   page: number = 1,
-  pageSize: number = 20
+  pageSize: number = 20,
+  task?: "writing-task-1" | "writing-task-2"
 ): Promise<GradingResultListResponse> {
+  // Build query string
+  const params = new URLSearchParams({
+    page: page.toString(),
+    pageSize: pageSize.toString(),
+  });
+  
+  if (task) {
+    params.append("task", task);
+  }
+
   // Use Next.js API route to proxy request (hides backend URL from client)
   const response = await fetch(
-    `/api/writing/results?page=${page}&pageSize=${pageSize}`,
+    `/api/writing/results?${params.toString()}`,
     {
       method: "GET",
       headers: {

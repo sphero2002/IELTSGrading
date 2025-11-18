@@ -19,6 +19,9 @@ public class GradingResponseV2
     // Metadata
     public required string ProcessingTime { get; set; }
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+
+    // Optional assets associated with the grading (e.g. Task 1 images)
+    public List<string> ImageUrls { get; set; } = new();
 }
 
 /// <summary>

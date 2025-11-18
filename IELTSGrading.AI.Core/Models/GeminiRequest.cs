@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json.Serialization;
 
 namespace IELTSGrading.AI.Core.Models;
@@ -42,6 +43,29 @@ public class GeminiInlineData
     
     [JsonPropertyName("data")]
     public string Data { get; set; } = string.Empty;  // Base64 encoded
+}
+
+/// <summary>
+/// Represents an input file (e.g. image) to send to Gemini using inlineData.
+/// </summary>
+public class GeminiInputFile
+{
+    /// <summary>
+    /// Raw binary contents of the file
+    /// </summary>
+    public byte[] Data { get; set; } = Array.Empty<byte>();
+
+    /// <summary>
+    /// MIME type (e.g. image/png, image/jpeg)
+    /// </summary>
+    public string MimeType { get; set; } = "image/png";
+
+    /// <summary>
+    /// Optional descriptive name (not sent to API but useful for logging/debugging)
+    /// </summary>
+    public string? FileName { get; set; }
+
+    public bool HasData => Data?.Length > 0;
 }
 
 public class GeminiGenerationConfig

@@ -13,6 +13,7 @@ public interface IGeminiClient
     Task<string> GenerateContentAsync(
         string prompt,
         string? model = null,
+        IEnumerable<GeminiInputFile>? files = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -22,6 +23,7 @@ public interface IGeminiClient
         string prompt,
         GeminiGenerationConfig? config = null,
         string? model = null,
+        IEnumerable<GeminiInputFile>? files = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -32,6 +34,7 @@ public interface IGeminiClient
         string prompt,
         GeminiGenerationConfig? config = null,
         string? model = null,
+        IEnumerable<GeminiInputFile>? files = null,
         CancellationToken cancellationToken = default) where T : class;
     
     /// <summary>
@@ -39,8 +42,9 @@ public interface IGeminiClient
     /// </summary>
     Task<string> GenerateContentWithFilesAsync(
         string prompt,
-        IEnumerable<byte[]> files,
+        IEnumerable<GeminiInputFile> files,
         GeminiGenerationConfig? config = null,
+        string? model = null,
         CancellationToken cancellationToken = default);
 }
 

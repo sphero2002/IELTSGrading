@@ -1,3 +1,9 @@
+using System.Collections.Generic;
+using System.Linq;
+using IELTSGrading.AI.Core.Models;
+using IELTSGrading.Core.Models.Requests;
+using IELTSGrading.Shared.Helpers;
+
 namespace IELTSGrading.API.Demo.Controllers;
 
 [ApiController]
@@ -23,6 +29,131 @@ public class DemoGradingController : ControllerBase
         _prompts = prompts.Value;
         _mappingService = mappingService;
         _storageService = storageService;
+    }
+
+    /// <summary>
+    /// Grade IELTS Writing Task 1 (essay + image/diagram)
+    /// </summary>
+    [HttpPost("grade-essay-task1-v2")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(GradingResponseV2), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 400)]
+    [ProducesResponseType(typeof(ErrorResponse), 500)]
+    public async Task<IActionResult> GradeEssayTask1V2(
+        [FromForm] GradeEssayTask1Request request,
+        CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+
+        try
+        {
+            _logger.LogInformation("Starting GradeEssayTask1V2 with image support");
+
+            if (!FileHelper.IsValidTextFile(request.EssayFile, out var essayError))
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    Error = "ValidationError",
+                    Message = essayError!,
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            if (request.Images == null || request.Images.Count == 0)
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    Error = "ValidationError",
+                    Message = "At least one image is required for Writing Task 1.",
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            var imageInputs = new List<GeminiInputFile>();
+            var filesToSave = new List<FileSaveDescriptor>();
+
+            foreach (var image in request.Images)
+            {
+                if (!FileHelper.IsValidImageFile(image, out var imageError))
+                {
+                    return BadRequest(new ErrorResponse
+                    {
+                        Error = "ValidationError",
+                        Message = imageError!,
+                        TraceId = HttpContext.TraceIdentifier
+                    });
+                }
+
+                var imageBytes = await FileHelper.ReadFileBytesAsync(image, ct);
+                var mimeType = string.IsNullOrWhiteSpace(image.ContentType)
+                    ? "image/png"
+                    : image.ContentType;
+
+                imageInputs.Add(new GeminiInputFile
+                {
+                    Data = imageBytes,
+                    MimeType = mimeType,
+                    FileName = image.FileName
+                });
+
+                filesToSave.Add(new FileSaveDescriptor
+                {
+                    Data = imageBytes,
+                    FileName = image.FileName,
+                    ContentType = mimeType
+                });
+            }
+
+            var essayContent = await FileHelper.ReadTextFileAsync(request.EssayFile, ct);
+
+            _logger.LogInformation("Processing Task 1 essay: {WordCount} words, Images: {ImageCount}",
+                essayContent.GetWordCount(), imageInputs.Count);
+
+            var legacyResult = await CallLegacyGradingLogic(request, essayContent, ct, imageInputs);
+
+            if (legacyResult == null)
+            {
+                return StatusCode(500, new ErrorResponse
+                {
+                    Error = "GradingError",
+                    Message = "Failed to get grading results from AI",
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            var responseV2 = _mappingService.MapToV2(legacyResult, essayContent, request.Prompt);
+
+            sw.Stop();
+            responseV2.ProcessingTime = $"{sw.Elapsed.TotalSeconds:F1}s";
+
+            try
+            {
+                var saveResult = await _storageService.SaveGradingResultAsync(
+                    responseV2,
+                    "writing-task-1",
+                    filesToSave);
+
+                responseV2.ImageUrls = saveResult.AssetRelativePaths;
+                _logger.LogInformation("Task 1 grading result saved with ID: {Id}", saveResult.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to save Task 1 grading result to file, but continuing with response");
+            }
+
+            return Ok(responseV2);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error in GradeEssayTask1V2");
+            return StatusCode(500, new ErrorResponse
+            {
+                Error = "GradingTask1Error",
+                Message = "An error occurred while grading the essay with Task 1 format",
+                Details = ex.Message,
+                TraceId = HttpContext.TraceIdentifier
+            });
+        }
     }
 
     /// <summary>
@@ -86,8 +217,11 @@ public class DemoGradingController : ControllerBase
             // Lưu JSON response vào file
             try
             {
-                var savedId = await _storageService.SaveGradingResultAsync(responseV2);
-                _logger.LogInformation("Grading result saved with ID: {Id}", savedId);
+                var saveResult = await _storageService.SaveGradingResultAsync(
+                    responseV2,
+                    "writing-task-2");
+                responseV2.ImageUrls = saveResult.AssetRelativePaths;
+                _logger.LogInformation("Grading result saved with ID: {Id}", saveResult.Id);
             }
             catch (Exception ex)
             {
@@ -155,7 +289,12 @@ public class DemoGradingController : ControllerBase
             var prompt = Util.BuildPromptFromTemplate(promptTemplate, request.Prompt, essay, languageName);
 
             // Call Gemini
-            var result = await _geminiClient.GenerateContentAsync<CriteriaResult>(prompt, null, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<CriteriaResult>(
+                prompt,
+                null,
+                null,
+                null,
+                ct);
 
             sw.Stop();
 
@@ -429,7 +568,11 @@ Provide vocabulary suggestions with:
 - Meaning and example for each alternative";
 
             // Use string response since vocab suggestions format is flexible
-            var response = await _geminiClient.GenerateContentAsync(prompt, null, ct);
+            var response = await _geminiClient.GenerateContentAsync(
+                prompt,
+                model: null,
+                files: null,
+                cancellationToken: ct);
 
             sw.Stop();
 
@@ -489,6 +632,7 @@ Provide vocabulary suggestions with:
                 request.Prompt,
                 essay,
                 languageName,
+                null,
                 ct);
 
             return Ok(scores);
@@ -513,6 +657,7 @@ Provide vocabulary suggestions with:
         string prompt,
         string essay,
         string language,
+        IEnumerable<GeminiInputFile>? supportingFiles,
         CancellationToken ct)
     {
         var template = _prompts.ScoreAggregation;
@@ -522,7 +667,12 @@ Provide vocabulary suggestions with:
             .Replace("{essay}", essay ?? string.Empty)
             .Replace("{language}", language ?? "English");
 
-        var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(filled, null, "gemini-2.5-flash-lite", ct);
+        var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(
+            filled,
+            null,
+            "gemini-2.5-flash-lite",
+            supportingFiles,
+            ct);
         return scores;
     }
 
@@ -534,7 +684,8 @@ Provide vocabulary suggestions with:
         string essayPrompt,
         string language,
         int sentencesPerChunk,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         _logger.LogInformation("Starting detailed lexical analysis with {ChunkSize} sentences per chunk", sentencesPerChunk);
 
@@ -545,7 +696,7 @@ Provide vocabulary suggestions with:
 
         // Analyze each chunk in parallel
         var chunkTasks = chunks.Select(chunk =>
-            AnalyzeLexicalChunkAsync(chunk, essay, essayPrompt, language, ct)
+            AnalyzeLexicalChunkAsync(chunk, essay, essayPrompt, language, ct, supportingFiles)
         ).ToList();
 
         var chunkResults = await Task.WhenAll(chunkTasks);
@@ -567,7 +718,8 @@ Provide vocabulary suggestions with:
         string fullEssay,
         string essayPrompt,
         string language,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         var prompt = _prompts.DetailedLexicalResourceAnalysis
             .Replace("{chunk}", chunk)
@@ -577,7 +729,12 @@ Provide vocabulary suggestions with:
 
         try
         {
-            var result = await _geminiClient.GenerateContentAsync<LexicalResourceAnalysisResult>(prompt, null, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<LexicalResourceAnalysisResult>(
+                prompt,
+                null,
+                null,
+                supportingFiles,
+                ct);
             return result;
         }
         catch (Exception ex)
@@ -692,7 +849,8 @@ Provide vocabulary suggestions with:
         string essayPrompt,
         string language,
         int sentencesPerChunk,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         _logger.LogInformation("Starting detailed grammar analysis with {ChunkSize} sentences per chunk", sentencesPerChunk);
 
@@ -703,13 +861,15 @@ Provide vocabulary suggestions with:
 
         // Analyze each chunk in parallel
         var chunkTasks = chunks.Select(chunk =>
-            AnalyzeGrammarChunkAsync(chunk, essay, essayPrompt, language, ct)
+            AnalyzeGrammarChunkAsync(chunk, essay, essayPrompt, language, ct, supportingFiles)
         ).ToList();
 
         var chunkResults = await Task.WhenAll(chunkTasks);
 
         // Merge all chunk results
         var mergedResult = await MergeGrammarChunkResultsAsync(chunkResults, essay);
+        var mergedResultJson = JsonSerializer.Serialize(mergedResult);
+        _logger.LogInformation("Merged grammar analysis result: {MergedResult}", mergedResultJson);
 
         _logger.LogInformation("Detailed grammar analysis completed. Found {SentenceCount} sentence analyses",
             mergedResult.SentenceAnalysis.Count());
@@ -725,7 +885,8 @@ Provide vocabulary suggestions with:
         string fullEssay,
         string essayPrompt,
         string language,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         var prompt = _prompts.DetailedGrammarAnalysis
             .Replace("{chunk}", chunk)
@@ -735,7 +896,12 @@ Provide vocabulary suggestions with:
 
         try
         {
-            var result = await _geminiClient.GenerateContentAsync<GrammarAnalysisResult>(prompt, null, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<GrammarAnalysisResult>(
+                prompt,
+                null,
+                null,
+                supportingFiles,
+                ct);
             return result;
         }
         catch (Exception ex)
@@ -894,7 +1060,12 @@ Create ONE cohesive overall feedback that:
 
         try
         {
-            var synthesizedFeedback = await _geminiClient.GenerateContentAsync(prompt, null, null, ct);
+            var synthesizedFeedback = await _geminiClient.GenerateContentAsync(
+                prompt,
+                config: null,
+                model: null,
+                files: null,
+                cancellationToken: ct);
             return synthesizedFeedback.Trim();
         }
         catch (Exception ex)
@@ -940,7 +1111,12 @@ Create ONE cohesive overall feedback that:
 
         try
         {
-            var synthesizedFeedback = await _geminiClient.GenerateContentAsync(prompt, null, null, ct);
+            var synthesizedFeedback = await _geminiClient.GenerateContentAsync(
+                prompt,
+                config: null,
+                model: null,
+                files: null,
+                cancellationToken: ct);
             return synthesizedFeedback.Trim();
         }
         catch (Exception ex)
@@ -958,12 +1134,13 @@ Create ONE cohesive overall feedback that:
         string essay,
         string language,
         int sentencesPerChunk,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         var chunks = TextHelper.ChunkTextBySentences(essay, sentencesPerChunk);
         _logger.LogInformation($"Processing Task Response analysis in {chunks.Count} chunks");
 
-        var tasks = chunks.Select(chunk => AnalyzeTaskResponseChunkAsync(prompt, essay, chunk, language, ct));
+        var tasks = chunks.Select(chunk => AnalyzeTaskResponseChunkAsync(prompt, essay, chunk, language, ct, supportingFiles));
         var results = await Task.WhenAll(tasks);
 
         var validResults = results.Where(r => r != null).Cast<TaskResponseAnalysisResult>().ToList();
@@ -980,7 +1157,8 @@ Create ONE cohesive overall feedback that:
         string essay,
         string chunk,
         string language,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         try
         {
@@ -990,7 +1168,12 @@ Create ONE cohesive overall feedback that:
                 .Replace("{essay}", essay)
                 .Replace("{language}", language);
 
-            var result = await _geminiClient.GenerateContentAsync<TaskResponseAnalysisResult>(taskResponsePrompt, null, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<TaskResponseAnalysisResult>(
+                taskResponsePrompt,
+                null,
+                null,
+                supportingFiles,
+                ct);
 
             return result;
         }
@@ -1015,18 +1198,16 @@ Create ONE cohesive overall feedback that:
         string essay,
         string language,
         int sentencesPerChunk,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         var chunks = TextHelper.ChunkTextBySentences(essay, sentencesPerChunk);
         _logger.LogInformation($"Processing Coherence & Cohesion analysis in {chunks.Count} chunks");
 
-        var tasks = chunks.Select(chunk => AnalyzeCoherenceChunkAsync(prompt, essay, chunk, language, ct));
+        var tasks = chunks.Select(chunk => AnalyzeCoherenceChunkAsync(prompt, essay, chunk, language, ct, supportingFiles));
         var results = await Task.WhenAll(tasks);
 
         var validResults = results.Where(r => r != null).Cast<CoherenceAnalysisResult>().ToList();
-        var validResultsJson = JsonSerializer.Serialize(validResults);
-        _logger.LogInformation($"Coherence & Cohesion analysis results: {validResultsJson}");
-        _logger.LogInformation($"Coherence & Cohesion analysis completed. Valid chunks: {validResults.Count}/{results.Length}");
 
         return CoherenceHelper.MergeCoherenceChunkResults(validResults);
     }
@@ -1039,7 +1220,8 @@ Create ONE cohesive overall feedback that:
         string essay,
         string chunk,
         string language,
-        CancellationToken ct)
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         try
         {
@@ -1049,7 +1231,12 @@ Create ONE cohesive overall feedback that:
                 .Replace("{essay}", essay)
                 .Replace("{language}", language);
 
-            var result = await _geminiClient.GenerateContentAsync<CoherenceAnalysisResult>(coherencePrompt, null, null, ct);
+            var result = await _geminiClient.GenerateContentAsync<CoherenceAnalysisResult>(
+                coherencePrompt,
+                null,
+                null,
+                supportingFiles,
+                ct);
 
             return result;
         }
@@ -1069,24 +1256,53 @@ Create ONE cohesive overall feedback that:
     /// <summary>
     /// Call legacy grading logic với parallel processing tối ưu
     /// </summary>
-    private async Task<GradingResponse?> CallLegacyGradingLogic(GradeEssayRequest request, string essayContent, CancellationToken ct)
+    private async Task<GradingResponse?> CallLegacyGradingLogic(
+        GradeEssayRequest request,
+        string essayContent,
+        CancellationToken ct,
+        IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
         try
         {
             var languageName = Util.GetLanguageName(request.Language);
+            var supportingFileList = supportingFiles?.ToList();
 
             // Start detailed analyses in parallel (replace direct criteria scoring)
             var allTasks = new List<Task>();
-            var lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            var lexicalDetailTask = AnalyzeDetailedLexicalResourceAsync(
+                essayContent,
+                request.Prompt,
+                languageName,
+                request.SentencesPerChunk,
+                ct,
+                supportingFileList);
             allTasks.Add(lexicalDetailTask);
 
-            var grammarDetailTask = AnalyzeDetailedGrammarAsync(essayContent, request.Prompt, languageName, request.SentencesPerChunk, ct);
+            var grammarDetailTask = AnalyzeDetailedGrammarAsync(
+                essayContent,
+                request.Prompt,
+                languageName,
+                request.SentencesPerChunk,
+                ct,
+                supportingFileList);
             allTasks.Add(grammarDetailTask);
 
-            var taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+            var taskResponseDetailTask = AnalyzeDetailedTaskResponseAsync(
+                request.Prompt,
+                essayContent,
+                languageName,
+                request.SentencesPerChunk,
+                ct,
+                supportingFileList);
             allTasks.Add(taskResponseDetailTask);
 
-            var coherenceDetailTask = AnalyzeDetailedCoherenceAsync(request.Prompt, essayContent, languageName, request.SentencesPerChunk, ct);
+            var coherenceDetailTask = AnalyzeDetailedCoherenceAsync(
+                request.Prompt,
+                essayContent,
+                languageName,
+                request.SentencesPerChunk,
+                ct,
+                supportingFileList);
             allTasks.Add(coherenceDetailTask);
 
             // Wait for ALL tasks to complete
@@ -1110,6 +1326,7 @@ Create ONE cohesive overall feedback that:
                 request.Prompt,
                 essayContent,
                 languageName,
+                supportingFileList,
                 ct);
 
             // Calculate overall by IELTS rounding (0.5 step)
@@ -1148,18 +1365,39 @@ Create ONE cohesive overall feedback that:
     }
 
     /// <summary>
-    /// List grading results với pagination
+    /// List grading results với pagination và hỗ trợ lọc theo task
     /// </summary>
+    /// <param name="page">Số trang (mặc định: 1)</param>
+    /// <param name="pageSize">Số items mỗi trang (mặc định: 20, tối đa: 100)</param>
+    /// <param name="task">Lọc theo task type: "writing-task-1" hoặc "writing-task-2". Để trống để lấy tất cả</param>
+    /// <returns>Danh sách grading results với pagination</returns>
     [HttpGet("grading-results")]
     [ProducesResponseType(typeof(GradingResultListResponse), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 400)]
     [ProducesResponseType(typeof(ErrorResponse), 500)]
     public async Task<IActionResult> ListGradingResults(
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? task = null)
     {
         try
         {
-            var result = await _storageService.ListGradingResultsAsync(page, pageSize);
+            // Validate task parameter nếu có
+            if (!string.IsNullOrWhiteSpace(task))
+            {
+                var validTasks = new[] { "writing-task-1", "writing-task-2" };
+                if (!validTasks.Contains(task, StringComparer.OrdinalIgnoreCase))
+                {
+                    return BadRequest(new ErrorResponse
+                    {
+                        Error = "ValidationError",
+                        Message = $"Invalid task type. Valid values are: {string.Join(", ", validTasks)}",
+                        TraceId = HttpContext.TraceIdentifier
+                    });
+                }
+            }
+
+            var result = await _storageService.ListGradingResultsAsync(page, pageSize, task);
             return Ok(result);
         }
         catch (Exception ex)
@@ -1207,6 +1445,85 @@ Create ONE cohesive overall feedback that:
             {
                 Error = "GetError",
                 Message = "An error occurred while getting grading result",
+                Details = ex.Message,
+                TraceId = HttpContext.TraceIdentifier
+            });
+        }
+    }
+
+    /// <summary>
+    /// Get image file from grading results
+    /// </summary>
+    [HttpGet("images/{*imagePath}")]
+    [ProducesResponseType(200)]
+    [ProducesResponseType(typeof(ErrorResponse), 404)]
+    [ProducesResponseType(typeof(ErrorResponse), 500)]
+    public IActionResult GetImage(string imagePath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(imagePath))
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    Error = "ValidationError",
+                    Message = "Image path is required",
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            // Construct full file path
+            var contentRootPath = HttpContext.RequestServices
+                .GetRequiredService<IWebHostEnvironment>().ContentRootPath;
+            var fullPath = Path.Combine(contentRootPath, imagePath);
+
+            // Security: Ensure the path is within grading-results directory
+            var gradingResultsPath = Path.Combine(contentRootPath, "grading-results");
+            if (!fullPath.StartsWith(gradingResultsPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    Error = "SecurityError",
+                    Message = "Invalid image path",
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            // Check if file exists
+            if (!System.IO.File.Exists(fullPath))
+            {
+                _logger.LogWarning("Image not found: {Path}", fullPath);
+                return NotFound(new ErrorResponse
+                {
+                    Error = "NotFound",
+                    Message = $"Image not found: {imagePath}",
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            // Determine content type from file extension
+            var extension = Path.GetExtension(fullPath).ToLowerInvariant();
+            var contentType = extension switch
+            {
+                ".png" => "image/png",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".webp" => "image/webp",
+                ".gif" => "image/gif",
+                ".svg" => "image/svg+xml",
+                _ => "application/octet-stream"
+            };
+
+            // Read and return file
+            var fileBytes = System.IO.File.ReadAllBytes(fullPath);
+            return File(fileBytes, contentType);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting image: {Path}", imagePath);
+            return StatusCode(500, new ErrorResponse
+            {
+                Error = "ImageError",
+                Message = "An error occurred while getting image",
                 Details = ex.Message,
                 TraceId = HttpContext.TraceIdentifier
             });

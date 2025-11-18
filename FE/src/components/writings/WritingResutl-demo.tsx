@@ -619,6 +619,7 @@ const WritingResutlDemo: React.FC = () => {
         return child;
       });
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIssueId, selectedSentenceRange, selectIssueAndSentence, updateTooltipPosition]);
 
   // Show loading state - MUST be after all hooks
@@ -1797,7 +1798,7 @@ const WritingResutlDemo: React.FC = () => {
                   hiện
                 </div> */}
               </div>
-              <button
+              {/* <button
                 onClick={() => setShowAnalysis(!showAnalysis)}
                 className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2 text-sm"
               >
@@ -1817,7 +1818,7 @@ const WritingResutlDemo: React.FC = () => {
                   />
                 </svg>
                 {showAnalysis ? "Ẩn" : "Hiện"}
-              </button>
+              </button> */}
             </div>
           </div>
 

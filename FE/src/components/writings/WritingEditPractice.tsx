@@ -44,7 +44,6 @@ export default function WritingEditPractice({
     }
     // Fallback: log to console in dev
     if (process.env.NODE_ENV !== "production") {
-      // eslint-disable-next-line no-console
       console.log("Writing submission", values);
     }
   }
