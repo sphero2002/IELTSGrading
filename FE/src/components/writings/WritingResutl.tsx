@@ -457,18 +457,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
   const scoreDetails = React.useMemo(
     () => [
       {
-        key: "task",
-        label: "Task",
-        color: "#10B981",
-        value: apiResponse?.overall?.scores?.taskResponse ?? 0,
-      },
-      {
-        key: "coherence",
-        label: "Coherence",
-        color: "#3B82F6",
-        value: apiResponse?.overall?.scores?.coherenceCohesion ?? 0,
-      },
-      {
         key: "lexical",
         label: "Lexical",
         color: "#8B5CF6",
@@ -480,6 +468,19 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         color: "#F59E0B",
         value: apiResponse?.overall?.scores?.grammarAccuracy ?? 0,
       },
+      {
+        key: "task",
+        label: "Task",
+        color: "#10B981",
+        value: apiResponse?.overall?.scores?.taskResponse ?? 0,
+      },
+      {
+        key: "coherence",
+        label: "Coherence",
+        color: "#3B82F6",
+        value: apiResponse?.overall?.scores?.coherenceCohesion ?? 0,
+      },
+
     ],
     [apiResponse]
   );
@@ -595,34 +596,34 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               // Only add mouse event handlers if border is visible
               const mouseHandlers = isBorderVisible
                 ? {
-                    onMouseEnter: (e: React.MouseEvent) => {
-                      // Update position first to prevent flickering
-                      updateTooltipPosition(e);
-                      // Then set hovered issue
-                      // Ensure severity is mapped from qualityLevel if available
-                      const normalizedIssue =
-                        issue.qualityLevel !== undefined &&
+                  onMouseEnter: (e: React.MouseEvent) => {
+                    // Update position first to prevent flickering
+                    updateTooltipPosition(e);
+                    // Then set hovered issue
+                    // Ensure severity is mapped from qualityLevel if available
+                    const normalizedIssue =
+                      issue.qualityLevel !== undefined &&
                         issue.qualityLevel !== null
-                          ? {
-                              ...issue,
-                              severity: getQualitySeverity(issue.qualityLevel),
-                            }
-                          : issue;
-                      setHoveredIssue(normalizedIssue);
-                    },
-                    onMouseMove: updateTooltipPosition,
-                    onMouseLeave: () => {
-                      setHoveredIssue(null);
-                      // Reset position when leaving to prevent flickering on next hover
-                      setTooltipPosition({ x: 0, y: 0 });
-                    },
-                  }
+                        ? {
+                          ...issue,
+                          severity: getQualitySeverity(issue.qualityLevel),
+                        }
+                        : issue;
+                    setHoveredIssue(normalizedIssue);
+                  },
+                  onMouseMove: updateTooltipPosition,
+                  onMouseLeave: () => {
+                    setHoveredIssue(null);
+                    // Reset position when leaving to prevent flickering on next hover
+                    setTooltipPosition({ x: 0, y: 0 });
+                  },
+                }
                 : {
-                    // If border is hidden, prevent tooltip and make it non-interactive
-                    onMouseEnter: () => {},
-                    onMouseMove: () => {},
-                    onMouseLeave: () => {},
-                  };
+                  // If border is hidden, prevent tooltip and make it non-interactive
+                  onMouseEnter: () => { },
+                  onMouseMove: () => { },
+                  onMouseLeave: () => { },
+                };
 
               const childStyle = (child.props as any).style || {};
               const finalStyle = isBorderVisible
@@ -1007,11 +1008,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         <div
                           key={index}
                           data-issue-id={first.id}
-                          className={`bg-gradient-to-r from-blue-50 to-white border-l-4 border-blue-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
-                            isSelectedGroup
-                              ? "bg-gradient-to-r from-blue-100 to-blue-50 ring-2 ring-blue-300 shadow-md"
-                              : "hover:bg-gradient-to-r hover:from-blue-100 hover:to-blue-50 hover:shadow-md"
-                          }`}
+                          className={`bg-gradient-to-r from-blue-50 to-white border-l-4 border-blue-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${isSelectedGroup
+                            ? "bg-gradient-to-r from-blue-100 to-blue-50 ring-2 ring-blue-300 shadow-md"
+                            : "hover:bg-gradient-to-r hover:from-blue-100 hover:to-blue-50 hover:shadow-md"
+                            }`}
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -1062,15 +1062,15 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
                             <div className="text-gray-700 leading-relaxed text-sm">
                               {first.metadata?.originalSentence &&
-                              first.metadata?.correctedSentence
+                                first.metadata?.correctedSentence
                                 ? renderTextComparison(
-                                    first.metadata.originalSentence,
-                                    first.metadata.correctedSentence
-                                  )
+                                  first.metadata.originalSentence,
+                                  first.metadata.correctedSentence
+                                )
                                 : renderTextComparison(
-                                    first.position.text,
-                                    first.correction.suggestedText
-                                  )}
+                                  first.position.text,
+                                  first.correction.suggestedText
+                                )}
                             </div>
                           </div>
                           {isSelectedGroup && (
@@ -1149,7 +1149,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           "No coherence feedback available.";
         const additionalFeedback =
           coherenceFeedback?.feedback &&
-          coherenceFeedback.feedback !== primaryFeedback
+            coherenceFeedback.feedback !== primaryFeedback
             ? coherenceFeedback.feedback
             : null;
         const coherenceIssues: any[] = coherenceData?.issues ?? [];
@@ -1208,11 +1208,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                         <div
                           key={index}
                           data-issue-id={first.id}
-                          className={`bg-gradient-to-r from-emerald-50 to-white border-l-4 border-emerald-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
-                            isSelectedGroup
-                              ? "bg-gradient-to-r from-emerald-100 to-emerald-50 ring-2 ring-emerald-300 shadow-md"
-                              : "hover:bg-gradient-to-r hover:from-emerald-100 hover:to-emerald-50 hover:shadow-md"
-                          }`}
+                          className={`bg-gradient-to-r from-emerald-50 to-white border-l-4 border-emerald-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${isSelectedGroup
+                            ? "bg-gradient-to-r from-emerald-100 to-emerald-50 ring-2 ring-emerald-300 shadow-md"
+                            : "hover:bg-gradient-to-r hover:from-emerald-100 hover:to-emerald-50 hover:shadow-md"
+                            }`}
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -1263,15 +1262,15 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
                             <div className="text-gray-700 leading-relaxed text-sm">
                               {first.metadata?.originalSentence &&
-                              first.metadata?.correctedSentence
+                                first.metadata?.correctedSentence
                                 ? renderTextComparison(
-                                    first.metadata.originalSentence,
-                                    first.metadata.correctedSentence
-                                  )
+                                  first.metadata.originalSentence,
+                                  first.metadata.correctedSentence
+                                )
                                 : renderTextComparison(
-                                    first.position.text,
-                                    first.correction.suggestedText
-                                  )}
+                                  first.position.text,
+                                  first.correction.suggestedText
+                                )}
                             </div>
                           </div>
                           {isSelectedGroup && (
@@ -1354,7 +1353,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           "No lexical resource feedback available.";
         const additionalFeedback =
           lexicalFeedback?.feedback &&
-          lexicalFeedback.feedback !== primaryFeedback
+            lexicalFeedback.feedback !== primaryFeedback
             ? lexicalFeedback.feedback
             : null;
         return (
@@ -1393,20 +1392,18 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 {(lexicalData?.sentenceAnalysis || []).map(
                   (sa: any, index: number) => {
                     // Include index in key to ensure uniqueness even if positions overlap
-                    const sid = `sa-lexical-${index}-${
-                      sa?.position?.start ?? index
-                    }-${sa?.position?.end ?? index}`;
+                    const sid = `sa-lexical-${index}-${sa?.position?.start ?? index
+                      }-${sa?.position?.end ?? index}`;
                     const reactKey = `${sid}-${index}`;
                     const isSelected = selectedIssueId === sid;
                     return (
                       <div
                         key={reactKey}
                         data-issue-id={sid}
-                        className={`bg-gradient-to-r from-orange-50 to-white border-l-4 border-orange-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${
-                          isSelected
-                            ? "bg-gradient-to-r from-orange-100 to-orange-50 ring-2 ring-orange-300 shadow-md"
-                            : "hover:bg-gradient-to-r hover:from-orange-100 hover:to-orange-50 hover:shadow-md"
-                        }`}
+                        className={`bg-gradient-to-r from-orange-50 to-white border-l-4 border-orange-400 p-4 rounded-lg cursor-pointer transition-all duration-200 shadow-sm ${isSelected
+                          ? "bg-gradient-to-r from-orange-100 to-orange-50 ring-2 ring-orange-300 shadow-md"
+                          : "hover:bg-gradient-to-r hover:from-orange-100 hover:to-orange-50 hover:shadow-md"
+                          }`}
                         onClick={() => {
                           const next = selectedIssueId === sid ? null : sid;
                           setSelectedIssueId(next);
@@ -1445,9 +1442,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             <div className="text-gray-700 leading-relaxed text-sm">
                               {sa?.originalSentence && sa?.improvedSentence
                                 ? renderTextComparison(
-                                    sa.originalSentence,
-                                    sa.improvedSentence
-                                  )
+                                  sa.originalSentence,
+                                  sa.improvedSentence
+                                )
                                 : sa?.originalSentence || sa?.position?.text}
                             </div>
                           </div>
@@ -1659,7 +1656,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           "No grammar feedback available.";
         const additionalFeedback =
           grammarFeedback?.feedback &&
-          grammarFeedback.feedback !== primaryFeedback
+            grammarFeedback.feedback !== primaryFeedback
             ? grammarFeedback.feedback
             : null;
         return (
@@ -1871,11 +1868,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                 <div
                   className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center flex-shrink-0"
                   style={{
-                    background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${
-                      (overallScore / 9) * 360
-                    }deg, #E5E7EB ${
-                      (overallScore / 9) * 360
-                    }deg, #E5E7EB 360deg)`,
+                    background: `conic-gradient(#3B82F6 0deg, #3B82F6 ${(overallScore / 9) * 360
+                      }deg, #E5E7EB ${(overallScore / 9) * 360
+                      }deg, #E5E7EB 360deg)`,
                   }}
                 >
                   <div className="absolute w-7 h-7 sm:w-8 sm:h-8 bg-white rounded-full flex items-center justify-center shadow-sm">
@@ -1990,11 +1985,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       key={mode}
                       type="button"
                       onClick={() => setViewMode(mode)}
-                      className={`flex-1 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-all touch-manipulation min-h-[44px] flex items-center justify-center ${
-                        isActive
-                          ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md active:scale-[0.98]"
-                          : "text-gray-600 active:bg-gray-50"
-                      }`}
+                      className={`flex-1 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-all touch-manipulation min-h-[44px] flex items-center justify-center ${isActive
+                        ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md active:scale-[0.98]"
+                        : "text-gray-600 active:bg-gray-50"
+                        }`}
                     >
                       {mode === "essay" ? "Your essay" : "Detail analysis"}
                     </button>
@@ -2016,9 +2010,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         >
           {/* Left Sidebar - Question on top, Images below */}
           <div
-            className={`${
-              viewMode === "analysis" ? "hidden md:flex" : "flex"
-            } w-full md:w-64 xl:w-72 bg-gradient-to-b from-gray-50 to-white border-b md:border-b-0 md:border-r border-gray-200 flex-col flex-shrink-0 h-[40vh] md:h-full md:max-h-none`}
+            className={`${viewMode === "analysis" ? "hidden md:flex" : "flex"
+              } w-full md:w-64 xl:w-72 bg-gradient-to-b from-gray-50 to-white border-b md:border-b-0 md:border-r border-gray-200 flex-col flex-shrink-0 h-[40vh] md:h-full md:max-h-none`}
           >
             {/* Question Section - Top */}
             {apiResponse?.prompt && (
@@ -2080,9 +2073,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
           {/* Middle Column - Essay (smaller) */}
           <div
-            className={`${
-              viewMode === "analysis" ? "hidden md:flex" : "flex"
-            } flex-1 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex-col min-w-0 min-h-0 h-full md:h-auto`}
+            className={`${viewMode === "analysis" ? "hidden md:flex" : "flex"
+              } flex-1 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex-col min-w-0 min-h-0 h-full md:h-auto`}
           >
             <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
               <h2 className="text-base sm:text-lg font-semibold text-gray-800">
@@ -2112,9 +2104,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
           {/* Right Column - Analysis & Feedback - Larger */}
           <div
-            className={`${
-              viewMode === "essay" ? "hidden md:flex" : "flex"
-            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 flex-1 md:flex-none md:h-auto`}
+            className={`${viewMode === "essay" ? "hidden md:flex" : "flex"
+              } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 flex-1 md:flex-none md:h-auto`}
           >
             {/* Analysis Header */}
             <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
@@ -2242,11 +2233,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                               }, 150);
                             }
                           }}
-                          className={`relative px-3 sm:px-3 md:px-4 py-2.5 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter touch-manipulation min-h-[44px] flex items-center justify-center ${
-                            isActive
-                              ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
-                              : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200 active:scale-95`
-                          }`}
+                          className={`relative px-3 sm:px-3 md:px-4 py-2.5 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter touch-manipulation min-h-[44px] flex items-center justify-center ${isActive
+                            ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
+                            : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200 active:scale-95`
+                            }`}
                         >
                           <span className="relative z-10 block whitespace-nowrap">
                             {tab.label}
@@ -2275,9 +2265,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   style={{ WebkitOverflowScrolling: "touch" }}
                 >
                   <div
-                    className={`space-y-4 sm:space-y-5 ${
-                      isTabChanging ? "tab-content-exit" : "tab-content-enter"
-                    }`}
+                    className={`space-y-4 sm:space-y-5 ${isTabChanging ? "tab-content-exit" : "tab-content-enter"
+                      }`}
                   >
                     {renderTabContent()}
                   </div>
@@ -2295,9 +2284,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
         >
           {/* Left Column - Essay Content */}
           <div
-            className={`${
-              viewMode === "analysis" ? "hidden md:flex" : "flex"
-            } flex-1 bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex-col min-w-0 min-h-0 h-[50vh] lg:h-auto`}
+            className={`${viewMode === "analysis" ? "hidden md:flex" : "flex"
+              } flex-1 bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex-col min-w-0 min-h-0 h-[50vh] lg:h-auto`}
           >
             {/* Prompt Section */}
             {apiResponse?.prompt && (
@@ -2342,9 +2330,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
           {/* Right Column - Analysis & Feedback - Larger */}
           <div
-            className={`${
-              viewMode === "essay" ? "hidden md:flex" : "flex"
-            } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 flex-1 lg:flex-none lg:h-auto`}
+            className={`${viewMode === "essay" ? "hidden md:flex" : "flex"
+              } w-full lg:w-[400px] xl:w-[520px] bg-gray-50 flex-col flex-shrink-0 min-h-0 flex-1 lg:flex-none lg:h-auto`}
           >
             {/* Analysis Header */}
             <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
@@ -2469,11 +2456,10 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                               }, 150);
                             }
                           }}
-                          className={`relative px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${
-                            isActive
-                              ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
-                              : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200`
-                          }`}
+                          className={`relative px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-t-lg transition-all duration-300 ease-out transform flex-shrink-0 tab-enter ${isActive
+                            ? `${colors.active} ${colors.bg} scale-100 tab-active-pulse`
+                            : `${colors.inactive} ${colors.hover} scale-100 hover:scale-[1.02] hover:transition-transform hover:duration-200`
+                            }`}
                         >
                           <span className="relative z-10 block whitespace-nowrap">
                             {tab.label}
@@ -2502,9 +2488,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   style={{ WebkitOverflowScrolling: "touch" }}
                 >
                   <div
-                    className={`max-w-4xl mx-auto space-y-4 sm:space-y-5 ${
-                      isTabChanging ? "tab-content-exit" : "tab-content-enter"
-                    }`}
+                    className={`max-w-4xl mx-auto space-y-4 sm:space-y-5 ${isTabChanging ? "tab-content-exit" : "tab-content-enter"
+                      }`}
                   >
                     {renderTabContent()}
                   </div>
