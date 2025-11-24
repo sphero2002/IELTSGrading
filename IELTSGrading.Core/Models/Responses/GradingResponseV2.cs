@@ -54,6 +54,7 @@ public class TaskResponseDetailV2Dto
     public required string OverallFeedback { get; set; }
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
+    public List<ParagraphTaskResponseDto> Paragraphs { get; set; } = new();
     
     // Issues với position information
     public List<IssueDto> Issues { get; set; } = new();

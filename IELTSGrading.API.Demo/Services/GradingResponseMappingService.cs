@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using IELTSGrading.Core.Extensions;
 using IELTSGrading.Core.Models.Enums;
+using IELTSGrading.Core.Models.Responses;
 
 namespace IELTSGrading.API.Demo.Services;
 
@@ -422,34 +423,30 @@ public class GradingResponseMappingService
         }
         
         var issues = new List<IssueDto>();
-        
-        // Map ArgumentEnhancement thành issues với position
-        if (original.ArgumentEnhancement != null)
+
+        if (original.Paragraphs != null)
         {
-            foreach (var enhancement in original.ArgumentEnhancement)
+            foreach (var paragraphAnalysis in original.Paragraphs)
             {
-                var issue = MapArgumentEnhancementToIssue(enhancement, paragraphs);
-                if (issue != null) issues.Add(issue);
-            }
-        }
-        
-        // Map TaskAddressing thành issues với position
-        if (original.TaskAddressing != null)
-        {
-            foreach (var addressing in original.TaskAddressing)
-            {
-                var issue = MapTaskAddressingToIssue(addressing, paragraphs);
-                if (issue != null) issues.Add(issue);
-            }
-        }
-        
-        // Map IdeaDevelopment thành issues với position
-        if (original.IdeaDevelopment != null)
-        {
-            foreach (var idea in original.IdeaDevelopment)
-            {
-                var issue = MapIdeaDevelopmentToIssue(idea, paragraphs);
-                if (issue != null) issues.Add(issue);
+                var matchedParagraph = FindParagraphForAnalysis(paragraphAnalysis, paragraphs);
+
+                if (ShouldCreateParagraphIssue(paragraphAnalysis))
+                {
+                    var paragraphIssue = MapParagraphAnalysisToIssue(paragraphAnalysis, matchedParagraph);
+                    if (paragraphIssue != null) issues.Add(paragraphIssue);
+                }
+
+                foreach (var idea in paragraphAnalysis.SupportingIdeas ?? Enumerable.Empty<SupportingIdeaDto>())
+                {
+                    var ideaIssue = MapSupportingIdeaToIssue(paragraphAnalysis, idea, paragraphs);
+                    if (ideaIssue != null) issues.Add(ideaIssue);
+                }
+
+                foreach (var evidence in paragraphAnalysis.EvidenceAnalysis ?? Enumerable.Empty<EvidenceAnalysisDto>())
+                {
+                    var evidenceIssue = MapEvidenceAnalysisToIssue(paragraphAnalysis, evidence, paragraphs);
+                    if (evidenceIssue != null) issues.Add(evidenceIssue);
+                }
             }
         }
         
@@ -458,6 +455,7 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
+            Paragraphs = original.Paragraphs ?? new List<ParagraphTaskResponseDto>(),
             Issues = issues,
             Stats = original.TaskResponseStats
         };
@@ -570,112 +568,226 @@ public class GradingResponseMappingService
     }
     
     /// <summary>
-    /// Map ArgumentEnhancement thành IssueDto với position
+    /// Xác định khi nào cần tạo issue ở mức đoạn
     /// </summary>
-    private IssueDto? MapArgumentEnhancementToIssue(ArgumentEnhancementDto enhancement, List<ParagraphDto> paragraphs)
+    private bool ShouldCreateParagraphIssue(ParagraphTaskResponseDto paragraphAnalysis)
     {
-        // Tìm paragraph và sentence chứa OriginalContent
-        var (paragraph, sentence) = FindSentenceByContent(paragraphs, enhancement.OriginalContent);
-        if (sentence == null) return null;
-        
-        return new IssueDto
-        {
-            Id = $"task_{Guid.NewGuid().ToString()[..8]}",
-            Type = "task-response",
-            Severity = enhancement.QualityLevel.ToSeverity(),
-            Position = new PositionDto
-            {
-                Start = sentence.StartPosition,
-                End = sentence.EndPosition,
-                Text = enhancement.OriginalContent
-            },
-            Correction = new CorrectionDto
-            {
-                SuggestedText = enhancement.EnhancedContent,
-                Explanation = enhancement.Explanation,
-                Examples = enhancement.SuggestedTechniques
-            },
-            Metadata = new IssueMetadataDto
-            {
-                CanAutoFix = false, // Task response cần human decision
-                HighlightColor = enhancement.QualityLevel.ToHighlightColor(),
-                Category = $"Argument Enhancement - {enhancement.EssayPart}",
-                OriginalSentence = enhancement.OriginalContent,
-                CorrectedSentence = enhancement.EnhancedContent
-            }
-        };
+        if (paragraphAnalysis == null) return false;
+
+        bool fulfillmentIncomplete = !string.Equals(paragraphAnalysis.TaskFulfillment, "Full", StringComparison.OrdinalIgnoreCase) &&
+                                     !string.Equals(paragraphAnalysis.TaskFulfillment, "Fully", StringComparison.OrdinalIgnoreCase) &&
+                                     !string.Equals(paragraphAnalysis.TaskFulfillment, "Fully Addressed", StringComparison.OrdinalIgnoreCase);
+
+        bool qualityBelowHigh = paragraphAnalysis.QualityLevel is QualityLevel.Poor or QualityLevel.Low or QualityLevel.Medium;
+
+        return fulfillmentIncomplete
+            || qualityBelowHigh
+            || (paragraphAnalysis.MissingRequirements?.Any() ?? false)
+            || (paragraphAnalysis.LogicalGaps?.Any() ?? false)
+            || (paragraphAnalysis.SuggestedImprovements?.Any() ?? false);
     }
-    
+
     /// <summary>
-    /// Map TaskAddressing thành IssueDto với position
+    /// Map phân tích đoạn thành issue tổng quan cho đoạn
     /// </summary>
-    private IssueDto? MapTaskAddressingToIssue(TaskAddressingAnalysisDto addressing, List<ParagraphDto> paragraphs)
+    private IssueDto? MapParagraphAnalysisToIssue(ParagraphTaskResponseDto analysis, ParagraphDto? paragraphPosition)
     {
-        var (paragraph, sentence) = FindSentenceByContent(paragraphs, addressing.OriginalSentence);
-        if (sentence == null) return null;
-        
+        var position = BuildParagraphPosition(paragraphPosition, analysis.OriginalText);
+
         return new IssueDto
         {
-            Id = $"addr_{Guid.NewGuid().ToString()[..8]}",
+            Id = $"para_{Guid.NewGuid().ToString()[..8]}",
             Type = "task-response",
-            Severity = addressing.QualityLevel.ToSeverity(),
-            Position = new PositionDto
-            {
-                Start = sentence.StartPosition,
-                End = sentence.EndPosition,
-                Text = addressing.OriginalSentence
-            },
+            Severity = analysis.QualityLevel.ToSeverity(),
+            Position = position,
             Correction = new CorrectionDto
             {
-                SuggestedText = addressing.ImprovedSentence,
-                Explanation = addressing.Explanation,
-                Examples = addressing.SuggestionForImprovement
+                SuggestedText = analysis.SuggestedImprovements?.FirstOrDefault() ?? analysis.MainClaim ?? analysis.TopicSentence,
+                Alternatives = (analysis.SuggestedImprovements ?? new List<string>()).Skip(1).ToList(),
+                Explanation = BuildParagraphExplanation(analysis),
+                Examples = analysis.LogicalGaps ?? new List<string>()
             },
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = false,
-                HighlightColor = addressing.QualityLevel.ToHighlightColor(),
-                Category = $"Task Addressing - {addressing.TaskPart}",
-                OriginalSentence = addressing.OriginalSentence,
-                CorrectedSentence = addressing.ImprovedSentence
+                HighlightColor = analysis.QualityLevel.ToHighlightColor(),
+                Category = $"Paragraph {analysis.ParagraphType}",
+                OriginalSentence = analysis.TopicSentence,
+                CorrectedSentence = analysis.SuggestedImprovements?.FirstOrDefault()
             }
         };
     }
-    
+
     /// <summary>
-    /// Map IdeaDevelopment thành IssueDto với position
+    /// Map supporting idea thành issue
     /// </summary>
-    private IssueDto? MapIdeaDevelopmentToIssue(IdeaDevelopmentDto idea, List<ParagraphDto> paragraphs)
+    private IssueDto? MapSupportingIdeaToIssue(ParagraphTaskResponseDto analysis, SupportingIdeaDto idea, List<ParagraphDto> paragraphs)
     {
+        if (idea == null || string.IsNullOrWhiteSpace(idea.OriginalSentence))
+        {
+            return null;
+        }
+
         var (paragraph, sentence) = FindSentenceByContent(paragraphs, idea.OriginalSentence);
-        if (sentence == null) return null;
-        
+        var position = BuildSentencePosition(sentence, paragraph, idea.OriginalSentence);
+
         return new IssueDto
         {
             Id = $"idea_{Guid.NewGuid().ToString()[..8]}",
             Type = "task-response",
-            Severity = idea.QualityLevel.ToSeverity(),
-            Position = new PositionDto
-            {
-                Start = sentence.StartPosition,
-                End = sentence.EndPosition,
-                Text = idea.OriginalSentence
-            },
+            Severity = analysis.QualityLevel.ToSeverity(),
+            Position = position,
             Correction = new CorrectionDto
             {
                 SuggestedText = idea.ImprovedSentence,
+                Alternatives = idea.EnhancementSuggestions ?? new List<string>(),
                 Explanation = idea.Explanation,
-                Examples = idea.SuggestedEnhancements
+                Examples = idea.EnhancementSuggestions ?? new List<string>()
             },
             Metadata = new IssueMetadataDto
             {
                 CanAutoFix = false,
-                HighlightColor = idea.QualityLevel.ToHighlightColor(),
-                Category = $"Idea Development - {idea.MainIdea}",
+                HighlightColor = analysis.QualityLevel.ToHighlightColor(),
+                Category = $"Supporting Idea - {idea.IdeaSummary}",
                 OriginalSentence = idea.OriginalSentence,
                 CorrectedSentence = idea.ImprovedSentence
             }
         };
+    }
+
+    /// <summary>
+    /// Map evidence analysis thành issue
+    /// </summary>
+    private IssueDto? MapEvidenceAnalysisToIssue(ParagraphTaskResponseDto analysis, EvidenceAnalysisDto evidence, List<ParagraphDto> paragraphs)
+    {
+        if (evidence == null || string.IsNullOrWhiteSpace(evidence.OriginalEvidence))
+        {
+            return null;
+        }
+
+        var (paragraph, sentence) = FindSentenceByContent(paragraphs, evidence.OriginalEvidence);
+        var position = BuildSentencePosition(sentence, paragraph, evidence.OriginalEvidence);
+
+        return new IssueDto
+        {
+            Id = $"evi_{Guid.NewGuid().ToString()[..8]}",
+            Type = "task-response",
+            Severity = analysis.QualityLevel.ToSeverity(),
+            Position = position,
+            Correction = new CorrectionDto
+            {
+                SuggestedText = evidence.ImprovedEvidence,
+                Alternatives = evidence.AlternativeExamples ?? new List<string>(),
+                Explanation = evidence.Explanation,
+                Examples = evidence.AlternativeExamples ?? new List<string>()
+            },
+            Metadata = new IssueMetadataDto
+            {
+                CanAutoFix = false,
+                HighlightColor = analysis.QualityLevel.ToHighlightColor(),
+                Category = $"Evidence - {evidence.EvidenceType}",
+                OriginalSentence = evidence.OriginalEvidence,
+                CorrectedSentence = evidence.ImprovedEvidence
+            }
+        };
+    }
+
+    private ParagraphDto? FindParagraphForAnalysis(ParagraphTaskResponseDto analysis, List<ParagraphDto> paragraphs)
+    {
+        if (analysis == null) return null;
+
+        var paragraph = paragraphs.FirstOrDefault(p => p.Index == analysis.ParagraphIndex);
+        if (paragraph != null) return paragraph;
+
+        if (!string.IsNullOrWhiteSpace(analysis.TopicSentence))
+        {
+            paragraph = paragraphs.FirstOrDefault(p =>
+                p.OriginalText.Contains(analysis.TopicSentence, StringComparison.OrdinalIgnoreCase));
+            if (paragraph != null) return paragraph;
+        }
+
+        if (!string.IsNullOrWhiteSpace(analysis.OriginalText))
+        {
+            paragraph = paragraphs.FirstOrDefault(p =>
+                p.OriginalText.Contains(analysis.OriginalText, StringComparison.OrdinalIgnoreCase));
+            if (paragraph != null) return paragraph;
+        }
+
+        return null;
+    }
+
+    private PositionDto BuildParagraphPosition(ParagraphDto? paragraph, string fallbackText)
+    {
+        if (paragraph != null)
+        {
+            return new PositionDto
+            {
+                Start = paragraph.StartPosition,
+                End = paragraph.EndPosition,
+                Text = paragraph.OriginalText
+            };
+        }
+
+        return new PositionDto
+        {
+            Start = 0,
+            End = fallbackText?.Length ?? 0,
+            Text = fallbackText ?? string.Empty
+        };
+    }
+
+    private PositionDto BuildSentencePosition(SentenceDto? sentence, ParagraphDto? paragraph, string fallbackText)
+    {
+        if (sentence != null)
+        {
+            return new PositionDto
+            {
+                Start = sentence.StartPosition,
+                End = sentence.EndPosition,
+                Text = sentence.OriginalText
+            };
+        }
+
+        return BuildParagraphPosition(paragraph, fallbackText);
+    }
+
+    private string BuildParagraphExplanation(ParagraphTaskResponseDto analysis)
+    {
+        var segments = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(analysis.TaskFulfillment))
+        {
+            segments.Add($"Task fulfillment: {analysis.TaskFulfillment}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(analysis.CoverageLevel))
+        {
+            segments.Add($"Coverage: {analysis.CoverageLevel}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(analysis.PositionAlignment))
+        {
+            segments.Add($"Position alignment: {analysis.PositionAlignment}");
+        }
+
+        if (analysis.MissingRequirements?.Any() == true)
+        {
+            segments.Add($"Missing: {string.Join(", ", analysis.MissingRequirements)}");
+        }
+
+        if (analysis.LogicalGaps?.Any() == true)
+        {
+            segments.Add($"Gaps: {string.Join(", ", analysis.LogicalGaps)}");
+        }
+
+        if (analysis.SuggestedImprovements?.Any() == true)
+        {
+            segments.Add($"Suggested: {string.Join(" | ", analysis.SuggestedImprovements)}");
+        }
+
+        return segments.Any()
+            ? string.Join(". ", segments)
+            : "Paragraph requires improvement to fully address the task.";
     }
     
     /// <summary>

@@ -4,105 +4,69 @@ using IELTSGrading.Core.Models.Enums;
 namespace IELTSGrading.Core.Models
 {
     /// <summary>
-    /// Internal model for AI's detailed Task Response analysis response
+    /// Internal model cho phản hồi Task Response chi tiết theo đoạn
     /// </summary>
     public class TaskResponseAnalysisResult
     {
-        [JsonPropertyName("OverallFeedback")]
-        public string OverallFeedback { get; set; } = string.Empty;
-
-        [JsonPropertyName("Strengths")]
-        public List<string> Strengths { get; set; } = new();
-
-        [JsonPropertyName("Weaknesses")]
-        public List<string> Weaknesses { get; set; } = new();
-
-        [JsonPropertyName("TaskAddressing")]
-        public List<TaskAddressingAnalysis> TaskAddressing { get; set; } = new();
-
-        [JsonPropertyName("PositionAnalysis")]
-        public List<PositionAnalysis> PositionAnalysis { get; set; } = new();
-
-        [JsonPropertyName("IdeaDevelopment")]
-        public List<IdeaDevelopment> IdeaDevelopment { get; set; } = new();
-
-        [JsonPropertyName("ExampleSupport")]
-        public List<ExampleSupport> ExampleSupport { get; set; } = new();
-
-        [JsonPropertyName("ArgumentEnhancement")]
-        public List<ArgumentEnhancement> ArgumentEnhancement { get; set; } = new();
+        [JsonPropertyName("Paragraphs")]
+        public List<ParagraphTaskResponseAnalysis> Paragraphs { get; set; } = new();
 
         [JsonPropertyName("TaskResponseStats")]
         public TaskResponseStats TaskResponseStats { get; set; } = new();
     }
 
-    public class TaskAddressingAnalysis
+    public class ParagraphTaskResponseAnalysis
     {
-        [JsonPropertyName("TaskPart")]
-        public string TaskPart { get; set; } = string.Empty;
+        [JsonPropertyName("ParagraphIndex")]
+        public int ParagraphIndex { get; set; }
 
-        [JsonPropertyName("StudentResponse")]
-        public string StudentResponse { get; set; } = string.Empty;
+        [JsonPropertyName("ParagraphType")]
+        public string ParagraphType { get; set; } = string.Empty; // introduction, body1, conclusion...
 
-        [JsonPropertyName("AddressingQuality")]
-        public string AddressingQuality { get; set; } = string.Empty;
+        [JsonPropertyName("OriginalText")]
+        public string OriginalText { get; set; } = string.Empty;
+
+        [JsonPropertyName("TopicSentence")]
+        public string TopicSentence { get; set; } = string.Empty;
+
+        [JsonPropertyName("MainClaim")]
+        public string MainClaim { get; set; } = string.Empty;
+
+        [JsonPropertyName("TaskFulfillment")]
+        public string TaskFulfillment { get; set; } = string.Empty; // Fully, Partially, Off-topic
+
+        [JsonPropertyName("CoverageLevel")]
+        public string CoverageLevel { get; set; } = string.Empty;
+
+        [JsonPropertyName("PositionAlignment")]
+        public string PositionAlignment { get; set; } = string.Empty;
 
         [JsonPropertyName("QualityLevel")]
         public QualityLevel QualityLevel { get; set; }
 
-        [JsonPropertyName("OriginalSentence")]
-        public string OriginalSentence { get; set; } = string.Empty;
+        [JsonPropertyName("SupportingIdeas")]
+        public List<SupportingIdeaAnalysis> SupportingIdeas { get; set; } = new();
 
-        [JsonPropertyName("ImprovedSentence")]
-        public string ImprovedSentence { get; set; } = string.Empty;
+        [JsonPropertyName("EvidenceAnalysis")]
+        public List<EvidenceAnalysis> EvidenceAnalysis { get; set; } = new();
 
-        [JsonPropertyName("Explanation")]
-        public string Explanation { get; set; } = string.Empty;
+        [JsonPropertyName("MissingRequirements")]
+        public List<string> MissingRequirements { get; set; } = new();
 
-        [JsonPropertyName("SuggestionForImprovement")]
-        public List<string> SuggestionForImprovement { get; set; } = new();
+        [JsonPropertyName("LogicalGaps")]
+        public List<string> LogicalGaps { get; set; } = new();
+
+        [JsonPropertyName("SuggestedImprovements")]
+        public List<string> SuggestedImprovements { get; set; } = new();
     }
 
-    public class PositionAnalysis
+    public class SupportingIdeaAnalysis
     {
-        [JsonPropertyName("PositionStatement")]
-        public string PositionStatement { get; set; } = string.Empty;
-
-        [JsonPropertyName("ClarityLevel")]
-        public string ClarityLevel { get; set; } = string.Empty;
-
-        [JsonPropertyName("ConsistencyThroughout")]
-        public string ConsistencyThroughout { get; set; } = string.Empty;
-
-        [JsonPropertyName("QualityLevel")]
-        public QualityLevel QualityLevel { get; set; }
-
-        [JsonPropertyName("OriginalSentence")]
-        public string OriginalSentence { get; set; } = string.Empty;
-
-        [JsonPropertyName("ImprovedSentence")]
-        public string ImprovedSentence { get; set; } = string.Empty;
-
-        [JsonPropertyName("Explanation")]
-        public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("ImprovementSuggestions")]
-        public List<string> ImprovementSuggestions { get; set; } = new();
-    }
-
-    public class IdeaDevelopment
-    {
-        [JsonPropertyName("MainIdea")]
-        public string MainIdea { get; set; } = string.Empty;
+        [JsonPropertyName("IdeaSummary")]
+        public string IdeaSummary { get; set; } = string.Empty;
 
         [JsonPropertyName("DevelopmentLevel")]
-        public string DevelopmentLevel { get; set; } = string.Empty;
-
-        [JsonPropertyName("QualityLevel")]
-        public QualityLevel QualityLevel { get; set; }
-
-        [JsonPropertyName("SupportingDetails")]
-        public List<string> SupportingDetails { get; set; } = new();
+        public string DevelopmentLevel { get; set; } = string.Empty; // Weak, Partial, Strong
 
         [JsonPropertyName("OriginalSentence")]
         public string OriginalSentence { get; set; } = string.Empty;
@@ -113,32 +77,26 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
 
-        [JsonPropertyName("SuggestedEnhancements")]
-        public List<string> SuggestedEnhancements { get; set; } = new();
+        [JsonPropertyName("EnhancementSuggestions")]
+        public List<string> EnhancementSuggestions { get; set; } = new();
     }
 
-    public class ExampleSupport
+    public class EvidenceAnalysis
     {
-        [JsonPropertyName("ExampleType")]
-        public string ExampleType { get; set; } = string.Empty;
+        [JsonPropertyName("EvidenceType")]
+        public string EvidenceType { get; set; } = string.Empty; // Example, Statistic, Experience
 
-        [JsonPropertyName("ExampleContent")]
-        public string ExampleContent { get; set; } = string.Empty;
+        [JsonPropertyName("OriginalEvidence")]
+        public string OriginalEvidence { get; set; } = string.Empty;
 
-        [JsonPropertyName("RelevanceToArgument")]
-        public string RelevanceToArgument { get; set; } = string.Empty;
-
-        [JsonPropertyName("QualityLevel")]
-        public QualityLevel QualityLevel { get; set; }
-
-        [JsonPropertyName("OriginalSentence")]
-        public string OriginalSentence { get; set; } = string.Empty;
-
-        [JsonPropertyName("ImprovedSentence")]
-        public string ImprovedSentence { get; set; } = string.Empty;
+        [JsonPropertyName("Effectiveness")]
+        public string Effectiveness { get; set; } = string.Empty; // Low, Medium, High
 
         [JsonPropertyName("Explanation")]
         public string Explanation { get; set; } = string.Empty;
+
+        [JsonPropertyName("ImprovedEvidence")]
+        public string ImprovedEvidence { get; set; } = string.Empty;
 
         [JsonPropertyName("AlternativeExamples")]
         public List<string> AlternativeExamples { get; set; } = new();
@@ -146,11 +104,11 @@ namespace IELTSGrading.Core.Models
 
     public class TaskResponseStats
     {
-        [JsonPropertyName("TotalTaskParts")]
-        public int TotalTaskParts { get; set; }
+        [JsonPropertyName("TotalParagraphs")]
+        public int TotalParagraphs { get; set; }
 
-        [JsonPropertyName("AddressedTaskParts")]
-        public int AddressedTaskParts { get; set; }
+        [JsonPropertyName("ParagraphsMeetingTask")]
+        public int ParagraphsMeetingTask { get; set; }
 
         [JsonPropertyName("TaskCompletionRate")]
         public double TaskCompletionRate { get; set; }
@@ -158,49 +116,16 @@ namespace IELTSGrading.Core.Models
         [JsonPropertyName("MainIdeasCount")]
         public int MainIdeasCount { get; set; }
 
-        [JsonPropertyName("SupportingExamplesCount")]
-        public int SupportingExamplesCount { get; set; }
+        [JsonPropertyName("FullyDevelopedIdeas")]
+        public int FullyDevelopedIdeas { get; set; }
+
+        [JsonPropertyName("RelevantExamplesCount")]
+        public int RelevantExamplesCount { get; set; }
 
         [JsonPropertyName("PositionConsistency")]
         public string PositionConsistency { get; set; } = string.Empty;
 
-        [JsonPropertyName("ArgumentStrength")]
-        public string ArgumentStrength { get; set; } = string.Empty;
-
         [JsonPropertyName("OverallTaskAchievement")]
         public string OverallTaskAchievement { get; set; } = string.Empty;
-    }
-
-    public class ArgumentEnhancement
-    {
-        [JsonPropertyName("EssayPart")]
-        public string EssayPart { get; set; } = string.Empty; // Introduction, Topic Sentence, Main Point 1, etc.
-
-        [JsonPropertyName("OriginalContent")]
-        public string OriginalContent { get; set; } = string.Empty;
-
-        [JsonPropertyName("EnhancedContent")]
-        public string EnhancedContent { get; set; } = string.Empty;
-
-        [JsonPropertyName("ArgumentStrength")]
-        public string ArgumentStrength { get; set; } = string.Empty; // Weak, Moderate, Strong
-
-        [JsonPropertyName("QualityLevel")]
-        public QualityLevel QualityLevel { get; set; }
-
-        [JsonPropertyName("IssuesIdentified")]
-        public List<string> IssuesIdentified { get; set; } = new();
-
-        [JsonPropertyName("Improvements")]
-        public List<string> Improvements { get; set; } = new();
-
-        [JsonPropertyName("Explanation")]
-        public string Explanation { get; set; } = string.Empty;
-
-        [JsonPropertyName("SuggestedTechniques")]
-        public List<string> SuggestedTechniques { get; set; } = new();
-
-        [JsonPropertyName("AlternativeApproaches")]
-        public List<string> AlternativeApproaches { get; set; } = new();
     }
 }

@@ -199,84 +199,58 @@ public class TaskResponseDetailDto
     public string OverallFeedback { get; set; } = string.Empty;
     public List<string> Strengths { get; set; } = new();
     public List<string> Weaknesses { get; set; } = new();
-    public List<TaskAddressingAnalysisDto> TaskAddressing { get; set; } = new();
-    public List<PositionAnalysisDto> PositionAnalysis { get; set; } = new();
-    public List<IdeaDevelopmentDto> IdeaDevelopment { get; set; } = new();
-    public List<ExampleSupportDto> ExampleSupport { get; set; } = new();
-    public List<ArgumentEnhancementDto> ArgumentEnhancement { get; set; } = new();
+    public List<ParagraphTaskResponseDto> Paragraphs { get; set; } = new();
     public TaskResponseStatsDto TaskResponseStats { get; set; } = new();
 }
 
-public class TaskAddressingAnalysisDto
+public class ParagraphTaskResponseDto
 {
-    public string TaskPart { get; set; } = string.Empty;
-    public string StudentResponse { get; set; } = string.Empty;
-    public string AddressingQuality { get; set; } = string.Empty;
+    public int ParagraphIndex { get; set; }
+    public string ParagraphType { get; set; } = string.Empty;
+    public string OriginalText { get; set; } = string.Empty;
+    public string TopicSentence { get; set; } = string.Empty;
+    public string MainClaim { get; set; } = string.Empty;
+    public string TaskFulfillment { get; set; } = string.Empty;
+    public string CoverageLevel { get; set; } = string.Empty;
+    public string PositionAlignment { get; set; } = string.Empty;
     public QualityLevel QualityLevel { get; set; }
-    public string OriginalSentence { get; set; } = string.Empty;
-    public string ImprovedSentence { get; set; } = string.Empty;
-    public string Explanation { get; set; } = string.Empty;
-    public List<string> SuggestionForImprovement { get; set; } = new();
+    public List<SupportingIdeaDto> SupportingIdeas { get; set; } = new();
+    public List<EvidenceAnalysisDto> EvidenceAnalysis { get; set; } = new();
+    public List<string> MissingRequirements { get; set; } = new();
+    public List<string> LogicalGaps { get; set; } = new();
+    public List<string> SuggestedImprovements { get; set; } = new();
 }
 
-public class PositionAnalysisDto
+public class SupportingIdeaDto
 {
-    public string PositionStatement { get; set; } = string.Empty;
-    public string ClarityLevel { get; set; } = string.Empty;
-    public string ConsistencyThroughout { get; set; } = string.Empty;
-    public string OriginalSentence { get; set; } = string.Empty;
-    public string ImprovedSentence { get; set; } = string.Empty;
-    public string Explanation { get; set; } = string.Empty;
-    public List<string> ImprovementSuggestions { get; set; } = new();
-}
-
-public class IdeaDevelopmentDto
-{
-    public string MainIdea { get; set; } = string.Empty;
+    public string IdeaSummary { get; set; } = string.Empty;
     public string DevelopmentLevel { get; set; } = string.Empty;
-    public QualityLevel QualityLevel { get; set; }
-    public List<string> SupportingDetails { get; set; } = new();
     public string OriginalSentence { get; set; } = string.Empty;
     public string ImprovedSentence { get; set; } = string.Empty;
     public string Explanation { get; set; } = string.Empty;
-    public List<string> SuggestedEnhancements { get; set; } = new();
+    public List<string> EnhancementSuggestions { get; set; } = new();
 }
 
-public class ExampleSupportDto
+public class EvidenceAnalysisDto
 {
-    public string ExampleType { get; set; } = string.Empty;
-    public string ExampleContent { get; set; } = string.Empty;
-    public string RelevanceToArgument { get; set; } = string.Empty;
-    public string OriginalSentence { get; set; } = string.Empty;
-    public string ImprovedSentence { get; set; } = string.Empty;
+    public string EvidenceType { get; set; } = string.Empty;
+    public string OriginalEvidence { get; set; } = string.Empty;
+    public string Effectiveness { get; set; } = string.Empty;
     public string Explanation { get; set; } = string.Empty;
+    public string ImprovedEvidence { get; set; } = string.Empty;
     public List<string> AlternativeExamples { get; set; } = new();
 }
 
 public class TaskResponseStatsDto
 {
-    public int TotalTaskParts { get; set; }
-    public int AddressedTaskParts { get; set; }
+    public int TotalParagraphs { get; set; }
+    public int ParagraphsMeetingTask { get; set; }
     public decimal TaskCompletionRate { get; set; }
     public int MainIdeasCount { get; set; }
-    public int SupportingExamplesCount { get; set; }
+    public int FullyDevelopedIdeas { get; set; }
+    public int RelevantExamplesCount { get; set; }
     public string PositionConsistency { get; set; } = string.Empty;
-    public string ArgumentStrength { get; set; } = string.Empty;
     public string OverallTaskAchievement { get; set; } = string.Empty;
-}
-
-public class ArgumentEnhancementDto
-{
-    public string EssayPart { get; set; } = string.Empty; // Introduction, Topic Sentence, Main Point 1, etc.
-    public string OriginalContent { get; set; } = string.Empty;
-    public string EnhancedContent { get; set; } = string.Empty;
-    public string ArgumentStrength { get; set; } = string.Empty; // Weak, Moderate, Strong
-    public QualityLevel QualityLevel { get; set; }
-    public List<string> IssuesIdentified { get; set; } = new();
-    public List<string> Improvements { get; set; } = new();
-    public string Explanation { get; set; } = string.Empty;
-    public List<string> SuggestedTechniques { get; set; } = new();
-    public List<string> AlternativeApproaches { get; set; } = new();
 }
 
 // Coherence & Cohesion Detail DTOs

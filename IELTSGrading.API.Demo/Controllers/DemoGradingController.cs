@@ -459,7 +459,6 @@ public class DemoGradingController : ControllerBase
                 request.Prompt,
                 essayContent,
                 languageName,
-                request.SentencesPerChunk,
                 ct);
 
             sw.Stop();
@@ -1133,18 +1132,23 @@ Create ONE cohesive overall feedback that:
         string prompt,
         string essay,
         string language,
-        int sentencesPerChunk,
         CancellationToken ct,
         IEnumerable<GeminiInputFile>? supportingFiles = null)
     {
-        var chunks = TextHelper.ChunkTextBySentences(essay, sentencesPerChunk);
-        _logger.LogInformation($"Processing Task Response analysis in {chunks.Count} chunks");
+        var paragraphPositions = TextPositionHelper.GetParagraphPositions(essay);
+        _logger.LogInformation($"Processing Task Response analysis in {paragraphPositions.Count} paragraphs");
 
-        var tasks = chunks.Select(chunk => AnalyzeTaskResponseChunkAsync(prompt, essay, chunk, language, ct, supportingFiles));
+        var tasks = paragraphPositions.Select(paragraph => AnalyzeTaskResponseParagraphAsync(
+            prompt,
+            essay,
+            paragraph,
+            language,
+            ct,
+            supportingFiles));
         var results = await Task.WhenAll(tasks);
 
         var validResults = results.Where(r => r != null).Cast<TaskResponseAnalysisResult>().ToList();
-        _logger.LogInformation($"Task Response analysis completed. Valid chunks: {validResults.Count}/{results.Length}");
+        _logger.LogInformation($"Task Response analysis completed. Valid paragraphs: {validResults.Count}/{results.Length}");
 
         return TaskResponseHelper.MergeTaskResponseChunkResults(validResults);
     }
@@ -1152,10 +1156,10 @@ Create ONE cohesive overall feedback that:
     /// <summary>
     /// Analyze a single chunk for Task Response
     /// </summary>
-    private async Task<TaskResponseAnalysisResult?> AnalyzeTaskResponseChunkAsync(
+    private async Task<TaskResponseAnalysisResult?> AnalyzeTaskResponseParagraphAsync(
         string prompt,
         string essay,
-        string chunk,
+        ParagraphPosition paragraph,
         string language,
         CancellationToken ct,
         IEnumerable<GeminiInputFile>? supportingFiles = null)
@@ -1164,7 +1168,9 @@ Create ONE cohesive overall feedback that:
         {
             var taskResponsePrompt = _prompts.DetailedTaskResponseAnalysis
                 .Replace("{prompt}", prompt)
-                .Replace("{chunk}", chunk)
+                .Replace("{paragraph}", paragraph.Text)
+                .Replace("{paragraphType}", paragraph.Type)
+                .Replace("{paragraphIndex}", paragraph.Index.ToString())
                 .Replace("{essay}", essay)
                 .Replace("{language}", language);
 
@@ -1291,7 +1297,6 @@ Create ONE cohesive overall feedback that:
                 request.Prompt,
                 essayContent,
                 languageName,
-                request.SentencesPerChunk,
                 ct,
                 supportingFileList);
             allTasks.Add(taskResponseDetailTask);
