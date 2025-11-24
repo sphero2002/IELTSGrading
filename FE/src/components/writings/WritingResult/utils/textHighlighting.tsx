@@ -54,6 +54,22 @@ export const highlightTextWithIssues = (
     if (overlappingIndex >= 0) {
       // There's an overlapping issue - compare severities
       const overlapping = processedIssues[overlappingIndex];
+      
+      // Priority: sentenceAnalysis issues (sa-lexical-*) > essayStructure issues
+      // Sentence-level issues should always take priority over phrase-level issues
+      const issueIsFromSentenceAnalysis = issue.id?.startsWith("sa-lexical-") || issue.id?.startsWith("sa-grammar-") || issue.id?.startsWith("sa-task-") || issue.id?.startsWith("sa-coherence-");
+      const overlappingIsFromSentenceAnalysis = overlapping.id?.startsWith("sa-lexical-") || overlapping.id?.startsWith("sa-grammar-") || overlapping.id?.startsWith("sa-task-") || overlapping.id?.startsWith("sa-coherence-");
+      
+      // If one is from sentenceAnalysis and the other is not, prefer sentenceAnalysis
+      if (issueIsFromSentenceAnalysis && !overlappingIsFromSentenceAnalysis) {
+        processedIssues[overlappingIndex] = issue;
+        return; // Skip to next issue
+      }
+      if (!issueIsFromSentenceAnalysis && overlappingIsFromSentenceAnalysis) {
+        return; // Keep the existing sentenceAnalysis issue, skip this one
+      }
+      
+      // If both are from same source, compare by severity
       const overlappingQualityLevel =
         overlapping.qualityLevel !== undefined && overlapping.qualityLevel !== null
           ? overlapping.qualityLevel
@@ -178,22 +194,12 @@ export const highlightTextWithIssues = (
     };
 
     // When an issue is selected:
-    // - Issues in the same sentence as selected issue: opacity = 1 (100% visible)
-    // - Issues in other sentences: opacity = 0 (hidden)
+    // - Only the selected issue: opacity = 1 (100% visible)
+    // - All other issues: opacity = 0 (hidden)
     // When no issue is selected: all issues opacity = 1 (100% visible)
     let borderOpacity = 1;
-    if (selectedIssueId && selectedSentenceRange) {
-      // Check if this issue is in the same sentence as the selected issue
-      const issueStart = issue.position.start;
-      const issueEnd = issue.position.end;
-      const sentenceStart = selectedSentenceRange.start;
-      const sentenceEnd = selectedSentenceRange.end;
-      
-      // Issue is in the same sentence if it overlaps with the sentence range
-      const isInSameSentence = !(issueEnd <= sentenceStart || issueStart >= sentenceEnd);
-      borderOpacity = isInSameSentence ? 1 : 0;
-    } else if (selectedIssueId) {
-      // Fallback: if no sentence range, only show the selected issue
+    if (selectedIssueId) {
+      // Only show the selected issue, hide all others
       borderOpacity = isSelected ? 1 : 0;
     }
     

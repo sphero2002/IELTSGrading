@@ -3,20 +3,28 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import WritingTask1PracticeForm from "@/components/writings/WritingTask1PracticeForm";
 import WritingResutl from "@/components/writings/WritingResutl";
-import { gradeWritingTask1V2, type WritingGradeResult } from "@/services/writing";
+import {
+  gradeWritingTask1V2,
+  type WritingGradeResult,
+} from "@/services/writing";
+import { useWritingContext } from "../WritingContext";
 
 export default function WritingTask1Page() {
   const router = useRouter();
-  const [showResult, setShowResult] = React.useState(false);
+  const { showResult, setShowResult } = useWritingContext();
   const [writingResult, setWritingResult] =
     React.useState<WritingGradeResult | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
   const [submittedPrompt, setSubmittedPrompt] = React.useState("");
   const [submittedEssay, setSubmittedEssay] = React.useState("");
+
+  // Reset showResult when component mounts
+  React.useEffect(() => {
+    setShowResult(false);
+  }, [setShowResult]);
 
   const handleBackToForm = () => {
     setShowResult(false);
@@ -70,7 +78,6 @@ export default function WritingTask1Page() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
       <main className="flex-1">
         {/* Hero Section */}
         <section className="relative overflow-hidden border-b bg-gradient-to-b from-background to-muted/20 py-12 md:py-16">
@@ -135,7 +142,8 @@ export default function WritingTask1Page() {
                       Grading Your Essay...
                     </div>
                     <div className="text-sm text-muted-foreground mt-2 text-center max-w-md">
-                      This process may take a few minutes. Our AI is analyzing your writing across all IELTS criteria.
+                      This process may take a few minutes. Our AI is analyzing
+                      your writing across all IELTS criteria.
                     </div>
                   </div>
                 ) : writingResult ? (
@@ -150,7 +158,9 @@ export default function WritingTask1Page() {
                   </div>
                 ) : (
                   <div className="text-center py-12 rounded-xl border bg-card shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <p className="text-muted-foreground">No results to display</p>
+                    <p className="text-muted-foreground">
+                      No results to display
+                    </p>
                   </div>
                 )}
               </>
@@ -162,4 +172,3 @@ export default function WritingTask1Page() {
     </div>
   );
 }
-

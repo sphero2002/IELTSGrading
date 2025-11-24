@@ -3,20 +3,25 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import WritingPracticeForm from "@/components/writings/WritingPracticeForm";
 import WritingResutl from "@/components/writings/WritingResutl";
 import { gradeWritingV2, type WritingGradeResult } from "@/services/writing";
+import { useWritingContext } from "../WritingContext";
 
 export default function WritingTask2Page() {
   const router = useRouter();
-  const [showResult, setShowResult] = React.useState(false);
+  const { showResult, setShowResult } = useWritingContext();
   const [writingResult, setWritingResult] =
     React.useState<WritingGradeResult | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
   const [submittedPrompt, setSubmittedPrompt] = React.useState("");
   const [submittedEssay, setSubmittedEssay] = React.useState("");
+
+  // Reset showResult when component mounts
+  React.useEffect(() => {
+    setShowResult(false);
+  }, [setShowResult]);
 
   const handleBackToForm = () => {
     setShowResult(false);
@@ -68,7 +73,6 @@ export default function WritingTask2Page() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
       <main className="flex-1">
         {/* Hero Section */}
         <section className="relative overflow-hidden border-b bg-gradient-to-b from-background to-muted/20 py-12 md:py-16">

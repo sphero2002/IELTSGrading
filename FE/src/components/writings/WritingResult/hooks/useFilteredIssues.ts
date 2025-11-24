@@ -14,7 +14,7 @@ const findPhrasePosition = (
   sentenceEnd: number
 ): { start: number; end: number } | null => {
   if (!phrase || !sentenceText) return null;
-  
+
   // Try exact match first
   const exactIndex = sentenceText.indexOf(phrase);
   if (exactIndex !== -1) {
@@ -23,7 +23,7 @@ const findPhrasePosition = (
       end: sentenceStart + exactIndex + phrase.length,
     };
   }
-  
+
   // Try case-insensitive match
   const lowerSentence = sentenceText.toLowerCase();
   const lowerPhrase = phrase.toLowerCase();
@@ -34,7 +34,7 @@ const findPhrasePosition = (
       end: sentenceStart + caseInsensitiveIndex + phrase.length,
     };
   }
-  
+
   // Try flexible regex match (handle whitespace variations)
   try {
     const escapeRegex = (str: string) =>
@@ -57,7 +57,7 @@ const findPhrasePosition = (
   } catch (err) {
     console.warn("Failed to build regex for phrase", err);
   }
-  
+
   return null;
 };
 
@@ -75,8 +75,46 @@ const extractLexicalIssuesFromSentence = (
   const issues: Issue[] = [];
   let issueIndex = 0;
 
-  // Extract paraphrase suggestions
-  if (sentence.paraphraseSuggestions && Array.isArray(sentence.paraphraseSuggestions)) {
+  // Extract sentence-level issue using improvedSentence (gạch chân cả câu)
+  // Priority: improvedSentence > paraphraseSuggestions
+  // When improvedSentence exists, create ONE issue for the entire sentence
+  // and DO NOT create issues from paraphraseSuggestions to avoid duplication
+  if (sentence.improvedSentence && sentenceStart < sentenceEnd) {
+    // Create issue for the entire sentence when improvedSentence exists
+    // Use ID format that matches sentence analysis item: sa-lexical-{idx}-{start}-{end}
+    issues.push({
+      id: `sa-lexical-${idx}-${sentenceStart}-${sentenceEnd}`,
+      type: "lexical-resource",
+      position: {
+        start: sentenceStart,
+        end: sentenceEnd,
+        text: sentenceText,
+      },
+      correction: {
+        suggestedText: sentence.improvedSentence || "",
+        explanation: sentence.explanation || "",
+        // Include paraphrase suggestions in alternatives if available
+        alternatives: sentence.paraphraseSuggestions?.map((p: any) => p.suggestedPhrase).filter(Boolean) || [],
+      },
+      metadata: {
+        category: sentence.issues && Array.isArray(sentence.issues) && sentence.issues.length > 0
+          ? sentence.issues.join(", ")
+          : "Sentence Improvement",
+        originalSentence: sentence.originalSentence || sentenceText,
+        correctedSentence: sentence.improvedSentence,
+        canAutoFix: false,
+        highlightColor: "",
+        // Include paraphrase suggestions in metadata for tooltip
+        paraphraseSuggestions: sentence.paraphraseSuggestions || [],
+      },
+      severity: getQualitySeverity(sentence.qualityLevel),
+      qualityLevel: sentence.qualityLevel,
+    });
+    // DO NOT extract paraphraseSuggestions when improvedSentence exists
+    // Return early to prevent creating duplicate issues
+    // Continue to extract wordChoiceErrors and collocationImprovements as they are different types
+  } else if (sentence.paraphraseSuggestions && Array.isArray(sentence.paraphraseSuggestions)) {
+    // Fallback: Extract paraphrase suggestions if no improvedSentence
     sentence.paraphraseSuggestions.forEach((p: any) => {
       if (p.originalPhrase) {
         const pos = findPhrasePosition(
@@ -331,11 +369,11 @@ export const useFilteredIssues = (
           if (iss.metadata?.originalSentence && iss.metadata?.correctedSentence && iss.position?.text) {
             const originalSentence = iss.metadata.originalSentence;
             const phraseToFind = iss.position.text;
-            
+
             // Find the phrase in originalSentence using word boundary to avoid substring matches
             // Example: "its" should match "its" but not "benefits" or "limits"
             let phraseIndex = -1;
-            
+
             // First, try word boundary match (most accurate - avoids substring matches)
             try {
               const escapeRegex = (str: string) =>
@@ -350,30 +388,30 @@ export const useFilteredIssues = (
             } catch (err) {
               console.warn("Failed to build regex for phrase", err);
             }
-            
+
             // Fallback to exact match if word boundary fails (for phrases with spaces or punctuation)
             if (phraseIndex === -1) {
               phraseIndex = originalSentence.indexOf(phraseToFind);
             }
-            
+
             // Fallback to case-insensitive if exact match fails
             if (phraseIndex === -1) {
               const lowerOriginal = originalSentence.toLowerCase();
               const lowerPhrase = phraseToFind.toLowerCase();
               phraseIndex = lowerOriginal.indexOf(lowerPhrase);
             }
-            
+
             if (phraseIndex !== -1) {
               // Find the originalSentence in the full essay text
               let sentenceIndex = fullText.indexOf(originalSentence);
-              
+
               // Try case-insensitive match if exact match fails
               if (sentenceIndex === -1) {
                 const lowerFullText = fullText.toLowerCase();
                 const lowerOriginal = originalSentence.toLowerCase();
                 sentenceIndex = lowerFullText.indexOf(lowerOriginal);
               }
-              
+
               // Try flexible regex match if still not found
               if (sentenceIndex === -1) {
                 try {
@@ -395,7 +433,7 @@ export const useFilteredIssues = (
                   console.warn("Failed to build regex for originalSentence", err);
                 }
               }
-              
+
               if (sentenceIndex !== -1) {
                 return {
                   ...iss,
@@ -408,7 +446,7 @@ export const useFilteredIssues = (
               }
             }
           }
-          
+
           // Check if existing position is valid (fallback if normalization from originalSentence failed)
           const hasValidPosition =
             iss?.position &&
@@ -416,7 +454,7 @@ export const useFilteredIssues = (
             typeof iss.position.end === "number" &&
             iss.position.end > iss.position.start;
           if (hasValidPosition) return iss;
-          
+
           // Fallback to sentence range
           const range = getSentenceRangeForIssue(iss, fullText);
           if (!range) return iss;
@@ -475,10 +513,14 @@ export const useFilteredIssues = (
       // Extract detailed issues from sentenceAnalysis
       const sa = criteriaData?.sentenceAnalysis || [];
       const saIssues: Issue[] = [];
-      
+
       sa.forEach((s: any, idx: number) => {
+        // Use position from sentenceAnalysis directly to ensure ID format matches
+        // This is critical for matching with sentence analysis items in UI
         let start = s?.position?.start;
         let end = s?.position?.end;
+        
+        // Only try to find position if not provided in sentenceAnalysis
         if (
           typeof start !== "number" ||
           typeof end !== "number" ||
@@ -538,7 +580,7 @@ export const useFilteredIssues = (
             }
           }
         }
-        
+
         if (
           typeof start !== "number" ||
           typeof end !== "number" ||
@@ -546,7 +588,7 @@ export const useFilteredIssues = (
         ) {
           return; // Skip this sentence if we can't find position
         }
-        
+
         const sentenceText =
           s?.position?.text ??
           currentAnswer.slice(
@@ -557,20 +599,23 @@ export const useFilteredIssues = (
         // Extract detailed issues based on tab type
         if (activeTab === "lexical") {
           // Extract lexical-specific issues (paraphrase, word choice, collocation)
+          // Use position from sentenceAnalysis directly to ensure ID format matches UI
           const lexicalIssues = extractLexicalIssuesFromSentence(
             s,
-            start,
+            start, // Use position from sentenceAnalysis (s?.position?.start/end)
             end,
             sentenceText,
             activeTab,
             idx
           );
           saIssues.push(...lexicalIssues);
-          
+
           // Also add sentence-level issue if there are issues but no specific ones extracted
+          // Note: If improvedSentence exists, extractLexicalIssuesFromSentence already creates the sentence-level issue
+          // So this fallback only runs when there's no improvedSentence and no specific issues extracted
           if (lexicalIssues.length === 0 && (s.issues?.length > 0 || s.paraphraseSuggestions?.length > 0)) {
             saIssues.push({
-              id: `sa-lexical-${start}-${end}-${idx}`,
+              id: `sa-lexical-${idx}-${start}-${end}`,
               type: DEFAULT_TYPE_BY_TAB[activeTab] || activeTab,
               position: { start, end, text: sentenceText },
               correction: {
@@ -578,7 +623,9 @@ export const useFilteredIssues = (
                 explanation: s?.explanation ?? "",
               },
               metadata: {
-                category: "Sentence Analysis",
+                category: s.issues && Array.isArray(s.issues) && s.issues.length > 0
+                  ? s.issues.join(", ")
+                  : "Sentence Analysis",
                 originalSentence: s?.originalSentence ?? sentenceText,
                 correctedSentence: s?.improvedSentence,
                 canAutoFix: false,
@@ -599,7 +646,7 @@ export const useFilteredIssues = (
             idx
           );
           saIssues.push(...grammarIssues);
-          
+
           // Also add sentence-level issue if there are errors but no specific ones extracted
           if (grammarIssues.length === 0 && (s.errorsFound?.length > 0 || s.grammarErrors?.length > 0)) {
             saIssues.push({
@@ -647,71 +694,70 @@ export const useFilteredIssues = (
       // Combine and remove duplicates by ID
       // Priority: saIssues > criteriaTabIssues > matchingEssayIssues (saIssues has qualityLevel from sentenceAnalysis)
       const uniqueIssues = new Map<string, Issue>();
-      
-      // First, add matchingEssayIssues (may not have qualityLevel)
-      matchingEssayIssues.forEach((issue) => uniqueIssues.set(issue.id, issue));
-      
+
+      // First, collect all saIssue positions to filter out overlapping essayStructure issues
+      const saIssuePositions = new Set<string>();
+      saIssues.forEach((saIssue) => {
+        if (saIssue.position) {
+          // Create a key for this sentence range
+          saIssuePositions.add(`${saIssue.position.start}-${saIssue.position.end}`);
+        }
+      });
+
+      // Filter out essayStructure issues that overlap with saIssues
+      // saIssues (sentence-level) take priority over essayStructure issues (phrase-level)
+      // When a sentence has an improvedSentence, we want to highlight the entire sentence,
+      // not individual phrases from essayStructure
+      const filteredEssayIssues = matchingEssayIssues.filter((essayIssue) => {
+        if (!essayIssue.position) return true; // Keep issues without position
+        
+        const essayStart = essayIssue.position.start;
+        const essayEnd = essayIssue.position.end;
+        
+        // Check if this essayStructure issue overlaps with any saIssue
+        for (const saIssue of saIssues) {
+          if (!saIssue.position) continue;
+          
+          const saStart = saIssue.position.start;
+          const saEnd = saIssue.position.end;
+          
+          // If saIssue (sentence-level) contains essayStructure issue (phrase-level), exclude it
+          // This ensures we highlight the entire sentence when improvedSentence exists
+          const isContained = essayStart >= saStart && essayEnd <= saEnd;
+          
+          // Also check if they overlap at all (even partially)
+          // If saIssue is sentence-level (larger range) and essayIssue is phrase-level (smaller range),
+          // and they overlap, prefer the sentence-level issue
+          const hasOverlap = !(essayEnd <= saStart || essayStart >= saEnd);
+          const saIsLarger = (saEnd - saStart) > (essayEnd - essayStart);
+          
+          // Exclude essayStructure issue if:
+          // 1. It's completely contained in saIssue, OR
+          // 2. It overlaps with saIssue and saIssue is larger (sentence-level vs phrase-level)
+          if (isContained || (hasOverlap && saIsLarger)) {
+            return false; // Exclude this essayStructure issue
+          }
+        }
+        
+        return true; // Keep this essayStructure issue
+      });
+
+      // Add filtered essayStructure issues
+      filteredEssayIssues.forEach((issue) => uniqueIssues.set(issue.id, issue));
+
       // Then, add criteriaTabIssues (may not have qualityLevel)
       criteriaTabIssues.forEach((issue) => {
         if (issue.position && !uniqueIssues.has(issue.id)) {
           uniqueIssues.set(issue.id, issue);
         }
       });
-      
+
       // Finally, add saIssues (has qualityLevel from sentenceAnalysis)
-      // If an issue from saIssues has the same position or text as an existing issue, merge qualityLevel
+      // saIssues always take priority and are added last
       saIssues.forEach((saIssue) => {
         if (!saIssue.position) return;
-        
-        // Check if there's an existing issue with the same position, overlapping position, or same text
-        const existingIssue = Array.from(uniqueIssues.values()).find(
-          (existing) => {
-            if (!existing.position) return false;
-            
-            // Exact position match
-            if (existing.position.start === saIssue.position.start && 
-                existing.position.end === saIssue.position.end) {
-              return true;
-            }
-            
-            // Position within tolerance (5 chars)
-            const startDiff = Math.abs(existing.position.start - saIssue.position.start);
-            const endDiff = Math.abs(existing.position.end - saIssue.position.end);
-            if (startDiff <= 5 && endDiff <= 5) {
-              return true;
-            }
-            
-            // Text match (normalize and compare)
-            const existingText = existing.position.text?.toLowerCase().trim();
-            const saText = saIssue.position.text?.toLowerCase().trim();
-            if (existingText && saText && existingText === saText) {
-              return true;
-            }
-            
-            return false;
-          }
-        );
-        
-        if (existingIssue && existingIssue.id !== saIssue.id) {
-          // Merge qualityLevel from saIssue into existing issue
-          if (
-            saIssue.qualityLevel !== undefined &&
-            saIssue.qualityLevel !== null &&
-            (existingIssue.qualityLevel === undefined ||
-              existingIssue.qualityLevel === null)
-          ) {
-            const mergedIssue = {
-              ...existingIssue,
-              qualityLevel: saIssue.qualityLevel,
-              severity: getQualitySeverity(saIssue.qualityLevel), // Override severity from qualityLevel
-            };
-            uniqueIssues.set(existingIssue.id, mergedIssue);
-          }
-          // Don't add saIssue as separate issue if we merged it
-        } else if (!uniqueIssues.has(saIssue.id)) {
-          // Add new issue from saIssues if it doesn't exist
-          uniqueIssues.set(saIssue.id, saIssue);
-        }
+        // Always add saIssue, overwriting any existing issue with same ID
+        uniqueIssues.set(saIssue.id, saIssue);
       });
 
       // Normalize to ensure we can highlight all that have identifiable ranges
@@ -729,7 +775,7 @@ export const useFilteredIssues = (
           issue.qualityLevel !== undefined && issue.qualityLevel !== null
             ? issue.qualityLevel
             : null;
-        
+
         if (qualityLevelValue !== null) {
           const severity = getQualitySeverity(qualityLevelValue);
           return {
@@ -737,10 +783,10 @@ export const useFilteredIssues = (
             severity, // Override existing severity with mapped value from qualityLevel
           };
         }
-        
+
         // If no qualityLevel but has severity, keep it
         if (issue.severity) return issue;
-        
+
         // Otherwise, default to medium
         return {
           ...issue,

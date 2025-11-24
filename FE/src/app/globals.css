@@ -256,11 +256,12 @@
   }
 
   .tab-content-enter {
-    animation: tabContentFadeIn 0.3s ease-out;
+    animation: tabContentFadeIn 0.15s ease-out;
   }
 
   .tab-content-exit {
-    animation: tabContentFadeOut 0.2s ease-in;
+    /* Remove exit animation to prevent janky transitions */
+    opacity: 1;
   }
 
   .indicator-move {

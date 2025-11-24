@@ -3,15 +3,26 @@
  * Định nghĩa các mức độ chất lượng và mapping tương ứng
  */
 
-export const QUALITY_LEVELS = {
-  POOR: "poor",
-  LOW: "low",
-  MEDIUM: "medium",
-  HIGH: "high",
-  EXCELLENT: "excellent",
-} as const;
+export enum QUALITY_LEVELS {
+  POOR = 0,
+  LOW = 1,
+  MEDIUM = 2,
+  HIGH = 3,
+  EXCELLENT = 4,
+}
 
-export type QualityLevel = (typeof QUALITY_LEVELS)[keyof typeof QUALITY_LEVELS];
+export type QualityLevel = QUALITY_LEVELS;
+
+const QUALITY_LEVEL_VALUES: QualityLevel[] = [
+  QUALITY_LEVELS.POOR,
+  QUALITY_LEVELS.LOW,
+  QUALITY_LEVELS.MEDIUM,
+  QUALITY_LEVELS.HIGH,
+  QUALITY_LEVELS.EXCELLENT,
+];
+
+const isQualityLevel = (value: number): value is QualityLevel =>
+  QUALITY_LEVEL_VALUES.includes(value as QualityLevel);
 
 /**
  * Màu highlight cho từng mức độ chất lượng
@@ -22,7 +33,7 @@ export const QUALITY_COLORS: Record<QualityLevel, string> = {
   [QUALITY_LEVELS.MEDIUM]: "#FFF8E1", // Light amber
   [QUALITY_LEVELS.HIGH]: "#E8F5E9", // Light green
   [QUALITY_LEVELS.EXCELLENT]: "#E3F2FD", // Light blue
-} as const;
+};
 
 /**
  * Mức độ nghiêm trọng (severity) cho từng quality level
@@ -33,7 +44,7 @@ export const QUALITY_SEVERITY: Record<QualityLevel, string> = {
   [QUALITY_LEVELS.MEDIUM]: "medium",
   [QUALITY_LEVELS.HIGH]: "low",
   [QUALITY_LEVELS.EXCELLENT]: "very-low",
-} as const;
+};
 
 /**
  * Mô tả cho từng mức độ chất lượng
@@ -44,21 +55,14 @@ export const QUALITY_DESCRIPTIONS: Record<QualityLevel, string> = {
   [QUALITY_LEVELS.MEDIUM]: "Average, some improvement needed",
   [QUALITY_LEVELS.HIGH]: "Good quality, minor improvements",
   [QUALITY_LEVELS.EXCELLENT]: "Excellent quality",
-} as const;
+};
 
-const QUALITY_LEVEL_ALIASES: Record<string, QualityLevel> = {
-  // String enum values (from backend JSON - already lowercase)
-  [QUALITY_LEVELS.POOR]: QUALITY_LEVELS.POOR, // "poor"
-  [QUALITY_LEVELS.LOW]: QUALITY_LEVELS.LOW, // "low"
-  [QUALITY_LEVELS.MEDIUM]: QUALITY_LEVELS.MEDIUM, // "medium"
-  [QUALITY_LEVELS.HIGH]: QUALITY_LEVELS.HIGH, // "high"
-  [QUALITY_LEVELS.EXCELLENT]: QUALITY_LEVELS.EXCELLENT, // "excellent"
-  // Numeric enum values (0-4 from QualityLevel enum: Poor=0, Low=1, Medium=2, High=3, Excellent=4)
-  "0": QUALITY_LEVELS.POOR,
-  "1": QUALITY_LEVELS.LOW,
-  "2": QUALITY_LEVELS.MEDIUM,
-  "3": QUALITY_LEVELS.HIGH,
-  "4": QUALITY_LEVELS.EXCELLENT,
+const QUALITY_LEVEL_NAME_ALIASES: Record<string, QualityLevel> = {
+  [QUALITY_LEVELS.POOR]: QUALITY_LEVELS.POOR,
+  [QUALITY_LEVELS.LOW]: QUALITY_LEVELS.LOW,
+  [QUALITY_LEVELS.MEDIUM]: QUALITY_LEVELS.MEDIUM,
+  [QUALITY_LEVELS.HIGH]: QUALITY_LEVELS.HIGH,
+  [QUALITY_LEVELS.EXCELLENT]: QUALITY_LEVELS.EXCELLENT,
 };
 
 export function normalizeQualityLevel(
@@ -68,8 +72,24 @@ export function normalizeQualityLevel(
     return null;
   }
 
+  if (typeof qualityLevel === "number") {
+    if (isQualityLevel(qualityLevel)) {
+      return qualityLevel as QualityLevel;
+    }
+  }
+
   const key = String(qualityLevel).trim().toLowerCase();
-  return QUALITY_LEVEL_ALIASES[key] ?? null;
+
+  if (QUALITY_LEVEL_NAME_ALIASES[key] !== undefined) {
+    return QUALITY_LEVEL_NAME_ALIASES[key];
+  }
+
+  const parsedNumber = Number(key);
+  if (!Number.isNaN(parsedNumber) && isQualityLevel(parsedNumber)) {
+    return parsedNumber as QualityLevel;
+  }
+
+  return null;
 }
 
 /**

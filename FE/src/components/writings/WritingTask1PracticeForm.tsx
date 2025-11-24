@@ -18,7 +18,11 @@ export type WritingTask1PracticeFormProps = {
   defaultPrompt?: string;
   defaultEssay?: string;
   maxEssayChars?: number;
-  onSubmit?: (values: { prompt: string; essay: string; images: File[] }) => void | Promise<void>;
+  onSubmit?: (values: {
+    prompt: string;
+    essay: string;
+    images: File[];
+  }) => void | Promise<void>;
   isLoading?: boolean;
 };
 
@@ -50,7 +54,7 @@ export default function WritingTask1PracticeForm({
   const [imagePreviews, setImagePreviews] = React.useState<string[]>([]);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = React.useState<string | null>(null);
-  
+
   // Don't use register for file input - manage manually with setValue
   // We'll validate manually in handleSubmitForm
 
@@ -97,10 +101,13 @@ export default function WritingTask1PracticeForm({
         });
 
         const fileList = dataTransfer.files;
-        
+
         // Update form value - this will trigger watch to update
-        setValue("images", fileList, { shouldValidate: true, shouldDirty: true });
-        
+        setValue("images", fileList, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+
         if (process.env.NODE_ENV !== "production") {
           console.log("[DragDrop] Files dropped:", fileList.length);
         }
@@ -116,26 +123,42 @@ export default function WritingTask1PracticeForm({
       console.log("[FileInput] e.target.files:", e.target.files);
       console.log("[FileInput] files length:", files?.length || 0);
       if (files && files.length > 0) {
-        console.log("[FileInput] File names:", Array.from(files).map(f => f.name));
-        console.log("[FileInput] File types:", Array.from(files).map(f => f.type));
+        console.log(
+          "[FileInput] File names:",
+          Array.from(files).map((f) => f.name)
+        );
+        console.log(
+          "[FileInput] File types:",
+          Array.from(files).map((f) => f.type)
+        );
       }
     }
-    
+
     if (files && files.length > 0) {
       // Clear any previous errors
       setImageError(null);
-      
+
       // Update form value
       setValue("images", files, { shouldValidate: true, shouldDirty: true });
-      
+
       if (process.env.NODE_ENV !== "production") {
-        console.log("[FileInput] Files set to form via setValue:", files.length);
+        console.log(
+          "[FileInput] Files set to form via setValue:",
+          files.length
+        );
         console.log("[FileInput] Files object:", files);
         // Verify the value was set
         setTimeout(() => {
           const currentValue = watch("images");
-          console.log("[FileInput] Current form images value after setValue:", currentValue?.length || 0);
-          console.log("[FileInput] Current value type:", typeof currentValue, Array.isArray(currentValue));
+          console.log(
+            "[FileInput] Current form images value after setValue:",
+            currentValue?.length || 0
+          );
+          console.log(
+            "[FileInput] Current value type:",
+            typeof currentValue,
+            Array.isArray(currentValue)
+          );
         }, 100);
       }
     } else {
@@ -169,7 +192,7 @@ export default function WritingTask1PracticeForm({
   async function handleSubmitForm(values: WritingTask1FormValues) {
     // Get images from form state or from watch
     const images = values.images || imagesValue;
-    
+
     if (!images || images.length === 0) {
       console.error("[FormSubmit] No images found");
       console.error("[FormSubmit] values.images:", values.images);
@@ -177,7 +200,7 @@ export default function WritingTask1PracticeForm({
       setImageError("Please upload at least one image.");
       return;
     }
-    
+
     // Clear error if images exist
     setImageError(null);
 
@@ -185,7 +208,7 @@ export default function WritingTask1PracticeForm({
     if (process.env.NODE_ENV !== "production") {
       console.log("[FormSubmit] Submitting with", imageFiles.length, "images");
     }
-    
+
     if (onSubmit) {
       await onSubmit({
         prompt: values.prompt,
@@ -214,7 +237,10 @@ export default function WritingTask1PracticeForm({
       </div>
       <form className="w-full space-y-6" noValidate>
         <div className="space-y-2.5">
-          <Label htmlFor="prompt" className="text-sm font-semibold text-foreground">
+          <Label
+            htmlFor="prompt"
+            className="text-sm font-semibold text-foreground"
+          >
             Writing Prompt
           </Label>
           <Input
@@ -234,10 +260,13 @@ export default function WritingTask1PracticeForm({
         </div>
 
         <div className="space-y-2.5">
-          <Label htmlFor="images" className="text-sm font-semibold text-foreground">
+          <Label
+            htmlFor="images"
+            className="text-sm font-semibold text-foreground"
+          >
             Reference Images/Charts <span className="text-red-500">*</span>
           </Label>
-          
+
           {/* File Input (Hidden) */}
           <input
             id="images"
@@ -269,7 +298,11 @@ export default function WritingTask1PracticeForm({
                   ? "border-blue-500 bg-gradient-to-br from-blue-50/80 to-purple-50/80 dark:from-blue-950/30 dark:to-purple-950/30 shadow-lg scale-[1.02]"
                   : "border-muted-foreground/30 hover:border-primary/60 hover:bg-muted/40 hover:shadow-md"
               }
-              ${(errors.images || imageError) ? "border-red-500 bg-red-50/50 dark:bg-red-950/20" : ""}
+              ${
+                errors.images || imageError
+                  ? "border-red-500 bg-red-50/50 dark:bg-red-950/20"
+                  : ""
+              }
             `}
           >
             <div className="flex flex-col items-center justify-center text-center space-y-5">
@@ -303,7 +336,8 @@ export default function WritingTask1PracticeForm({
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary font-medium text-sm">
                   <ImageIcon className="h-4 w-4" />
                   <span>
-                    {imagesValue.length} image{imagesValue.length > 1 ? "s" : ""} selected
+                    {imagesValue.length} image
+                    {imagesValue.length > 1 ? "s" : ""} selected
                   </span>
                 </div>
               )}
@@ -358,7 +392,10 @@ export default function WritingTask1PracticeForm({
         </div>
 
         <div className="space-y-2.5">
-          <Label htmlFor="essay" className="text-sm font-semibold text-foreground">
+          <Label
+            htmlFor="essay"
+            className="text-sm font-semibold text-foreground"
+          >
             Essay Content
           </Label>
           <Textarea
@@ -376,7 +413,11 @@ export default function WritingTask1PracticeForm({
           />
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">
-              Characters: <span className="font-medium text-foreground">{essayValue.trim().length}</span>/{maxEssayChars}
+              Characters:{" "}
+              <span className="font-medium text-foreground">
+                {essayValue.trim().length}
+              </span>
+              /{maxEssayChars}
             </span>
             {errors.essay && (
               <p className="text-red-600 font-medium animate-in fade-in slide-in-from-top-2">
@@ -432,4 +473,3 @@ export default function WritingTask1PracticeForm({
     </div>
   );
 }
-
