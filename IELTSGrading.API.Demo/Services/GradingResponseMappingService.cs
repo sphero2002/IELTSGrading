@@ -398,6 +398,27 @@ public class GradingResponseMappingService
             {
                 var matchedParagraph = FindParagraphForAnalysis(paragraphAnalysis, paragraphs);
 
+                // Ensure paragraphIndex reflects the actual matched paragraph so UI grouping works
+                var resolvedIndex = matchedParagraph?.Index;
+                if (!resolvedIndex.HasValue &&
+                    paragraphAnalysis.ParagraphIndex >= 0 &&
+                    paragraphAnalysis.ParagraphIndex < paragraphs.Count)
+                {
+                    resolvedIndex = paragraphAnalysis.ParagraphIndex;
+                }
+
+                if (!resolvedIndex.HasValue && !string.IsNullOrWhiteSpace(paragraphAnalysis.ParagraphType))
+                {
+                    var fallbackByType = paragraphs.FirstOrDefault(p =>
+                        string.Equals(p.Type, paragraphAnalysis.ParagraphType, StringComparison.OrdinalIgnoreCase));
+                    resolvedIndex = fallbackByType?.Index;
+                }
+
+                if (resolvedIndex.HasValue)
+                {
+                    paragraphAnalysis.ParagraphIndex = resolvedIndex.Value;
+                }
+
                 if (ShouldCreateParagraphIssue(paragraphAnalysis))
                 {
                     var paragraphIssue = MapParagraphAnalysisToIssue(paragraphAnalysis, matchedParagraph);
@@ -664,24 +685,58 @@ public class GradingResponseMappingService
     {
         if (analysis == null) return null;
 
-        var paragraph = paragraphs.FirstOrDefault(p => p.Index == analysis.ParagraphIndex);
-        if (paragraph != null) return paragraph;
-
-        if (!string.IsNullOrWhiteSpace(analysis.TopicSentence))
+        ParagraphDto? paragraphByIndex = null;
+        if (analysis.ParagraphIndex >= 0)
         {
-            paragraph = paragraphs.FirstOrDefault(p =>
-                p.OriginalText.Contains(analysis.TopicSentence, StringComparison.OrdinalIgnoreCase));
-            if (paragraph != null) return paragraph;
+            paragraphByIndex = paragraphs.FirstOrDefault(p => p.Index == analysis.ParagraphIndex);
+            if (ParagraphMatchesAnalysis(analysis, paragraphByIndex))
+            {
+                return paragraphByIndex;
+            }
         }
 
-        if (!string.IsNullOrWhiteSpace(analysis.OriginalText))
+        var topicMatch = FindParagraphByContent(paragraphs, analysis.TopicSentence);
+        if (topicMatch != null) return topicMatch;
+
+        var textMatch = FindParagraphByContent(paragraphs, analysis.OriginalText);
+        if (textMatch != null) return textMatch;
+
+        return paragraphByIndex;
+    }
+
+    private ParagraphDto? FindParagraphByContent(List<ParagraphDto> paragraphs, string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content)) return null;
+        return paragraphs.FirstOrDefault(p => IsParagraphMatchingContent(p, content));
+    }
+
+    private bool ParagraphMatchesAnalysis(ParagraphTaskResponseDto analysis, ParagraphDto? paragraph)
+    {
+        if (analysis == null || paragraph == null) return false;
+
+        if (!string.IsNullOrWhiteSpace(analysis.TopicSentence) &&
+            IsParagraphMatchingContent(paragraph, analysis.TopicSentence))
         {
-            paragraph = paragraphs.FirstOrDefault(p =>
-                p.OriginalText.Contains(analysis.OriginalText, StringComparison.OrdinalIgnoreCase));
-            if (paragraph != null) return paragraph;
+            return true;
         }
 
-        return null;
+        if (!string.IsNullOrWhiteSpace(analysis.OriginalText) &&
+            IsParagraphMatchingContent(paragraph, analysis.OriginalText))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool IsParagraphMatchingContent(ParagraphDto paragraph, string content)
+    {
+        if (paragraph == null || string.IsNullOrWhiteSpace(content)) return false;
+
+        var cleanParagraph = CleanTextForMatching(paragraph.OriginalText);
+        var cleanContent = CleanTextForMatching(content);
+
+        return IsSentenceMatchCleaned(cleanParagraph, cleanContent);
     }
 
     private PositionDto BuildParagraphPosition(ParagraphDto? paragraph, string fallbackText)

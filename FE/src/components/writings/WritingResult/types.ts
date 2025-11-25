@@ -64,6 +64,41 @@ export type Issue = {
   [key: string]: unknown;
 };
 
+export type SupportingIdea = {
+  ideaSummary?: string;
+  developmentLevel?: string;
+  originalSentence?: string;
+  improvedSentence?: string;
+  explanation?: string;
+  enhancementSuggestions?: string[];
+};
+
+export type EvidenceAnalysis = {
+  evidenceType?: string;
+  originalEvidence?: string;
+  improvedEvidence?: string;
+  effectiveness?: string;
+  explanation?: string;
+  alternativeExamples?: string[];
+};
+
+export type ParagraphTaskResponse = {
+  paragraphIndex?: number;
+  paragraphType?: string;
+  originalText?: string;
+  topicSentence?: string;
+  mainClaim?: string;
+  taskFulfillment?: string;
+  coverageLevel?: string;
+  positionAlignment?: string;
+  qualityLevel?: string | number;
+  supportingIdeas?: SupportingIdea[];
+  evidenceAnalysis?: EvidenceAnalysis[];
+  missingRequirements?: string[];
+  logicalGaps?: string[];
+  suggestedImprovements?: string[];
+};
+
 export type TabDefinition = {
   key: CriterionKey;
   label: string;

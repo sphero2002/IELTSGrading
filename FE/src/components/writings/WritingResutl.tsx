@@ -36,6 +36,7 @@ import {
   IssueDetails,
   StatsSection,
   SentenceAnalysis,
+  TaskParagraphAnalysis,
 } from "./WritingResult/components";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
@@ -973,8 +974,20 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               selectedIssueId={selectedIssueId}
               onSelectIssue={handleSentenceSelect}
             />
+
+            {taskData?.paragraphs && taskData.paragraphs.length > 0 && (
+              <TaskParagraphAnalysis
+                paragraphs={taskData.paragraphs}
+                issues={taskIssues}
+                essayParagraphs={apiResponse?.essayStructure?.paragraphs ?? []}
+                selectedIssueId={selectedIssueId}
+                onSelectIssue={selectIssueAndSentence}
+              />
+            )}
+
             {(!taskData?.sentenceAnalysis ||
               taskData.sentenceAnalysis.length === 0) &&
+              (!taskData?.paragraphs || taskData.paragraphs.length === 0) &&
               taskIssues.length > 0 && (
                 <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
                   <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">

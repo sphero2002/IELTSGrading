@@ -48,6 +48,41 @@ export type TaskResponseAnalysis = {
   improvedSentence: string;
 };
 
+export type SupportingIdea = {
+  ideaSummary?: string;
+  developmentLevel?: string;
+  originalSentence?: string;
+  improvedSentence?: string;
+  explanation?: string;
+  enhancementSuggestions?: string[];
+};
+
+export type EvidenceAnalysis = {
+  evidenceType?: string;
+  originalEvidence?: string;
+  improvedEvidence?: string;
+  effectiveness?: string;
+  explanation?: string;
+  alternativeExamples?: string[];
+};
+
+export type ParagraphTaskResponse = {
+  paragraphIndex?: number;
+  paragraphType?: string;
+  originalText?: string;
+  topicSentence?: string;
+  mainClaim?: string;
+  taskFulfillment?: string;
+  coverageLevel?: string;
+  positionAlignment?: string;
+  qualityLevel?: string | number;
+  supportingIdeas?: SupportingIdea[];
+  evidenceAnalysis?: EvidenceAnalysis[];
+  missingRequirements?: string[];
+  logicalGaps?: string[];
+  suggestedImprovements?: string[];
+};
+
 // Coherence Analysis with qualityLevel
 export type CoherenceAnalysis = {
   deviceType: string;
@@ -110,6 +145,7 @@ export type CriteriaDetail = {
   stats?: any;
   sentenceAnalysis?: SentenceAnalysis[]; // For lexical and grammar
   detailedAnalysis?: TaskResponseAnalysis[] | CoherenceAnalysis[]; // For task and coherence
+  paragraphs?: ParagraphTaskResponse[]; // For task response V2
 };
 
 // API v2 types (V1 removed)
