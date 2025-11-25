@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using IELTSGrading.AI.Core.Models;
+using IELTSGrading.Core.Models.Enums;
 using IELTSGrading.Core.Models.Requests;
 using IELTSGrading.Shared.Helpers;
 
@@ -1150,7 +1151,113 @@ Create ONE cohesive overall feedback that:
         var validResults = results.Where(r => r != null).Cast<TaskResponseAnalysisResult>().ToList();
         _logger.LogInformation($"Task Response analysis completed. Valid paragraphs: {validResults.Count}/{results.Length}");
 
-        return TaskResponseHelper.MergeTaskResponseChunkResults(validResults);
+        // Synthesize overall feedback from paragraph analyses
+        var overallFeedback = await SynthesizeTaskResponseFeedbackAsync(validResults, prompt, language, ct);
+
+        return TaskResponseHelper.MergeTaskResponseChunkResults(validResults, overallFeedback);
+    }
+
+    /// <summary>
+    /// Synthesize Task Response feedback from multiple paragraph analyses using AI
+    /// </summary>
+    private async Task<string> SynthesizeTaskResponseFeedbackAsync(
+        List<TaskResponseAnalysisResult> paragraphResults,
+        string essayPrompt,
+        string language,
+        CancellationToken ct)
+    {
+        if (!paragraphResults.Any())
+        {
+            return "Task Response analysis could not be completed.";
+        }
+
+        var allParagraphs = paragraphResults.SelectMany(r => r.Paragraphs).ToList();
+        
+        // Build summary of paragraph analyses
+        var paragraphSummaries = allParagraphs.Select((p, i) => 
+            $"Paragraph {p.ParagraphIndex + 1} ({p.ParagraphType}): Task Fulfillment={p.TaskFulfillment}, Quality={p.QualityLevel}, " +
+            $"Supporting Ideas={p.SupportingIdeas?.Count ?? 0}, Evidence={p.EvidenceAnalysis?.Count ?? 0}, " +
+            $"Missing Requirements={p.MissingRequirements?.Count ?? 0}, Logical Gaps={p.LogicalGaps?.Count ?? 0}");
+
+        var allStrengths = allParagraphs
+            .Where(p => p.QualityLevel == QualityLevel.High || p.QualityLevel == QualityLevel.Excellent)
+            .Select(p => $"{p.ParagraphType}: {p.MainClaim}")
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct()
+            .ToList();
+
+        var allWeaknesses = allParagraphs
+            .SelectMany(p => p.MissingRequirements ?? new List<string>())
+            .Concat(allParagraphs.SelectMany(p => p.LogicalGaps ?? new List<string>()))
+            .Distinct()
+            .ToList();
+
+        var synthesizePrompt = $@"You are an IELTS examiner providing Task Response feedback. Synthesize the following paragraph-by-paragraph analysis into ONE comprehensive, coherent summary.
+
+**ESSAY QUESTION:**
+{essayPrompt}
+
+**PARAGRAPH ANALYSES:**
+{string.Join("\n", paragraphSummaries)}
+
+**KEY STRENGTHS:**
+{(allStrengths.Any() ? string.Join("\n", allStrengths.Select(s => $"• {s}")) : "• None identified")}
+
+**AREAS FOR IMPROVEMENT:**
+{(allWeaknesses.Any() ? string.Join("\n", allWeaknesses.Take(5).Select(w => $"• {w}")) : "• None identified")}
+
+**STATISTICS:**
+- Total paragraphs: {allParagraphs.Count}
+- Paragraphs with high quality: {allParagraphs.Count(p => p.QualityLevel == QualityLevel.High || p.QualityLevel == QualityLevel.Excellent)}
+- Total supporting ideas: {allParagraphs.Sum(p => p.SupportingIdeas?.Count ?? 0)}
+- Total evidence pieces: {allParagraphs.Sum(p => p.EvidenceAnalysis?.Count ?? 0)}
+
+**TASK:**
+Create ONE cohesive overall feedback that:
+1. Evaluates how well the essay addresses ALL parts of the question
+2. Assesses the development and support of main ideas
+3. Comments on the clarity and consistency of the writer's position
+4. Highlights key strengths and specific areas for improvement
+5. Provides actionable advice for better task achievement
+6. Maintains professional IELTS examiner tone
+7. Is 3-4 sentences maximum
+
+**LANGUAGE:** Provide feedback in {language}
+
+**OUTPUT:** Return ONLY the synthesized feedback text, no additional formatting.";
+
+        try
+        {
+            var synthesizedFeedback = await _geminiClient.GenerateContentAsync(
+                synthesizePrompt,
+                config: null,
+                model: null,
+                files: null,
+                cancellationToken: ct);
+            return synthesizedFeedback.Trim();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to synthesize Task Response feedback, generating fallback");
+            
+            // Fallback: generate basic feedback from statistics
+            var totalParagraphs = allParagraphs.Count;
+            var highQualityCount = allParagraphs.Count(p => p.QualityLevel == QualityLevel.High || p.QualityLevel == QualityLevel.Excellent);
+            var hasWeaknesses = allWeaknesses.Any();
+            
+            if (highQualityCount == totalParagraphs)
+            {
+                return "The essay demonstrates excellent task achievement with all parts of the question fully addressed. Ideas are well-developed with relevant supporting details and examples throughout.";
+            }
+            else if (highQualityCount > totalParagraphs / 2)
+            {
+                return $"The essay addresses the task adequately with {highQualityCount} out of {totalParagraphs} paragraphs showing strong development. Some areas could benefit from more detailed support or clearer connections to the main argument.";
+            }
+            else
+            {
+                return $"The essay partially addresses the task but requires improvement in idea development and support. Focus on providing more specific examples and ensuring all parts of the question are fully covered.";
+            }
+        }
     }
 
     /// <summary>

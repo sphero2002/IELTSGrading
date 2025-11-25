@@ -10,15 +10,15 @@ namespace IELTSGrading.Core.Utilities
         /// <summary>
         /// Merge results from multiple Task Response chunks
         /// </summary>
-        public static TaskResponseDetailDto MergeTaskResponseChunkResults(List<TaskResponseAnalysisResult> results)
+        public static TaskResponseDetailDto MergeTaskResponseChunkResults(List<TaskResponseAnalysisResult> results, string? synthesizedFeedback = null)
         {
             if (!results.Any())
             {
                 return new TaskResponseDetailDto();
             }
 
-            // Combine feedback currently handled by separate API; keep placeholders here
-            const string overallFeedback = "";
+            // Use synthesized feedback if provided, otherwise empty (backward compatibility)
+            var overallFeedback = synthesizedFeedback ?? string.Empty;
 
             // Strengths/Weaknesses cũng do API khác trả về nên để trống tại đây
             var allStrengths = new List<string>();
