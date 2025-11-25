@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using IELTSGrading.Core.Extensions;
 using IELTSGrading.Core.Models.Enums;
-using IELTSGrading.Core.Models.Responses;
 
 namespace IELTSGrading.API.Demo.Services;
 
@@ -339,37 +338,6 @@ public class GradingResponseMappingService
     }
     
     /// <summary>
-    /// Calculate similarity giữa 2 strings (simple implementation)
-    /// </summary>
-    private double CalculateSimilarity(string text1, string text2)
-    {
-        var words1 = text1.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var words2 = text2.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        
-        var commonWords = words1.Intersect(words2).Count();
-        var totalWords = Math.Max(words1.Length, words2.Length);
-        
-        return totalWords > 0 ? (double)commonWords / totalWords : 0;
-    }
-    
-    /// <summary>
-    /// Determine severity dựa trên error type
-    /// </summary>
-    private string DetermineSeverity(string errorType)
-    {
-        return errorType.ToLowerInvariant() switch
-        {
-            "subject-verb agreement" => "high",
-            "tense consistency" => "high",
-            "article usage" => "medium",
-            "preposition" => "medium",
-            "word form" => "medium",
-            "spelling" => "low",
-            _ => "medium"
-        };
-    }
-    
-    /// <summary>
     /// Calculate essay statistics từ paragraphs
     /// </summary>
     private EssayStatsDto CalculateEssayStats(List<ParagraphDto> paragraphs, string essayText)
@@ -455,9 +423,9 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
-            Paragraphs = original.Paragraphs ?? new List<ParagraphTaskResponseDto>(),
-            Issues = issues,
-            Stats = original.TaskResponseStats
+            Paragraphs = original?.Paragraphs?.OrderBy(p => p.ParagraphIndex).ToList() ?? new List<ParagraphTaskResponseDto>(),
+            Issues = issues.OrderBy(i => i.Position?.Start ?? int.MaxValue).ThenBy(i => i.Position?.End ?? int.MaxValue).ToList() ?? new List<IssueDto>(),
+            Stats = original?.TaskResponseStats ?? new TaskResponseStatsDto()
         };
     }
     
@@ -512,7 +480,7 @@ public class GradingResponseMappingService
             OverallFeedback = original.OverallFeedback,
             Strengths = original.Strengths,
             Weaknesses = original.Weaknesses,
-            Issues = issues,
+            Issues = issues.OrderBy(i => i.Position?.Start ?? int.MaxValue).ThenBy(i => i.Position?.End ?? int.MaxValue).ToList(),
             Stats = original.CoherenceStats
         };
     }
