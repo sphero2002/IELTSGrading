@@ -1133,8 +1133,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             <StatsSection
               stats={taskData?.stats}
-              title="📊 Thống kê Task Response"
-              emptyFallback="Không có thống kê chi tiết cho tiêu chí này."
+              title="Task Response Statistics"
+              emptyFallback="No statistics available"
+              accent="emerald"
             />
           </div>
         );
@@ -1380,8 +1381,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               )}
             <StatsSection
               stats={coherenceData?.stats}
-              title="📊 Thống kê Coherence & Cohesion"
-              emptyFallback="Không có thống kê chi tiết cho tiêu chí này."
+              title="Coherence & Cohesion Statistics"
+              emptyFallback="No statistics available"
+              accent="blue"
             />
           </div>
         );
@@ -1484,8 +1486,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
             <StatsSection
               stats={lexicalData?.stats}
-              title="📊 Thống kê Lexical Resource"
-              emptyFallback="Không có thống kê chi tiết cho tiêu chí này."
+              title="Lexical Resource Statistics"
+              emptyFallback="No statistics available"
+              accent="purple"
             />
           </div>
         );
@@ -1588,94 +1591,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             )}
 
             {/* Grammar Stats */}
-            {grammarData?.stats && (
-              <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <h4 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                  <span className="text-xl">📊</span>
-                  Grammar Statistics
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Total Sentences:</span>
-                      <span className="font-semibold">
-                        {grammarData.stats.totalSentences}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Complex Sentences:</span>
-                      <span className="font-semibold">
-                        {grammarData.stats.complexSentences}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Error Rate:</span>
-                      <span className="font-semibold">
-                        {grammarData.stats.errorRate}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">
-                        Avg Sentence Length:
-                      </span>
-                      <span className="font-semibold">
-                        {grammarData.stats.averageSentenceLength}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Total Errors:</span>
-                      <span className="font-semibold">
-                        {grammarData.stats.totalErrors}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {grammarData.stats.structureTypes &&
-                  grammarData.stats.structureTypes.length > 0 && (
-                    <div className="mt-4">
-                      <div className="text-sm font-semibold text-gray-600 mb-2">
-                        Structure Types Used:
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {grammarData.stats.structureTypes.map(
-                          (type: string, index: number) => (
-                            <span
-                              key={index}
-                              className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs"
-                            >
-                              {type}
-                            </span>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                {grammarData.stats.tenseVariety &&
-                  grammarData.stats.tenseVariety.length > 0 && (
-                    <div className="mt-4">
-                      <div className="text-sm font-semibold text-gray-600 mb-2">
-                        Tense Variety:
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {grammarData.stats.tenseVariety.map(
-                          (tense: string, index: number) => (
-                            <span
-                              key={index}
-                              className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs"
-                            >
-                              {tense}
-                            </span>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  )}
-              </div>
-            )}
+            <StatsSection
+              stats={grammarData?.stats}
+              title="Grammar Statistics"
+              emptyFallback="No statistics available"
+              accent="amber"
+            />
           </div>
         );
       }
