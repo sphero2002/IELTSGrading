@@ -104,8 +104,6 @@ const extractLexicalIssuesFromSentence = (
         correctedSentence: sentence.improvedSentence,
         canAutoFix: false,
         highlightColor: "",
-        // Include paraphrase suggestions in metadata for tooltip
-        paraphraseSuggestions: sentence.paraphraseSuggestions || [],
       },
       severity: getQualitySeverity(sentence.qualityLevel),
       qualityLevel: sentence.qualityLevel,
@@ -227,6 +225,7 @@ const extractLexicalIssuesFromSentence = (
     });
   }
 
+  sentence.__issuesFromSentenceAnalysis = issues;
   return issues;
 };
 
@@ -243,6 +242,35 @@ const extractGrammarIssuesFromSentence = (
 ): Issue[] => {
   const issues: Issue[] = [];
   let issueIndex = 0;
+
+  // Create sentence-level issue first if correctedSentence exists (highlight entire sentence)
+  // This is similar to how lexical handles improvedSentence
+  if (sentence.correctedSentence && sentenceStart < sentenceEnd) {
+    issues.push({
+      id: `sa-grammar-${idx}-${sentenceStart}-${sentenceEnd}`,
+      type: "grammar-accuracy",
+      position: {
+        start: sentenceStart,
+        end: sentenceEnd,
+        text: sentenceText,
+      },
+      correction: {
+        suggestedText: sentence.correctedSentence || "",
+        explanation: sentence.explanation || "",
+      },
+      metadata: {
+        category: sentence.errorsFound && Array.isArray(sentence.errorsFound) && sentence.errorsFound.length > 0
+          ? sentence.errorsFound.join(", ")
+          : "Grammar Correction",
+        originalSentence: sentence.originalSentence || sentenceText,
+        correctedSentence: sentence.correctedSentence,
+        canAutoFix: false,
+        highlightColor: "",
+      },
+      severity: getQualitySeverity(sentence.qualityLevel),
+      qualityLevel: sentence.qualityLevel,
+    });
+  }
 
   // Extract grammar errors
   if (sentence.grammarErrors && Array.isArray(sentence.grammarErrors)) {
@@ -346,6 +374,7 @@ const extractGrammarIssuesFromSentence = (
     });
   }
 
+  sentence.__issuesFromSentenceAnalysis = issues;
   return issues;
 };
 
@@ -514,6 +543,9 @@ export const useFilteredIssues = (
       const sa = criteriaData?.sentenceAnalysis || [];
       const saIssues: Issue[] = [];
 
+      // Keep reference map so we can sync severity/position back to sentence analysis items
+      const sentenceIssueRefs = new Map<string, Issue>();
+
       sa.forEach((s: any, idx: number) => {
         // Use position from sentenceAnalysis directly to ensure ID format matches
         // This is critical for matching with sentence analysis items in UI
@@ -608,13 +640,16 @@ export const useFilteredIssues = (
             activeTab,
             idx
           );
-          saIssues.push(...lexicalIssues);
+          lexicalIssues.forEach((issue) => {
+            saIssues.push(issue);
+            sentenceIssueRefs.set(issue.id, issue);
+          });
 
           // Also add sentence-level issue if there are issues but no specific ones extracted
           // Note: If improvedSentence exists, extractLexicalIssuesFromSentence already creates the sentence-level issue
           // So this fallback only runs when there's no improvedSentence and no specific issues extracted
           if (lexicalIssues.length === 0 && (s.issues?.length > 0 || s.paraphraseSuggestions?.length > 0)) {
-            saIssues.push({
+            const fallbackIssue = {
               id: `sa-lexical-${idx}-${start}-${end}`,
               type: DEFAULT_TYPE_BY_TAB[activeTab] || activeTab,
               position: { start, end, text: sentenceText },
@@ -633,7 +668,10 @@ export const useFilteredIssues = (
               },
               severity: getQualitySeverity(s.qualityLevel),
               qualityLevel: s.qualityLevel,
-            });
+            };
+            saIssues.push(fallbackIssue);
+            sentenceIssueRefs.set(fallbackIssue.id, fallbackIssue);
+            s.__issuesFromSentenceAnalysis = [fallbackIssue];
           }
         } else if (activeTab === "grammar") {
           // Extract grammar-specific issues (grammar errors, punctuation, structure)
@@ -645,12 +683,15 @@ export const useFilteredIssues = (
             activeTab,
             idx
           );
-          saIssues.push(...grammarIssues);
+          grammarIssues.forEach((issue) => {
+            saIssues.push(issue);
+            sentenceIssueRefs.set(issue.id, issue);
+          });
 
           // Also add sentence-level issue if there are errors but no specific ones extracted
           if (grammarIssues.length === 0 && (s.errorsFound?.length > 0 || s.grammarErrors?.length > 0)) {
-            saIssues.push({
-              id: `sa-grammar-${start}-${end}-${idx}`,
+            const fallbackGrammarIssue = {
+              id: `sa-grammar-${idx}-${start}-${end}`,
               type: DEFAULT_TYPE_BY_TAB[activeTab] || activeTab,
               position: { start, end, text: sentenceText },
               correction: {
@@ -666,12 +707,15 @@ export const useFilteredIssues = (
               },
               severity: getQualitySeverity(s.qualityLevel),
               qualityLevel: s.qualityLevel,
-            });
+            };
+            saIssues.push(fallbackGrammarIssue);
+            sentenceIssueRefs.set(fallbackGrammarIssue.id, fallbackGrammarIssue);
+            s.__issuesFromSentenceAnalysis = [fallbackGrammarIssue];
           }
         } else {
           // For other tabs (task, coherence), create sentence-level issues
-          saIssues.push({
-            id: `sa-${activeTab}-${start}-${end}-${idx}`,
+          const sentenceLevelIssue = {
+            id: `sa-${activeTab}-${idx}-${start}-${end}`,
             type: DEFAULT_TYPE_BY_TAB[activeTab] || activeTab,
             position: { start, end, text: sentenceText },
             correction: {
@@ -687,7 +731,10 @@ export const useFilteredIssues = (
             },
             severity: getQualitySeverity(s.qualityLevel),
             qualityLevel: s.qualityLevel,
-          });
+          };
+          saIssues.push(sentenceLevelIssue);
+          sentenceIssueRefs.set(sentenceLevelIssue.id, sentenceLevelIssue);
+          s.__issuesFromSentenceAnalysis = [sentenceLevelIssue];
         }
       });
 
@@ -769,7 +816,10 @@ export const useFilteredIssues = (
       // Ensure all issues have severity mapped from qualityLevel
       // This is critical for correct highlighting in the essay
       // Priority: qualityLevel > existing severity (qualityLevel is source of truth)
-      return normalizedIssues.map((issue) => {
+      const severityPriority = ["high", "medium-high", "medium", "low", "very-low"];
+      
+      const finalIssues = normalizedIssues.map((issue) => {
+        let updatedIssue = issue;
         // If issue has qualityLevel, always map severity from it (qualityLevel is source of truth)
         const qualityLevelValue =
           issue.qualityLevel !== undefined && issue.qualityLevel !== null
@@ -778,21 +828,67 @@ export const useFilteredIssues = (
 
         if (qualityLevelValue !== null) {
           const severity = getQualitySeverity(qualityLevelValue);
-          return {
+          updatedIssue = {
             ...issue,
             severity, // Override existing severity with mapped value from qualityLevel
           };
+        } else if (!issue.severity) {
+          updatedIssue = {
+            ...issue,
+            severity: "medium",
+          };
         }
 
-        // If no qualityLevel but has severity, keep it
-        if (issue.severity) return issue;
+        // Sync severity/position back to original sentence analysis issues
+        const originalIssue = sentenceIssueRefs.get(issue.id);
+        if (originalIssue) {
+          originalIssue.severity = updatedIssue.severity;
+          if (updatedIssue.position) {
+            originalIssue.position = updatedIssue.position;
+          }
+        }
 
-        // Otherwise, default to medium
-        return {
-          ...issue,
-          severity: "medium",
-        };
+        return updatedIssue;
       });
+
+      // Sync worst severity from all issues to sentence analysis items
+      // This ensures SentenceAnalysis card shows the same severity as essay highlight
+      // when there are multiple issues with the same position
+      sa.forEach((sentence: any) => {
+        const sentenceStart = sentence?.position?.start;
+        const sentenceEnd = sentence?.position?.end;
+        
+        if (typeof sentenceStart !== "number" || typeof sentenceEnd !== "number" || sentenceEnd <= sentenceStart) {
+          return;
+        }
+
+        // Find all issues that overlap with this sentence
+        const overlappingIssues = finalIssues.filter((issue) => {
+          if (!issue.position) return false;
+          const issueStart = issue.position.start;
+          const issueEnd = issue.position.end;
+          // Check for overlap or containment
+          return !(issueEnd <= sentenceStart || issueStart >= sentenceEnd);
+        });
+
+        if (overlappingIssues.length > 0) {
+          // Find the worst severity among overlapping issues
+          const worstSeverity = overlappingIssues
+            .map((issue) => issue.severity || "medium")
+            .sort((a, b) => severityPriority.indexOf(a) - severityPriority.indexOf(b))[0];
+
+          // Update __issuesFromSentenceAnalysis with worst severity
+          if (Array.isArray(sentence.__issuesFromSentenceAnalysis)) {
+            sentence.__issuesFromSentenceAnalysis.forEach((issue: any) => {
+              if (worstSeverity && severityPriority.indexOf(worstSeverity) < severityPriority.indexOf(issue.severity || "medium")) {
+                issue.severity = worstSeverity;
+              }
+            });
+          }
+        }
+      });
+
+      return finalIssues;
     };
   }, [
     activeTab,

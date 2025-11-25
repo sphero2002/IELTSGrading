@@ -154,7 +154,28 @@ export const highlightTextWithIssues = (
         ? "border-blue-500"
         : "border-gray-400"; // fallback
 
-    const isSelected = selectedIssueId === issue.id;
+    // Check if selected by exact ID match OR by position match
+    // This handles cases where SentenceAnalysis card uses different ID format
+    let isSelected = selectedIssueId === issue.id;
+    
+    // If not exact match, try position-based matching
+    if (!isSelected && selectedIssueId && issue.position) {
+      const parts = selectedIssueId.split("-");
+      if (parts.length >= 3) {
+        const selectedEnd = parseInt(parts[parts.length - 1], 10);
+        const selectedStart = parseInt(parts[parts.length - 2], 10);
+        if (!isNaN(selectedStart) && !isNaN(selectedEnd) && selectedEnd > selectedStart) {
+          const issueStart = issue.position.start;
+          const issueEnd = issue.position.end;
+          // Check for exact position match or containment
+          const exactMatch = issueStart === selectedStart && issueEnd === selectedEnd;
+          const issueContainedInSelected = issueStart >= selectedStart && issueEnd <= selectedEnd;
+          const selectedContainedInIssue = selectedStart >= issueStart && selectedEnd <= issueEnd;
+          isSelected = exactMatch || issueContainedInSelected || selectedContainedInIssue;
+        }
+      }
+    }
+    
     // Only honor highlightColor if severity is not provided; otherwise use severity color for consistency
     const useHighlightColor = !!highlightColor && !issue.severity;
 
