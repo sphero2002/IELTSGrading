@@ -1131,12 +1131,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               </div>
             )}
 
-            <StatsSection
+            {/* <StatsSection
               stats={taskData?.stats}
               title="Task Response Statistics"
               emptyFallback="No statistics available"
               accent="emerald"
-            />
+            /> */}
           </div>
         );
       }
@@ -1210,17 +1210,31 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       const isSelectedGroup = group.issues.some(
                         (i: any) => i.id === selectedIssueId
                       );
-                      
+
                       // Get worst severity from group issues
-                      const severityPriority = ["high", "medium-high", "medium", "low", "very-low"];
-                      const worstSeverity = group.issues
-                        .map((i: any) => i.severity || "medium")
-                        .sort((a: string, b: string) => severityPriority.indexOf(a) - severityPriority.indexOf(b))[0] || "medium";
-                      
+                      const severityPriority = [
+                        "high",
+                        "medium-high",
+                        "medium",
+                        "low",
+                        "very-low",
+                      ];
+                      const worstSeverity =
+                        group.issues
+                          .map((i: any) => i.severity || "medium")
+                          .sort(
+                            (a: string, b: string) =>
+                              severityPriority.indexOf(a) -
+                              severityPriority.indexOf(b)
+                          )[0] || "medium";
+
                       // Collect tags from issues
                       const tags: string[] = [];
                       group.issues.forEach((i: any) => {
-                        if (i.metadata?.category && !tags.includes(i.metadata.category)) {
+                        if (
+                          i.metadata?.category &&
+                          !tags.includes(i.metadata.category)
+                        ) {
                           tags.push(i.metadata.category);
                         }
                       });
@@ -1263,7 +1277,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             </span>
                             <SeverityBadge severity={worstSeverity} size="sm" />
                           </div>
-                          
+
                           {/* Tags row */}
                           {tags.length > 0 && (
                             <div className="flex flex-wrap gap-1.5">
@@ -1379,12 +1393,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   </ul>
                 </div>
               )}
-            <StatsSection
+            {/* <StatsSection
               stats={coherenceData?.stats}
               title="Coherence & Cohesion Statistics"
               emptyFallback="No statistics available"
               accent="blue"
-            />
+            /> */}
           </div>
         );
       }
@@ -1484,12 +1498,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               </div>
             )}
 
-            <StatsSection
+            {/* <StatsSection
               stats={lexicalData?.stats}
               title="Lexical Resource Statistics"
               emptyFallback="No statistics available"
               accent="purple"
-            />
+            /> */}
           </div>
         );
       }
@@ -1591,12 +1605,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             )}
 
             {/* Grammar Stats */}
-            <StatsSection
+            {/* <StatsSection
               stats={grammarData?.stats}
               title="Grammar Statistics"
               emptyFallback="No statistics available"
               accent="amber"
-            />
+            /> */}
           </div>
         );
       }
@@ -1773,91 +1787,88 @@ const WritingResutl: React.FC<WritingResultProps> = ({
 
       {/* Main Content - Layout depends on Task type */}
       {isTask1 ? (
-        // Task 1 Layout: 3-column (Images | Essay | Analysis)
+        // Task 1 Layout: 2-column (Question + Images + Essay | Analysis)
         <div
-          className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0 relative"
+          className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0 relative"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {/* Left Sidebar - Question on top, Images below */}
+          {/* Left Column - Question + Images + Essay */}
           <div
             className={`${
               viewMode === "analysis" ? "hidden md:flex" : "flex"
-            } w-full md:w-64 xl:w-72 bg-gradient-to-b from-gray-50 to-white border-b md:border-b-0 md:border-r border-gray-200 flex-col flex-shrink-0 h-[40vh] md:h-full md:max-h-none`}
+            } flex-1 bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex-col min-w-0 min-h-0 h-[50vh] lg:h-auto overflow-y-auto`}
+            style={{ WebkitOverflowScrolling: "touch" }}
           >
-            {/* Question Section - Top */}
+            {/* Question Section */}
             {apiResponse?.prompt && (
-              <div className="px-3 sm:px-4 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
-                <h3 className="text-xs sm:text-sm font-semibold text-gray-800 mb-2">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-gray-50">
+                <h3 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">
                   Question
                 </h3>
-                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                <p className="text-gray-800 leading-relaxed text-sm sm:text-base">
                   {apiResponse.prompt}
                 </p>
               </div>
             )}
-            {/* Images Section - Below */}
-            <div className="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-200 bg-white flex-shrink-0">
-              <h3 className="text-xs sm:text-sm font-semibold text-gray-800">
-                Reference Image
-              </h3>
-            </div>
-            <div
-              className="flex-1 overflow-y-auto p-2 sm:p-3 md:p-4 space-y-2 sm:space-y-3 md:space-y-4 min-h-0"
-              style={{ WebkitOverflowScrolling: "touch" }}
-            >
-              {apiResponse?.imageUrls &&
-                apiResponse.imageUrls.map((imageUrl: string, index: number) => {
-                  let fullImageUrl: string;
-                  if (imageUrl.startsWith("http")) {
-                    fullImageUrl = imageUrl;
-                  } else {
-                    // Use Next.js API route to proxy image requests
-                    fullImageUrl = `/api/writing/images/${imageUrl}`;
-                  }
-                  return (
-                    <div
-                      key={index}
-                      className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200 cursor-pointer"
-                      onClick={() => setSelectedImageIndex(index)}
-                    >
-                      <img
-                        src={fullImageUrl}
-                        alt={`Task 1 reference image ${index + 1}`}
-                        className="w-full h-auto object-contain"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          const container = target.parentElement;
-                          if (container) {
-                            container.innerHTML = `
-                            <div class="p-6 text-center text-sm text-gray-500">
-                              <p>Failed to load image</p>
-                            </div>
-                          `;
-                          }
-                        }}
-                      />
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
 
-          {/* Middle Column - Essay */}
-          <div
-            className={`${
-              viewMode === "analysis" ? "hidden md:flex" : "flex"
-            } flex-1 md:flex-[0.95] lg:flex-[1.0] xl:flex-[1.05] bg-white border-b md:border-b-0 md:border-r border-gray-200 flex-col min-w-0 md:min-w-[350px] min-h-0 h-full md:h-auto`}
-          >
-            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
+            {/* Reference Images */}
+            {apiResponse?.imageUrls && apiResponse.imageUrls.length > 0 && (
+              <div className="border-b border-gray-200 bg-white">
+                <div className="px-3 sm:px-4 md:px-6 py-2 sm:py-3">
+                  <h3 className="text-xs sm:text-sm font-semibold text-gray-800">
+                    Reference Image
+                  </h3>
+                </div>
+                <div className="px-3 sm:px-4 md:px-6 pb-3 sm:pb-4 space-y-2 sm:space-y-3">
+                  {apiResponse.imageUrls.map(
+                    (imageUrl: string, index: number) => {
+                      let fullImageUrl: string;
+                      if (imageUrl.startsWith("http")) {
+                        fullImageUrl = imageUrl;
+                      } else {
+                        // Use Next.js API route to proxy image requests
+                        fullImageUrl = `/api/writing/images/${imageUrl}`;
+                      }
+                      return (
+                        <div
+                          key={index}
+                          className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200 cursor-pointer"
+                          onClick={() => setSelectedImageIndex(index)}
+                        >
+                          <img
+                            src={fullImageUrl}
+                            alt={`Task 1 reference image ${index + 1}`}
+                            className="w-full h-auto object-contain"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              const container = target.parentElement;
+                              if (container) {
+                                container.innerHTML = `
+                              <div class="p-6 text-center text-sm text-gray-500">
+                                <p>Failed to load image</p>
+                              </div>
+                            `;
+                              }
+                            }}
+                          />
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Essay Header */}
+            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white">
               <h2 className="text-base sm:text-lg font-semibold text-gray-800">
                 Your essay
               </h2>
             </div>
-            <div
-              className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 min-h-0"
-              style={{ WebkitOverflowScrolling: "touch" }}
-            >
+
+            {/* Essay Content */}
+            <div className="flex-1 p-3 sm:p-4 md:p-6">
               <div className="prose max-w-none">
                 {currentAnswer ? (
                   <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
@@ -1881,69 +1892,9 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               viewMode === "essay" ? "hidden md:flex" : "flex"
             } w-full bg-gray-50 flex-col min-h-0 flex-1 md:flex-[1.05] lg:flex-[1.15] xl:flex-[1.2] md:min-w-[360px] max-w-full`}
           >
-            {/* Analysis Header */}
-            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base sm:text-lg font-semibold text-gray-800">
-                    Detailed analysis
-                  </h2>
-                  {/* <div className="text-sm text-gray-600 mt-1">
-                  {apiResponse?.overall?.stats?.totalIssues || 0} lỗi được phát
-                  hiện
-                </div> */}
-                </div>
-                {/* <button
-                onClick={() => setShowAnalysis(!showAnalysis)}
-                className="px-2 sm:px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
-              >
-                <svg
-                  className={`w-4 h-4 transition-transform ${
-                    showAnalysis ? "rotate-180" : ""
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-                {showAnalysis ? "Ẩn" : "Hiện"}
-              </button> */}
-              </div>
-            </div>
-
             {showAnalysis && (
               <div className="flex flex-col flex-1 min-h-0 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
                 {/* Score Cards */}
-                <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 bg-white border-b border-gray-200 flex-shrink-0 hidden sm:block">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-                    {scoreDetails.map((detail) => (
-                      <div
-                        key={`desktop-score-${detail.key}`}
-                        className="text-center"
-                      >
-                        <div
-                          className="relative w-14 h-14 md:w-16 md:h-16 mx-auto mb-1 sm:mb-2 rounded-full flex items-center justify-center"
-                          style={getScoreArcStyle(detail.color, detail.value)}
-                        >
-                          <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full flex items-center justify-center">
-                            <span className="text-xs sm:text-sm font-bold text-gray-800">
-                              {formatScore(detail.value)}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="text-xs text-gray-600">
-                          {detail.label}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
 
                 {/* Tabs - Redesigned */}
                 <div className="px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 pb-0 bg-white border-b border-gray-200 flex-shrink-0">
@@ -2018,7 +1969,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           }`}
                         >
                           <span className="relative z-10 block whitespace-nowrap">
-                            {tab.label}
+                            {tab.label}(
+                            {apiResponse?.overall?.scores?.[
+                              tab.scoreKey
+                            ].toFixed(1) ?? 0}
+                            )
                           </span>
                         </button>
                       );
@@ -2062,7 +2017,8 @@ const WritingResutl: React.FC<WritingResultProps> = ({
           <div
             className={`${
               viewMode === "analysis" ? "hidden md:flex" : "flex"
-            } flex-1 bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex-col min-w-0 min-h-0 h-[50vh] lg:h-auto`}
+            } flex-1 bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex-col min-w-0 min-h-0 h-[50vh] lg:h-auto overflow-y-auto`}
+            style={{ WebkitOverflowScrolling: "touch" }}
           >
             {/* Prompt Section */}
             {apiResponse?.prompt && (
@@ -2084,10 +2040,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             </div>
 
             {/* Essay Content */}
-            <div
-              className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 min-h-0"
-              style={{ WebkitOverflowScrolling: "touch" }}
-            >
+            <div className="flex-1 p-3 sm:p-4 md:p-6">
               <div className="prose max-w-none">
                 {currentAnswer ? (
                   <div className="text-gray-800 leading-relaxed text-base whitespace-pre-wrap">
@@ -2112,14 +2065,14 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             } w-full lg:w-1/2 bg-gray-50 flex-col flex-shrink-0 min-h-0 flex-1 lg:flex-none lg:h-auto`}
           >
             {/* Analysis Header */}
-            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
+            {/* <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 border-b border-gray-200 bg-white flex-shrink-0">
               <div className="flex items-center justify-between">
-                <div>
+              <div>
                   <h2 className="text-base sm:text-lg font-semibold text-gray-800">
                     Detailed analysis
                   </h2>
                 </div>
-                {/* <button
+              <button
                   onClick={() => setShowAnalysis(!showAnalysis)}
                   className="px-2 sm:px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-1 sm:gap-2 text-xs sm:text-sm"
                 >
@@ -2139,14 +2092,13 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                     />
                   </svg>
                   {showAnalysis ? "Ẩn" : "Hiện"}
-                </button> */}
+                </button>
               </div>
-            </div>
+            </div> */}
 
             {showAnalysis && (
               <div className="flex flex-col flex-1 min-h-0 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
-                {/* Score Cards */}
-                <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 bg-white border-b border-gray-200 hidden sm:block">
+                {/* <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 bg-white border-b border-gray-200 hidden sm:block">
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
                     {scoreDetails.map((detail) => (
                       <div
@@ -2169,8 +2121,7 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                       </div>
                     ))}
                   </div>
-                </div>
-
+                </div> */}
                 {/* Tabs - Redesigned */}
                 <div className="px-3 sm:px-4 md:px-6 pt-3 sm:pt-4 pb-0 bg-white border-b border-gray-200 flex-shrink-0">
                   <div
@@ -2222,20 +2173,16 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                             tabButtonRefs.current[tab.key] = el;
                           }}
                           onClick={() => {
-                            // Deselect issue when switching tabs manually
                             if (tab.key !== activeTab) {
                               setIsTabChanging(true);
                               setSelectedIssueId(null);
                               setSelectedSentenceRange(null);
                               scrollToIssueRef.current = null;
-                              // Reduce delay to prevent janky animation
                               setTimeout(() => {
                                 setActiveTab(tab.key);
-                                // Scroll to top of tab content
                                 if (tabContentRef.current) {
                                   tabContentRef.current.scrollTop = 0;
                                 }
-                                // Reset tab changing flag immediately after tab change
                                 requestAnimationFrame(() => {
                                   setIsTabChanging(false);
                                 });
@@ -2249,7 +2196,11 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                           }`}
                         >
                           <span className="relative z-10 block whitespace-nowrap">
-                            {tab.label}
+                            {tab.label}(
+                            {apiResponse?.overall?.scores?.[
+                              tab.scoreKey
+                            ].toFixed(1) ?? 0}
+                            )
                           </span>
                         </button>
                       );
@@ -2267,7 +2218,6 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                     />
                   </div>
                 </div>
-
                 {/* Tab Content */}
                 <div
                   ref={tabContentRef}
