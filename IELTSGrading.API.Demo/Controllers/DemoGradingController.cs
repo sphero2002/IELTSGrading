@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using IELTSGrading.AI.Core.Exceptions;
 using IELTSGrading.AI.Core.Models;
 using IELTSGrading.Core.Models.Enums;
 using IELTSGrading.Core.Models.Requests;
@@ -670,7 +671,7 @@ Provide vocabulary suggestions with:
         var scores = await _geminiClient.GenerateContentAsync<ScoresDto>(
             filled,
             null,
-            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
             supportingFiles,
             ct);
         return scores;
@@ -711,7 +712,7 @@ Provide vocabulary suggestions with:
     }
 
     /// <summary>
-    /// Analyze a single chunk of text for lexical resource
+    /// Analyze a single chunk of text for lexical resource with retry on truncation
     /// </summary>
     private async Task<LexicalResourceAnalysisResult> AnalyzeLexicalChunkAsync(
         string chunk,
@@ -719,8 +720,11 @@ Provide vocabulary suggestions with:
         string essayPrompt,
         string language,
         CancellationToken ct,
-        IEnumerable<GeminiInputFile>? supportingFiles = null)
+        IEnumerable<GeminiInputFile>? supportingFiles = null,
+        int retryDepth = 0)
     {
+        const int maxRetryDepth = 2; // Maximum times to split chunk
+        
         var prompt = _prompts.DetailedLexicalResourceAnalysis
             .Replace("{chunk}", chunk)
             .Replace("{essay}", fullEssay)
@@ -737,19 +741,63 @@ Provide vocabulary suggestions with:
                 ct);
             return result;
         }
+        catch (JsonTruncatedException) when (retryDepth < maxRetryDepth)
+        {
+            // Response was truncated - split chunk and retry with smaller pieces
+            _logger.LogWarning(
+                "Lexical chunk truncated (depth {Depth}), splitting and retrying. Chunk preview: {Chunk}",
+                retryDepth, chunk.Substring(0, Math.Min(50, chunk.Length)));
+            
+            // Split the chunk into 2 smaller chunks
+            var smallerChunks = TextHelper.ChunkTextBySentences(chunk, 1); // 1 sentence per chunk
+            
+            if (smallerChunks.Count <= 1)
+            {
+                // Can't split further, return empty result
+                _logger.LogWarning("Cannot split chunk further, returning empty result");
+                return CreateEmptyLexicalResult("Chunk too small to analyze");
+            }
+            
+            // Analyze each smaller chunk
+            var subResults = new List<LexicalResourceAnalysisResult>();
+            foreach (var subChunk in smallerChunks)
+            {
+                var subResult = await AnalyzeLexicalChunkAsync(
+                    subChunk, fullEssay, essayPrompt, language, ct, supportingFiles, retryDepth + 1);
+                subResults.Add(subResult);
+            }
+            
+            // Merge sub-results
+            return MergeLexicalSubResults(subResults);
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to analyze chunk: {Chunk}", chunk.Substring(0, Math.Min(50, chunk.Length)));
-
-            // Return empty result on failure
-            return new LexicalResourceAnalysisResult
-            {
-                OverallFeedback = "Analysis failed for this chunk",
-                Strengths = new List<string>(),
-                Weaknesses = new List<string>(),
-                SentenceAnalysis = new List<SentenceLexicalAnalysis>()
-            };
+            return CreateEmptyLexicalResult("Analysis failed for this chunk");
         }
+    }
+    
+    private static LexicalResourceAnalysisResult CreateEmptyLexicalResult(string feedback) =>
+        new LexicalResourceAnalysisResult
+        {
+            OverallFeedback = feedback,
+            Strengths = new List<string>(),
+            Weaknesses = new List<string>(),
+            SentenceAnalysis = new List<SentenceLexicalAnalysis>()
+        };
+    
+    private static LexicalResourceAnalysisResult MergeLexicalSubResults(List<LexicalResourceAnalysisResult> results)
+    {
+        if (!results.Any())
+            return CreateEmptyLexicalResult("No results to merge");
+        
+        return new LexicalResourceAnalysisResult
+        {
+            OverallFeedback = string.Join(" ", results.Select(r => r.OverallFeedback).Where(f => !string.IsNullOrEmpty(f))),
+            Strengths = results.SelectMany(r => r.Strengths ?? new List<string>()).Distinct().ToList(),
+            Weaknesses = results.SelectMany(r => r.Weaknesses ?? new List<string>()).Distinct().ToList(),
+            SentenceAnalysis = results.SelectMany(r => r.SentenceAnalysis ?? new List<SentenceLexicalAnalysis>()).ToList()
+        };
     }
 
     /// <summary>
@@ -878,7 +926,7 @@ Provide vocabulary suggestions with:
     }
 
     /// <summary>
-    /// Analyze a single chunk of text for grammar
+    /// Analyze a single chunk of text for grammar with retry on truncation
     /// </summary>
     private async Task<GrammarAnalysisResult> AnalyzeGrammarChunkAsync(
         string chunk,
@@ -886,8 +934,11 @@ Provide vocabulary suggestions with:
         string essayPrompt,
         string language,
         CancellationToken ct,
-        IEnumerable<GeminiInputFile>? supportingFiles = null)
+        IEnumerable<GeminiInputFile>? supportingFiles = null,
+        int retryDepth = 0)
     {
+        const int maxRetryDepth = 2; // Maximum times to split chunk
+        
         var prompt = _prompts.DetailedGrammarAnalysis
             .Replace("{chunk}", chunk)
             .Replace("{essay}", fullEssay)
@@ -904,19 +955,77 @@ Provide vocabulary suggestions with:
                 ct);
             return result;
         }
+        catch (JsonTruncatedException) when (retryDepth < maxRetryDepth)
+        {
+            // Response was truncated - split chunk and retry with smaller pieces
+            _logger.LogWarning(
+                "Grammar chunk truncated (depth {Depth}), splitting and retrying. Chunk preview: {Chunk}",
+                retryDepth, chunk.Substring(0, Math.Min(50, chunk.Length)));
+            
+            // Split the chunk into smaller chunks (1 sentence each)
+            var smallerChunks = TextHelper.ChunkTextBySentences(chunk, 1);
+            
+            if (smallerChunks.Count <= 1)
+            {
+                // Can't split further, return empty result
+                _logger.LogWarning("Cannot split grammar chunk further, returning empty result");
+                return CreateEmptyGrammarResult("Chunk too small to analyze");
+            }
+            
+            // Analyze each smaller chunk
+            var subResults = new List<GrammarAnalysisResult>();
+            foreach (var subChunk in smallerChunks)
+            {
+                var subResult = await AnalyzeGrammarChunkAsync(
+                    subChunk, fullEssay, essayPrompt, language, ct, supportingFiles, retryDepth + 1);
+                subResults.Add(subResult);
+            }
+            
+            // Merge sub-results
+            return MergeGrammarSubResults(subResults);
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to analyze grammar chunk: {Chunk}", chunk.Substring(0, Math.Min(50, chunk.Length)));
-
-            // Return empty result on failure
-            return new GrammarAnalysisResult
-            {
-                OverallFeedback = "Grammar analysis failed for this chunk",
-                Strengths = new List<string>(),
-                Weaknesses = new List<string>(),
-                SentenceAnalysis = new List<SentenceGrammarAnalysis>()
-            };
+            return CreateEmptyGrammarResult("Grammar analysis failed for this chunk");
         }
+    }
+    
+    private static GrammarAnalysisResult CreateEmptyGrammarResult(string feedback) =>
+        new GrammarAnalysisResult
+        {
+            OverallFeedback = feedback,
+            Strengths = new List<string>(),
+            Weaknesses = new List<string>(),
+            SentenceAnalysis = new List<SentenceGrammarAnalysis>()
+        };
+    
+    private static GrammarAnalysisResult MergeGrammarSubResults(List<GrammarAnalysisResult> results)
+    {
+        if (!results.Any())
+            return CreateEmptyGrammarResult("No results to merge");
+        
+        return new GrammarAnalysisResult
+        {
+            OverallFeedback = string.Join(" ", results.Select(r => r.OverallFeedback).Where(f => !string.IsNullOrEmpty(f))),
+            Strengths = results.SelectMany(r => r.Strengths ?? new List<string>()).Distinct().ToList(),
+            Weaknesses = results.SelectMany(r => r.Weaknesses ?? new List<string>()).Distinct().ToList(),
+            SentenceAnalysis = results.SelectMany(r => r.SentenceAnalysis ?? new List<SentenceGrammarAnalysis>()).ToList()
+        };
+    }
+    
+    private static CoherenceAnalysisResult MergeCoherenceSubResults(List<CoherenceAnalysisResult> results)
+    {
+        if (!results.Any())
+            return new CoherenceAnalysisResult();
+        
+        return new CoherenceAnalysisResult
+        {
+            ParagraphStructure = results.SelectMany(r => r.ParagraphStructure ?? new List<ParagraphStructureAnalysis>()).ToList(),
+            LogicalFlow = results.SelectMany(r => r.LogicalFlow ?? new List<LogicalFlowAnalysis>()).ToList(),
+            CohesiveDevices = results.SelectMany(r => r.CohesiveDevices ?? new List<CohesiveDeviceAnalysis>()).ToList(),
+            Referencing = results.SelectMany(r => r.Referencing ?? new List<ReferencingAnalysis>()).ToList()
+        };
     }
 
     /// <summary>
@@ -1261,7 +1370,7 @@ Create ONE cohesive overall feedback that:
     }
 
     /// <summary>
-    /// Analyze a single chunk for Task Response
+    /// Analyze a single chunk for Task Response with truncation handling
     /// </summary>
     private async Task<TaskResponseAnalysisResult?> AnalyzeTaskResponseParagraphAsync(
         string prompt,
@@ -1289,6 +1398,12 @@ Create ONE cohesive overall feedback that:
                 ct);
 
             return result;
+        }
+        catch (JsonTruncatedException tex)
+        {
+            _logger.LogWarning(tex, "Task Response analysis truncated for paragraph {Index}. Returning null.", 
+                paragraph.Index);
+            return null;
         }
         catch (JsonException ex)
         {
@@ -1326,7 +1441,7 @@ Create ONE cohesive overall feedback that:
     }
 
     /// <summary>
-    /// Analyze a single chunk for Coherence & Cohesion
+    /// Analyze a single chunk for Coherence & Cohesion with truncation handling
     /// </summary>
     private async Task<CoherenceAnalysisResult?> AnalyzeCoherenceChunkAsync(
         string prompt,
@@ -1334,8 +1449,11 @@ Create ONE cohesive overall feedback that:
         string chunk,
         string language,
         CancellationToken ct,
-        IEnumerable<GeminiInputFile>? supportingFiles = null)
+        IEnumerable<GeminiInputFile>? supportingFiles = null,
+        int retryDepth = 0)
     {
+        const int maxRetryDepth = 2;
+        
         try
         {
             var coherencePrompt = _prompts.DetailedCoherenceAnalysis
@@ -1352,6 +1470,32 @@ Create ONE cohesive overall feedback that:
                 ct);
 
             return result;
+        }
+        catch (JsonTruncatedException) when (retryDepth < maxRetryDepth)
+        {
+            // Response was truncated - split chunk and retry
+            _logger.LogWarning(
+                "Coherence chunk truncated (depth {Depth}), splitting and retrying. Chunk preview: {Chunk}",
+                retryDepth, chunk.Substring(0, Math.Min(50, chunk.Length)));
+            
+            var smallerChunks = TextHelper.ChunkTextBySentences(chunk, 1);
+            
+            if (smallerChunks.Count <= 1)
+            {
+                _logger.LogWarning("Cannot split coherence chunk further, returning null");
+                return null;
+            }
+            
+            var subResults = new List<CoherenceAnalysisResult>();
+            foreach (var subChunk in smallerChunks)
+            {
+                var subResult = await AnalyzeCoherenceChunkAsync(
+                    prompt, essay, subChunk, language, ct, supportingFiles, retryDepth + 1);
+                if (subResult != null)
+                    subResults.Add(subResult);
+            }
+            
+            return subResults.Any() ? MergeCoherenceSubResults(subResults) : null;
         }
         catch (JsonException ex)
         {

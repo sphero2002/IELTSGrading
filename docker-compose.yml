@@ -25,12 +25,6 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:5050
-      - Gemini__ApiKeys__0=AIzaSyCP-EkfIg4PuGTedP4RM2YtCG6RjxTKw0I
-      - Gemini__ApiKeys__1=AIzaSyC2lOHpLUhh2lSTR3HHgCxGy1KVkAVm7y0
-      - Gemini__ApiKeys__2=AIzaSyAKWMfMeHpU9OFqeh8RUr11GsQIj4e5WT8
-      - Gemini__ApiKeys__3=AIzaSyAU4suPVzCOgla62DM-dG1OUIeBCemDhGk
-      - Gemini__ApiKeys__4=AIzaSyA3tH-HrWBSsQn7ens9Hu4yBaWIKyeQ27c
-      - Gemini__ApiKeys__5=AIzaSyAmK7WnNkFQuJ0mcnELsRonlftaHemFTO8
       - Gemini__Model=gemini-2.5-flash-lite
       - Gemini__Temperature=0.7
       - Gemini__MaxTokens=8192

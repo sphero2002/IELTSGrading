@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using IELTSGrading.AI.Core.Configuration;
+using IELTSGrading.AI.Core.Exceptions;
 using IELTSGrading.AI.Core.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -22,6 +23,7 @@ public class GeminiClient : IGeminiClient
     private readonly GeminiOptions _options;
     private readonly ILogger<GeminiClient> _logger;
     private int _currentApiKeyIndex = 0;
+    private int _currentModelIndex = 0;
     
     public GeminiClient(
         HttpClient httpClient,
@@ -98,6 +100,19 @@ public class GeminiClient : IGeminiClient
 
         // Normalize enum-like values for qualityLevel to strict low|medium|high
         cleanedJson = NormalizeQualityLevels(cleanedJson);
+        
+        // Check for truncated JSON BEFORE attempting to parse
+        if (IsJsonTruncated(cleanedJson))
+        {
+            _logger.LogWarning("Detected truncated JSON response. Length: {Length}. Last 100 chars: {LastChars}",
+                cleanedJson.Length,
+                cleanedJson.Length > 100 ? cleanedJson.Substring(cleanedJson.Length - 100) : cleanedJson);
+            
+            throw new JsonTruncatedException(
+                "JSON response was truncated. The response exceeded the maximum output token limit.",
+                cleanedJson,
+                EstimateJsonCompletionPercent(cleanedJson));
+        }
         
         // _logger.LogInformation("=== CLEANED JSON (first 1000 chars) ===");
         // _logger.LogInformation("{CleanedJson}", cleanedJson.Length > 1000 ? cleanedJson.Substring(0, 1000) + "..." : cleanedJson);
@@ -791,7 +806,8 @@ public class GeminiClient : IGeminiClient
     
     private async Task<string> CallGeminiApiWithRetryAsync(
         GeminiRequest request,
-        CancellationToken cancellationToken, string? model)
+        CancellationToken cancellationToken,
+        string? modelOverride)
     {
         const int maxRetries = 1000;
         int attempt = 0;
@@ -806,7 +822,8 @@ public class GeminiClient : IGeminiClient
                 //     attempt, maxRetries, request.Contents[0].Parts[0].Text?.Length ?? 0);
                 
                 var apiKey = GetCurrentApiKey();
-                var url = $"models/{model ?? _options.Model}:generateContent"; // Không có "/" ở đầu để combine đúng với BaseAddress
+                var modelToUse = GetCurrentModel(modelOverride);
+                var url = $"models/{modelToUse}:generateContent"; // Không có "/" ở đầu để combine đúng với BaseAddress
                 
                 // Log để debug
                 // _logger.LogInformation("HttpClient BaseAddress: {BaseAddress}", _httpClient.BaseAddress?.ToString() ?? "NULL");
@@ -838,6 +855,34 @@ public class GeminiClient : IGeminiClient
                         await Task.Delay(delay, cancellationToken);
                         continue;
                     }
+                }
+                
+                // Handle 503 (Service Unavailable / model overloaded) - rotate model
+                if (response.StatusCode == HttpStatusCode.ServiceUnavailable && string.IsNullOrEmpty(modelOverride))
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                    // Google Gemini commonly returns "The model is overloaded. Please try again later." in this case
+                    if (errorContent.IndexOf("model is overloaded", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        _logger.LogWarning(
+                            "Gemini model '{Model}' is overloaded (503). Rotating to next configured model.",
+                            modelToUse);
+                        
+                        RotateModel();
+                        
+                        if (attempt < maxRetries)
+                        {
+                            var delay = TimeSpan.FromSeconds(Math.Pow(2, attempt));
+                            await Task.Delay(delay, cancellationToken);
+                            continue;
+                        }
+                    }
+                    
+                    _logger.LogError("Gemini API 503 ServiceUnavailable: {Error}", errorContent);
+                    
+                    throw new HttpRequestException(
+                        $"Gemini API returned {response.StatusCode}: {errorContent}");
                 }
                 
                 if (!response.IsSuccessStatusCode)
@@ -888,6 +933,47 @@ public class GeminiClient : IGeminiClient
         return _options.ApiKeys[_currentApiKeyIndex % _options.ApiKeys.Count];
     }
     
+    /// <summary>
+    /// Get the current model to use, respecting per-call override and configured fallbacks
+    /// </summary>
+    private string GetCurrentModel(string? overrideModel)
+    {
+        if (!string.IsNullOrWhiteSpace(overrideModel))
+        {
+            return overrideModel!;
+        }
+
+        // If ModelFallbacks is configured, rotate within that list
+        if (_options.ModelFallbacks != null && _options.ModelFallbacks.Count > 0)
+        {
+            var index = Math.Abs(_currentModelIndex) % _options.ModelFallbacks.Count;
+            return _options.ModelFallbacks[index];
+        }
+
+        // Fallback to single Model
+        return _options.Model;
+    }
+    
+    /// <summary>
+    /// Rotate to next configured model (used when current model is overloaded / 503)
+    /// </summary>
+    private void RotateModel()
+    {
+        if (_options.ModelFallbacks != null && _options.ModelFallbacks.Count > 1)
+        {
+            _currentModelIndex = (_currentModelIndex + 1) % _options.ModelFallbacks.Count;
+            _logger.LogInformation("Rotated to Gemini model index: {Index}, model: {Model}",
+                _currentModelIndex,
+                _options.ModelFallbacks[_currentModelIndex]);
+        }
+        else
+        {
+            // No fallback list configured; nothing to rotate
+            _logger.LogWarning("RotateModel called but no ModelFallbacks configured. Using single model: {Model}",
+                _options.Model);
+        }
+    }
+    
     private void RotateApiKey()
     {
         if (_options.ApiKeys != null && _options.ApiKeys.Count > 1)
@@ -906,6 +992,136 @@ public class GeminiClient : IGeminiClient
             new GeminiSafetySetting { Category = "HARM_CATEGORY_SEXUALLY_EXPLICIT", Threshold = "BLOCK_NONE" },
             new GeminiSafetySetting { Category = "HARM_CATEGORY_DANGEROUS_CONTENT", Threshold = "BLOCK_NONE" }
         };
+    }
+    
+    /// <summary>
+    /// Detect if JSON response was truncated (incomplete)
+    /// </summary>
+    private static bool IsJsonTruncated(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return true;
+        
+        var trimmed = json.Trim();
+        
+        // Check basic structure: must start with { or [ and end with } or ]
+        if (trimmed.Length < 2)
+            return true;
+            
+        var firstChar = trimmed[0];
+        var lastChar = trimmed[trimmed.Length - 1];
+        
+        // Valid JSON must start and end with matching brackets
+        if (firstChar == '{' && lastChar != '}')
+            return true;
+        if (firstChar == '[' && lastChar != ']')
+            return true;
+        
+        // Count brackets to detect incomplete nesting
+        int braceCount = 0;
+        int bracketCount = 0;
+        bool inString = false;
+        bool escapeNext = false;
+        
+        foreach (char c in trimmed)
+        {
+            if (escapeNext)
+            {
+                escapeNext = false;
+                continue;
+            }
+            
+            if (c == '\\')
+            {
+                escapeNext = true;
+                continue;
+            }
+            
+            if (c == '"')
+            {
+                inString = !inString;
+                continue;
+            }
+            
+            if (!inString)
+            {
+                switch (c)
+                {
+                    case '{': braceCount++; break;
+                    case '}': braceCount--; break;
+                    case '[': bracketCount++; break;
+                    case ']': bracketCount--; break;
+                }
+            }
+        }
+        
+        // If we ended inside a string, it's truncated
+        if (inString)
+            return true;
+        
+        // If brackets don't match, it's truncated
+        if (braceCount != 0 || bracketCount != 0)
+            return true;
+        
+        return false;
+    }
+    
+    /// <summary>
+    /// Estimate how much of the JSON was completed before truncation
+    /// </summary>
+    private static int EstimateJsonCompletionPercent(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return 0;
+        
+        var trimmed = json.Trim();
+        
+        // Count opening and closing braces/brackets
+        int openBraces = 0, closeBraces = 0;
+        int openBrackets = 0, closeBrackets = 0;
+        bool inString = false;
+        bool escapeNext = false;
+        
+        foreach (char c in trimmed)
+        {
+            if (escapeNext)
+            {
+                escapeNext = false;
+                continue;
+            }
+            
+            if (c == '\\')
+            {
+                escapeNext = true;
+                continue;
+            }
+            
+            if (c == '"')
+            {
+                inString = !inString;
+                continue;
+            }
+            
+            if (!inString)
+            {
+                switch (c)
+                {
+                    case '{': openBraces++; break;
+                    case '}': closeBraces++; break;
+                    case '[': openBrackets++; break;
+                    case ']': closeBrackets++; break;
+                }
+            }
+        }
+        
+        int totalOpen = openBraces + openBrackets;
+        int totalClose = closeBraces + closeBrackets;
+        
+        if (totalOpen == 0)
+            return 0;
+        
+        // Estimate: if we have 10 opens and 8 closes, we're ~80% complete
+        return (int)((double)totalClose / totalOpen * 100);
     }
 }
 

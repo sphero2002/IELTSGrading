@@ -27,8 +27,9 @@ public class AnalyzeTaskResponseDetailRequest
     public FeedbackLanguage Language { get; set; } = FeedbackLanguage.Vietnamese;
 
     /// <summary>
-    /// Number of sentences to process per chunk (default: 5)
+    /// Number of sentences to process per chunk (default: 3)
+    /// Smaller chunks avoid response truncation with complex essays
     /// </summary>
     [Range(1, 20, ErrorMessage = "Sentences per chunk must be between 1 and 20")]
-    public int SentencesPerChunk { get; set; } = 5;
+    public int SentencesPerChunk { get; set; } = 3;
 }
