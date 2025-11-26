@@ -1,6 +1,11 @@
 import React from "react";
 
-export type CriterionKey = "task" | "coherence" | "lexical" | "grammar" | "overview";
+export type CriterionKey =
+  | "task"
+  | "coherence"
+  | "lexical"
+  | "grammar"
+  | "overview";
 
 export interface CriterionMeta {
   detailKey: string;
@@ -102,6 +107,7 @@ export type ParagraphTaskResponse = {
 export type TabDefinition = {
   key: CriterionKey;
   label: string;
+  scoreKey: string;
 };
 
 export type TooltipPosition = {
@@ -110,4 +116,3 @@ export type TooltipPosition = {
 };
 
 export type TextDiffToken = string | React.ReactElement;
-
