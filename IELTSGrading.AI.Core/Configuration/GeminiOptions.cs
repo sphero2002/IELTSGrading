@@ -15,9 +15,16 @@ public class GeminiOptions
     public List<string> ApiKeys { get; set; } = new();
     
     /// <summary>
-    /// Gemini model to use
+    /// Primary Gemini model to use
     /// </summary>
     public string Model { get; set; } = "gemini-2.5-pro";
+
+    /// <summary>
+    /// Optional list of models to rotate through when the current model is overloaded (503)
+    /// Order = priority (index 0 is highest priority)
+    /// If empty, fallback to single Model property
+    /// </summary>
+    public List<string> ModelFallbacks { get; set; } = new();
     
     // ============ AI Generation Parameters ============
     
@@ -57,8 +64,8 @@ public class GeminiOptions
         if (ApiKeys == null || ApiKeys.Count == 0)
             throw new InvalidOperationException("At least one Gemini API Key is required");
         
-        if (string.IsNullOrWhiteSpace(Model))
-            throw new InvalidOperationException("Gemini Model is required");
+        if (string.IsNullOrWhiteSpace(Model) && (ModelFallbacks == null || ModelFallbacks.Count == 0))
+            throw new InvalidOperationException("At least one Gemini Model is required");
     }
 }
 

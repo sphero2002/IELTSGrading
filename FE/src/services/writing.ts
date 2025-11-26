@@ -8,6 +8,7 @@ export type WritingGradeRequest = {
   includeDetailedGrammarAnalysis?: boolean;
   includeDetailedTaskResponseAnalysis?: boolean;
   includeDetailedCoherenceAnalysis?: boolean;
+  /** Number of sentences per chunk for detailed analysis. Default: 3 (reduced to avoid response truncation) */
   sentencesPerChunk?: number;
 };
 
@@ -251,7 +252,7 @@ export async function gradeWritingV2(
     "IncludeDetailedCoherenceAnalysis",
     String(body.includeDetailedCoherenceAnalysis ?? false)
   );
-  formData.append("SentencesPerChunk", String(body.sentencesPerChunk ?? 5));
+  formData.append("SentencesPerChunk", String(body.sentencesPerChunk ?? 3));
 
   // Use Next.js API route to proxy request (hides backend URL from client)
   const response = await fetch("/api/writing/grade", {
@@ -284,6 +285,7 @@ export type WritingTask1GradeRequest = {
   includeDetailedGrammarAnalysis?: boolean;
   includeDetailedTaskResponseAnalysis?: boolean;
   includeDetailedCoherenceAnalysis?: boolean;
+  /** Number of sentences per chunk for detailed analysis. Default: 3 (reduced to avoid response truncation) */
   sentencesPerChunk?: number;
 };
 
@@ -331,7 +333,7 @@ export async function gradeWritingTask1V2(
     "IncludeDetailedCoherenceAnalysis",
     String(body.includeDetailedCoherenceAnalysis ?? false)
   );
-  formData.append("SentencesPerChunk", String(body.sentencesPerChunk ?? 5));
+  formData.append("SentencesPerChunk", String(body.sentencesPerChunk ?? 3));
 
   // Use Next.js API route to proxy request (hides backend URL from client)
   const response = await fetch("/api/writing/grade-task1", {
