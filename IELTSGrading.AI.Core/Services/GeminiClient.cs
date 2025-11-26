@@ -63,13 +63,16 @@ public class GeminiClient : IGeminiClient
         GeminiGenerationConfig? config = null,
         string? model = null,
         IEnumerable<GeminiInputFile>? files = null,
+        bool? needAddRequire = true,
         CancellationToken cancellationToken = default) where T : class
     {
         // Generate JSON schema from type T
         var jsonSchema = GenerateJsonSchemaFromType<T>();
-        
-        // Enhance prompt to request JSON format with schema
-        var jsonPrompt = $"{prompt}\n\n" +
+
+        var jsonPrompt = prompt;
+        if(needAddRequire == true)
+        {
+            jsonPrompt = $"{prompt}\n\n" +
             "**CRITICAL JSON REQUIREMENTS:**\n" +
             "Return ONLY a valid JSON object matching this EXACT structure:\n\n" +
             $"{jsonSchema}\n\n" +
@@ -83,6 +86,8 @@ public class GeminiClient : IGeminiClient
             "- Boolean values: true/false (not True/False)\n" +
             "- No trailing commas in objects or arrays\n" +
             "- Ensure all required fields are present";
+        }
+        // Enhance prompt to request JSON format with schema
         
         // Get raw JSON string from Gemini
         var jsonResponse = await GenerateContentAsync(jsonPrompt, config, model, files, cancellationToken);

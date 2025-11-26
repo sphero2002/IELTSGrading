@@ -296,6 +296,7 @@ public class DemoGradingController : ControllerBase
                 null,
                 null,
                 null,
+                true,
                 ct);
 
             sw.Stop();
@@ -672,7 +673,8 @@ Provide vocabulary suggestions with:
             filled,
             null,
             "gemini-2.5-flash",
-            supportingFiles,
+            null,
+            false,
             ct);
         return scores;
     }
@@ -738,6 +740,7 @@ Provide vocabulary suggestions with:
                 null,
                 null,
                 supportingFiles,
+                true,
                 ct);
             return result;
         }
@@ -952,6 +955,7 @@ Provide vocabulary suggestions with:
                 null,
                 null,
                 supportingFiles,
+                true,
                 ct);
             return result;
         }
@@ -1395,6 +1399,7 @@ Create ONE cohesive overall feedback that:
                 null,
                 null,
                 supportingFiles,
+                true,
                 ct);
 
             return result;
@@ -1467,6 +1472,7 @@ Create ONE cohesive overall feedback that:
                 null,
                 null,
                 supportingFiles,
+                true,
                 ct);
 
             return result;

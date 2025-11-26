@@ -35,6 +35,7 @@ public interface IGeminiClient
         GeminiGenerationConfig? config = null,
         string? model = null,
         IEnumerable<GeminiInputFile>? files = null,
+        bool? needAddRequire = true,
         CancellationToken cancellationToken = default) where T : class;
     
     /// <summary>
