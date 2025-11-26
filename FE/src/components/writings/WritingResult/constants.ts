@@ -29,10 +29,14 @@ export const CRITERIA_META: Record<CriterionKey, CriterionMeta> = {
 };
 
 export const TABS: TabDefinition[] = [
-  { key: "lexical", label: "Lexical" },
-  { key: "grammar", label: "Grammar" },
-  { key: "task", label: "Task" },
-  { key: "coherence", label: "Coherence & Cohesion" },
+  { key: "lexical", label: "Lexical", scoreKey: "lexicalResource" },
+  { key: "grammar", label: "Grammar", scoreKey: "grammarAccuracy" },
+  { key: "task", label: "Task", scoreKey: "taskResponse" },
+  {
+    key: "coherence",
+    label: "Coherence & Cohesion",
+    scoreKey: "coherenceCohesion",
+  },
 ];
 
 export const TAB_CRITERIA_MAP: Record<CriterionKey, string> = {
@@ -58,4 +62,3 @@ export const DEFAULT_TYPE_BY_TAB: Record<CriterionKey, string> = {
   task: "task-response",
   coherence: "coherence-cohesion",
 };
-
