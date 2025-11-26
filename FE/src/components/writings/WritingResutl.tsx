@@ -1131,12 +1131,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               </div>
             )}
 
-            <StatsSection
+            {/* <StatsSection
               stats={taskData?.stats}
               title="Task Response Statistics"
               emptyFallback="No statistics available"
               accent="emerald"
-            />
+            /> */}
           </div>
         );
       }
@@ -1393,12 +1393,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
                   </ul>
                 </div>
               )}
-            <StatsSection
+            {/* <StatsSection
               stats={coherenceData?.stats}
               title="Coherence & Cohesion Statistics"
               emptyFallback="No statistics available"
               accent="blue"
-            />
+            /> */}
           </div>
         );
       }
@@ -1498,12 +1498,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
               </div>
             )}
 
-            <StatsSection
+            {/* <StatsSection
               stats={lexicalData?.stats}
               title="Lexical Resource Statistics"
               emptyFallback="No statistics available"
               accent="purple"
-            />
+            /> */}
           </div>
         );
       }
@@ -1605,12 +1605,12 @@ const WritingResutl: React.FC<WritingResultProps> = ({
             )}
 
             {/* Grammar Stats */}
-            <StatsSection
+            {/* <StatsSection
               stats={grammarData?.stats}
               title="Grammar Statistics"
               emptyFallback="No statistics available"
               accent="amber"
-            />
+            /> */}
           </div>
         );
       }
