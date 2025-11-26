@@ -843,11 +843,18 @@ public class GeminiClient : IGeminiClient
                 
                 var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
                 
-                // Handle 429 (Rate Limit) - rotate API key
+                // Handle 429 (Rate Limit) - rotate API key (and optionally model)
                 if (response.StatusCode == HttpStatusCode.TooManyRequests)
                 {
                     _logger.LogWarning("Rate limit (429) hit, rotating to next API key");
                     RotateApiKey();
+
+                    // Optionally also rotate model when not using an explicit override
+                    if (string.IsNullOrEmpty(modelOverride))
+                    {
+                        _logger.LogWarning("Also rotating Gemini model due to 429 rate limit on model '{Model}'", modelToUse);
+                        RotateModel();
+                    }
                     
                     if (attempt < maxRetries)
                     {
@@ -857,13 +864,15 @@ public class GeminiClient : IGeminiClient
                     }
                 }
                 
+                var errorContentFull = string.Empty;
+
                 // Handle 503 (Service Unavailable / model overloaded) - rotate model
                 if (response.StatusCode == HttpStatusCode.ServiceUnavailable && string.IsNullOrEmpty(modelOverride))
                 {
-                    var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                    errorContentFull = await response.Content.ReadAsStringAsync(cancellationToken);
 
                     // Google Gemini commonly returns "The model is overloaded. Please try again later." in this case
-                    if (errorContent.IndexOf("model is overloaded", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (errorContentFull.IndexOf("model is overloaded", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         _logger.LogWarning(
                             "Gemini model '{Model}' is overloaded (503). Rotating to next configured model.",
@@ -879,20 +888,49 @@ public class GeminiClient : IGeminiClient
                         }
                     }
                     
-                    _logger.LogError("Gemini API 503 ServiceUnavailable: {Error}", errorContent);
+                    _logger.LogError("Gemini API 503 ServiceUnavailable: {Error}", errorContentFull);
                     
                     throw new HttpRequestException(
-                        $"Gemini API returned {response.StatusCode}: {errorContent}");
+                        $"Gemini API returned {response.StatusCode}: {errorContentFull}");
+                }
+
+                // Handle 404 NotFound for unsupported/invalid models - rotate model
+                if (response.StatusCode == HttpStatusCode.NotFound && string.IsNullOrEmpty(modelOverride))
+                {
+                    errorContentFull = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                    // Typical Gemini error: "models/xxx is not found for API version v1beta, or is not supported for generateContent"
+                    if (errorContentFull.IndexOf("is not found for API version", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        errorContentFull.IndexOf("not supported for generateContent", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        _logger.LogWarning(
+                            "Gemini model '{Model}' is not available for this API version or method. Rotating to next configured model.",
+                            modelToUse);
+                        
+                        RotateModel();
+                        
+                        if (attempt < maxRetries)
+                        {
+                            var delay = TimeSpan.FromSeconds(Math.Pow(2, attempt));
+                            await Task.Delay(delay, cancellationToken);
+                            continue;
+                        }
+                    }
+
+                    _logger.LogError("Gemini API 404 NotFound: {Error}", errorContentFull);
+
+                    throw new HttpRequestException(
+                        $"Gemini API returned {response.StatusCode}: {errorContentFull}");
                 }
                 
                 if (!response.IsSuccessStatusCode)
                 {
-                    var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                    errorContentFull = await response.Content.ReadAsStringAsync(cancellationToken);
                     _logger.LogError("Gemini API error: {StatusCode} - {Error}", 
-                        response.StatusCode, errorContent);
+                        response.StatusCode, errorContentFull);
                     
                     throw new HttpRequestException(
-                        $"Gemini API returned {response.StatusCode}: {errorContent}");
+                        $"Gemini API returned {response.StatusCode}: {errorContentFull}");
                 }
                 
                 var geminiResponse = await response.Content.ReadFromJsonAsync<GeminiResponse>(
