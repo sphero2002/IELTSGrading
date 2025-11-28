@@ -1,33 +1,33 @@
-# Use .NET 8 runtime as base image
+# See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
+
+# This stage is used when running from VS in fast mode (Default for Debug configuration)
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+USER $APP_UID
 WORKDIR /app
-EXPOSE 5050
+EXPOSE 8080
+EXPOSE 8081
 
-# Use .NET 8 SDK for building
+
+# This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-
-# Copy project files
 COPY ["IELTSGrading.API.Demo/IELTSGrading.API.Demo.csproj", "IELTSGrading.API.Demo/"]
 COPY ["IELTSGrading.AI.Core/IELTSGrading.AI.Core.csproj", "IELTSGrading.AI.Core/"]
-
-# Restore dependencies
-RUN dotnet restore "IELTSGrading.API.Demo/IELTSGrading.API.Demo.csproj"
-
-# Copy all source code
+COPY ["IELTSGrading.Core/IELTSGrading.Core.csproj", "IELTSGrading.Core/"]
+COPY ["IELTSGrading.Shared/IELTSGrading.Shared.csproj", "IELTSGrading.Shared/"]
+RUN dotnet restore "./IELTSGrading.API.Demo/IELTSGrading.API.Demo.csproj"
 COPY . .
-
-# Build and publish the application
 WORKDIR "/src/IELTSGrading.API.Demo"
-RUN dotnet publish "IELTSGrading.API.Demo.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet build "./IELTSGrading.API.Demo.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
-# Final stage/image
+# This stage is used to publish the service project to be copied to the final stage
+FROM build AS publish
+ARG BUILD_CONFIGURATION=Release
+RUN dotnet publish "./IELTSGrading.API.Demo.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+
+# This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
-COPY --from=build /app/publish .
-
-# Set environment variables
-ENV ASPNETCORE_URLS=http://+:5050
-ENV ASPNETCORE_ENVIRONMENT=Development
-
+COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "IELTSGrading.API.Demo.dll"]
